@@ -1,0 +1,37 @@
+/* === About Page — Comic-Verse Dark Theme === */
+
+body {
+  font-family: 'Montserrat', system-ui, sans-serif;
+  background: #0a0a0a;
+}
+
+h1, h2, h3 {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.05em;
+}
+
+h4, h5, h6 {
+  font-family: 'Montserrat', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Section label tag style */
+.section-tag {
+  font-family: 'Montserrat', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius: 4px;
+  padding: 3px 12px;
+  display: inline-block;
+}
+
+.about-tooltip {
+  pointer-events: none;
+  z-index: 9999;
+}
