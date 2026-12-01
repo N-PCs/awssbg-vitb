@@ -73,5 +73,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return sendJson(res, 200, { ok: true, contactMessage: mapContactRow(data) });
   }
 
+  if (req.method === 'DELETE') {
+    const actor = await authenticateRequest(req);
+    if (!actor) return sendError(res, 401, 'Authentication required.');
+    if (actor.role !== 'super_admin') return sendError(res, 403, 'Forbidden.');
+
+    const id = String(req.query.id || parseJsonBody<Record<string, any>>(req).id || '').trim();
+    if (!id) return sendError(res, 400, 'Contact message id is required.');
+
+    const { error } = await supabase.from('contact_messages').delete().eq('id', id);
+    if (error) return sendError(res, 400, error.message);
+
+    await writeAuditLog({
+      actorEmail: actor.email,
+      actorName: actor.name,
+      actorRole: actor.role,
+      actionType: 'DELETE_CONTACT_MESSAGE',
+      targetModule: 'contact_messages',
+      targetEntityId: id,
+      details: {},
+    });
+
+    return sendJson(res, 200, { ok: true, deleted: true });
+  }
+
   return sendError(res, 405, 'Method not allowed.');
 }

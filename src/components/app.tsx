@@ -8,7 +8,7 @@ import AnnouncementBanner from './AnnouncementBanner';
 import EventModal from './EventModal';
 import { apiClient } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
-import type { EventRecord, SystemSettings } from '../shared/types';
+import type { AnnouncementRecord, EventRecord, SystemSettings } from '../shared/types';
 
 function App() {
   const [currentPage, setCurrentPage] = useState<string>(() => {
@@ -17,6 +17,9 @@ function App() {
     return 'home';
   });
   const [settings, setSettings] = useState<SystemSettings>(() => fallbackStore.getSettings());
+  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>(() =>
+    fallbackStore.listAnnouncements(false)
+  );
   const [events, setEvents] = useState<EventRecord[]>(() => fallbackStore.getEvents(null));
   const [showGallery, setShowGallery] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
@@ -28,9 +31,14 @@ function App() {
 
   const loadPublicData = async () => {
     try {
-      const [s, evs] = await Promise.all([apiClient.getSettings(), apiClient.getEvents()]);
+      const [s, evs, anns] = await Promise.all([
+        apiClient.getSettings(),
+        apiClient.getEvents(),
+        apiClient.listAnnouncements(false),
+      ]);
       setSettings(s);
       setEvents(evs.filter((e) => e.status === 'published'));
+      setAnnouncements(anns);
     } catch {
       // Fallback store already initialized
     }
@@ -114,7 +122,11 @@ function App() {
       )}
 
       {currentPage === 'home' && (
-        <AnnouncementBanner settings={settings} onAction={handleNavigation} />
+        <AnnouncementBanner
+          settings={settings}
+          announcements={announcements}
+          onAction={handleNavigation}
+        />
       )}
     </div>
   );

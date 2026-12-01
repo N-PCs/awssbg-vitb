@@ -26,6 +26,7 @@ vi.mock('../api/_lib/supabaseAdmin', () => ({
 import authHandler from '../api/auth';
 import financeHandler from '../api/finance';
 import recruitmentHandler from '../api/recruitment';
+import settingsHandler from '../api/settings';
 import webhookHandler from '../api/payments/webhook';
 import sponsorsHandler from '../api/sponsors';
 
@@ -307,5 +308,93 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
     );
     expect(okRes.statusCode).toBe(201);
     expect(okRes.body.inquiry.inquiryCode).toBe('SPN-AABB11');
+  });
+
+  it('allows super_admin to create and delete announcements via /api/settings', async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: 'u-adm', email: 'neelpandeyofficial@gmail.com', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'user_roles') {
+        return {
+          select: () => ({
+            or: () => ({
+              limit: () => ({
+                maybeSingle: async () => ({
+                  data: {
+                    id: 'r-adm',
+                    user_id: 'u-adm',
+                    email: 'neelpandeyofficial@gmail.com',
+                    role: 'super_admin',
+                    lead_domain: 'None',
+                    title: 'Super Admin',
+                    is_active: true,
+                  },
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'announcements') {
+        return {
+          insert: () => ({
+            select: () => ({
+              single: async () => ({
+                data: {
+                  id: 'ann-1',
+                  title: 'Cloud Jam',
+                  body: 'Details',
+                  badge: 'NEW',
+                  cta_label: 'Explore',
+                  cta_target: 'events',
+                  is_active: true,
+                  priority: 5,
+                  created_by_email: 'neelpandeyofficial@gmail.com',
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                },
+                error: null,
+              }),
+            }),
+          }),
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { title: 'Cloud Jam' } }),
+            }),
+          }),
+          delete: () => ({
+            eq: async () => ({ error: null }),
+          }),
+        };
+      }
+      return { insert: async () => ({ error: null }) };
+    });
+
+    const createRes = createMockRes();
+    await settingsHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer adm_tok' },
+        query: {},
+        body: { title: 'Cloud Jam', badge: 'NEW', ctaTarget: 'events' },
+      } as any,
+      createRes
+    );
+    expect(createRes.statusCode).toBe(201);
+    expect(createRes.body.announcement.title).toBe('Cloud Jam');
+
+    const delRes = createMockRes();
+    await settingsHandler(
+      {
+        method: 'DELETE',
+        headers: { authorization: 'Bearer adm_tok' },
+        query: { id: 'ann-1' },
+      } as any,
+      delRes
+    );
+    expect(delRes.statusCode).toBe(200);
+    expect(delRes.body.deleted).toBe(true);
   });
 });

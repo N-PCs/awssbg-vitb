@@ -163,5 +163,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return sendJson(res, 200, { ok: true, inquiry: mapSponsorRow(updated) });
   }
 
+  if (req.method === 'DELETE') {
+    const actor = await authenticateRequest(req);
+    if (!actor) return sendError(res, 401, 'Authentication required.');
+    if (actor.role !== 'super_admin') {
+      return sendError(res, 403, 'Forbidden: only super_admin can delete sponsor inquiries.');
+    }
+    const id = String(req.query.id || parseJsonBody<Record<string, any>>(req).id || '').trim();
+    if (!id) return sendError(res, 400, 'Sponsor inquiry id is required.');
+
+    const { data: existing } = await supabase
+      .from('sponsor_inquiries')
+      .select('inquiry_code, organization_name')
+      .eq('id', id)
+      .maybeSingle();
+
+    const { error } = await supabase.from('sponsor_inquiries').delete().eq('id', id);
+    if (error) return sendError(res, 400, error.message);
+
+    await writeAuditLog({
+      actorEmail: actor.email,
+      actorName: actor.name,
+      actorRole: actor.role,
+      actionType: 'DELETE_SPONSOR_INQUIRY',
+      targetModule: 'sponsors',
+      targetEntityId: id,
+      details: existing || {},
+    });
+
+    return sendJson(res, 200, { ok: true, deleted: true });
+  }
+
   return sendError(res, 405, 'Method not allowed.');
 }

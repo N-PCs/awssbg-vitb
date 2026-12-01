@@ -1,0 +1,323 @@
+import React, { useEffect, useState } from 'react';
+import { Download, Mail, Plus, Settings2, Trash2 } from 'lucide-react';
+import { apiClient } from '../../lib/apiClient';
+import { exportApplicationsSheet } from '../../lib/exports';
+import type { ApplicationRecord, ApplicationStatus, RecruitmentDomain } from '../../shared/types';
+
+interface Props {
+  isSuperAdmin: boolean;
+  isReadOnly: boolean;
+  applications: ApplicationRecord[];
+  onRefresh: () => Promise<void>;
+  onStatus: (msg: string) => void;
+  onError: (msg: string) => void;
+}
+
+export const RecruitmentAdminTab: React.FC<Props> = ({
+  isSuperAdmin,
+  isReadOnly,
+  applications,
+  onRefresh,
+  onStatus,
+  onError,
+}) => {
+  const [stageFilter, setStageFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [selectedApp, setSelectedApp] = useState<ApplicationRecord | null>(null);
+  const [notesForm, setNotesForm] = useState({ reviewerNotes: '', interviewNotes: '', evaluationScore: '' });
+  const [showEmailTemplates, setShowEmailTemplates] = useState(false);
+
+  const [domains, setDomains] = useState<RecruitmentDomain[]>([]);
+  const [editingDomain, setEditingDomain] = useState<RecruitmentDomain | null>(null);
+  const [newQuestionLabel, setNewQuestionLabel] = useState('');
+
+  useEffect(() => {
+    apiClient.getRecruitmentDomains().then(setDomains).catch(() => {});
+  }, []);
+
+  const filtered = applications.filter((a) => {
+    if (stageFilter && a.status !== stageFilter) return false;
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      a.fullName.toLowerCase().includes(q) ||
+      a.email.toLowerCase().includes(q) ||
+      a.applicationCode.toLowerCase().includes(q) ||
+      a.teams.join(' ').toLowerCase().includes(q)
+    );
+  });
+
+  const shortlistedEmails = applications.filter((a) => a.status === 'shortlisted').map((a) => a.email);
+  const selectedEmails = applications.filter((a) => a.status === 'selected').map((a) => a.email);
+
+  const openInspector = (app: ApplicationRecord) => {
+    setSelectedApp(app);
+    setNotesForm({
+      reviewerNotes: app.reviewerNotes || '',
+      interviewNotes: app.interviewNotes || '',
+      evaluationScore: app.evaluationScore !== null ? String(app.evaluationScore) : '',
+    });
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <div className="flex flex-wrap gap-2">
+          <input
+            placeholder="Search candidate, email, team..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-[#111] border border-[#2a2a2a] text-xs text-white w-56"
+          />
+          <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} className="px-3 py-2 rounded-xl bg-[#111] border border-[#2a2a2a] text-xs text-white">
+            <option value="">All Stages ({applications.length})</option>
+            {['applied', 'shortlisted', 'interview', 'selected', 'rejected'].map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setShowEmailTemplates(!showEmailTemplates)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#111] border border-[#2a2a2a] text-xs font-bold text-[#a78bfa]"
+          >
+            <Mail className="w-3.5 h-3.5" /> Email Templates
+          </button>
+          <button
+            onClick={() => exportApplicationsSheet(filtered)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-xs font-bold text-white"
+          >
+            <Download className="w-3.5 h-3.5" /> Export XLSX
+          </button>
+        </div>
+      </div>
+
+      {showEmailTemplates && (
+        <div className="bg-[#111] border border-[#8b5cf6]/40 rounded-xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="space-y-2">
+            <h4 className="font-bold text-[#a78bfa]">Shortlisted Batch ({shortlistedEmails.length})</h4>
+            <p className="text-[#aaa] bg-[#0a0a0a] p-3 rounded-lg border border-[#1f1f1f]">
+              Subject: AWS SBG VITB Recruitment — Interview Shortlist!<br />
+              Hi Builder, congratulations! You have been shortlisted for the interview round. Please check the schedule and join on time.
+            </p>
+            <a
+              href={`mailto:?bcc=${encodeURIComponent(shortlistedEmails.join(','))}&subject=${encodeURIComponent('AWS SBG VITB Recruitment — Interview Shortlist')}`}
+              className="inline-block px-3 py-1.5 rounded-lg bg-[#8b5cf6] text-white font-bold"
+            >
+              Open Mailto Batch
+            </a>
+          </div>
+          <div className="space-y-2">
+            <h4 className="font-bold text-emerald-400">Selected Batch ({selectedEmails.length})</h4>
+            <p className="text-[#aaa] bg-[#0a0a0a] p-3 rounded-lg border border-[#1f1f1f]">
+              Subject: Welcome to AWS Student Builder Group VIT Bhopal!<br />
+              Congratulations! You have been officially selected to join the AWS SBG core team.
+            </p>
+            <a
+              href={`mailto:?bcc=${encodeURIComponent(selectedEmails.join(','))}&subject=${encodeURIComponent('Welcome to AWS SBG VIT Bhopal Core Team!')}`}
+              className="inline-block px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
+            >
+              Open Mailto Batch
+            </a>
+          </div>
+        </div>
+      )}
+
+      {selectedApp && (
+        <div className="bg-[#171226] border border-[#8b5cf6] rounded-2xl p-5 space-y-4 text-xs">
+          <div className="flex justify-between items-start">
+            <div>
+              <span className="font-mono text-[#a78bfa]">{selectedApp.applicationCode}</span>
+              <h3 className="text-lg font-bold text-white">{selectedApp.fullName} ({selectedApp.regNumber})</h3>
+              <p className="text-[#aaa]">{selectedApp.email} • {selectedApp.phone} • {selectedApp.branch} ({selectedApp.yearSemester})</p>
+            </div>
+            <button onClick={() => setSelectedApp(null)} className="px-3 py-1 rounded bg-[#222] text-[#ccc]">Close</button>
+          </div>
+          <div className="flex flex-wrap gap-3 text-[#a78bfa]">
+            {selectedApp.githubUrl && <a href={selectedApp.githubUrl} target="_blank" rel="noreferrer" className="underline">GitHub</a>}
+            {selectedApp.linkedinUrl && <a href={selectedApp.linkedinUrl} target="_blank" rel="noreferrer" className="underline">LinkedIn</a>}
+            {selectedApp.portfolioUrl && <a href={selectedApp.portfolioUrl} target="_blank" rel="noreferrer" className="underline">Portfolio</a>}
+          </div>
+          <div className="bg-[#0a0a0a] p-3 rounded-lg border border-[#222] space-y-1">
+            <p className="font-bold text-[#ccc]">Statement of Purpose:</p>
+            <p className="text-[#aaa]">{selectedApp.statementOfPurpose}</p>
+            {Object.entries(selectedApp.domainAnswers || {}).map(([k, v]) => (
+              <p key={k} className="text-[#999] pt-1"><strong className="text-[#ccc]">{k}:</strong> {v}</p>
+            ))}
+          </div>
+          {!isReadOnly && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  const updated = await apiClient.evaluateApplication(selectedApp.id, {
+                    reviewerNotes: notesForm.reviewerNotes,
+                    interviewNotes: notesForm.interviewNotes,
+                    evaluationScore: notesForm.evaluationScore ? Number(notesForm.evaluationScore) : null,
+                  });
+                  setSelectedApp(updated);
+                  onStatus('Evaluation notes & score saved.');
+                  await onRefresh();
+                } catch (err: any) {
+                  onError(err?.message || 'Save failed.');
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+            >
+              <textarea rows={2} placeholder="Reviewer Notes" value={notesForm.reviewerNotes} onChange={(e) => setNotesForm({ ...notesForm, reviewerNotes: e.target.value })} className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-white" />
+              <textarea rows={2} placeholder="Interview Notes" value={notesForm.interviewNotes} onChange={(e) => setNotesForm({ ...notesForm, interviewNotes: e.target.value })} className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-white" />
+              <div className="space-y-2">
+                <input type="number" min={0} max={100} placeholder="Score (0-100)" value={notesForm.evaluationScore} onChange={(e) => setNotesForm({ ...notesForm, evaluationScore: e.target.value })} className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-white" />
+                <button type="submit" className="w-full py-2 rounded-lg bg-[#8b5cf6] text-white font-bold">Save Evaluation</button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {filtered.map((app) => (
+          <div key={app.id} className="bg-[#111] border border-[#1f1f1f] rounded-xl p-4 space-y-3">
+            <div className="flex flex-wrap justify-between gap-2">
+              <div>
+                <span className="font-mono text-xs text-[#a78bfa]">{app.applicationCode}</span>
+                <h3 className="text-base font-bold text-white">{app.fullName} ({app.regNumber})</h3>
+                <p className="text-xs text-[#888]">
+                  {app.email} • Teams: {app.teams.join(', ')} • Status: <strong className="text-white">{app.status}</strong>
+                  {app.evaluationScore !== null && ` • Score: ${app.evaluationScore}/100`}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 items-center">
+                <button onClick={() => openInspector(app)} className="px-2.5 py-1 rounded bg-[#1a1a1a] text-[#a78bfa] text-[10px] font-bold">
+                  Inspect / Notes
+                </button>
+                {!isReadOnly &&
+                  (isSuperAdmin
+                    ? (['applied', 'shortlisted', 'interview', 'selected', 'rejected'] as ApplicationStatus[])
+                    : (['applied', 'shortlisted', 'interview'] as ApplicationStatus[])
+                  ).map((st) => (
+                    <button
+                      key={st}
+                      onClick={async () => {
+                        try {
+                          await apiClient.evaluateApplication(app.id, { status: st });
+                          await onRefresh();
+                        } catch (e: any) {
+                          onError(e.message);
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase ${app.status === st ? 'bg-[#8b5cf6] text-white' : 'bg-[#1a1a1a] text-[#888] hover:text-white'}`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                {isSuperAdmin && (
+                  <button
+                    onClick={async () => {
+                      await apiClient.deleteApplication(app.id);
+                      onStatus(`Deleted application ${app.applicationCode}.`);
+                      await onRefresh();
+                    }}
+                    className="p-1.5 rounded bg-red-500/15 text-red-300"
+                    title="Delete application"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-[#bbb]">{app.statementOfPurpose}</p>
+          </div>
+        ))}
+        {filtered.length === 0 && (
+          <div className="p-8 bg-[#111] border border-[#1f1f1f] rounded-xl text-center text-xs text-[#777]">
+            No candidate applications match filters.
+          </div>
+        )}
+      </div>
+
+      {/* Super Admin Domain & Question Manager */}
+      {isSuperAdmin && domains.length > 0 && (
+        <div className="bg-[#111] border border-[#1f1f1f] rounded-2xl p-5 space-y-3">
+          <h3 className="text-xl text-white uppercase tracking-wider flex items-center gap-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+            <Settings2 className="w-4 h-4 text-[#8b5cf6]" /> Manage Recruitment Domains & Custom Questions
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {domains.map((d) => (
+              <div key={d.id} className="p-3.5 rounded-xl bg-[#0a0a0a] border border-[#1f1f1f] space-y-2 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-white">{d.name}</span>
+                  <button
+                    onClick={async () => {
+                      const updated = await apiClient.updateRecruitmentDomain(d.id, { isOpen: !d.isOpen });
+                      setDomains((prev) => prev.map((x) => (x.id === d.id ? updated : x)));
+                      onStatus(`${d.name} marked ${updated.isOpen ? 'OPEN' : 'CLOSED'}.`);
+                    }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${d.isOpen ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}`}
+                  >
+                    {d.isOpen ? 'OPEN' : 'CLOSED'}
+                  </button>
+                </div>
+                <p className="text-[#888]">{d.questions.length} custom question(s)</p>
+                <button onClick={() => setEditingDomain(d)} className="text-[#a78bfa] underline">
+                  Add / Edit Questions
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {editingDomain && (
+            <div className="bg-[#171226] border border-[#8b5cf6] rounded-xl p-4 space-y-3 text-xs">
+              <div className="flex justify-between">
+                <h4 className="font-bold text-white">Questions for {editingDomain.name}</h4>
+                <button onClick={() => setEditingDomain(null)} className="text-[#ccc]">Close</button>
+              </div>
+              {editingDomain.questions.map((q) => (
+                <div key={q.id} className="flex justify-between items-center bg-[#0a0a0a] p-2 rounded">
+                  <span>{q.label} ({q.type}{q.required ? ', required' : ''})</span>
+                  <button
+                    onClick={async () => {
+                      const nextQs = editingDomain.questions.filter((x) => x.id !== q.id);
+                      const updated = await apiClient.updateRecruitmentDomain(editingDomain.id, { questions: nextQs });
+                      setEditingDomain(updated);
+                      setDomains((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                    }}
+                    className="text-red-400"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <div className="flex gap-2">
+                <input
+                  placeholder="New question label..."
+                  value={newQuestionLabel}
+                  onChange={(e) => setNewQuestionLabel(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded bg-[#0a0a0a] border border-[#2a2a2a] text-white"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!newQuestionLabel.trim()) return;
+                    const nextQs = [
+                      ...editingDomain.questions,
+                      { id: `q_${Date.now()}`, label: newQuestionLabel.trim(), type: 'text' as const, required: false },
+                    ];
+                    const updated = await apiClient.updateRecruitmentDomain(editingDomain.id, { questions: nextQs });
+                    setEditingDomain(updated);
+                    setDomains((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                    setNewQuestionLabel('');
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded bg-[#8b5cf6] text-white font-bold"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Question
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

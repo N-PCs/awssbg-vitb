@@ -1,5 +1,6 @@
 import type {
   ActivityLog,
+  AnnouncementRecord,
   ApplicationRecord,
   ContactMessage,
   EventRecord,
@@ -235,5 +236,22 @@ export function mapAuditRow(row: Record<string, any>): ActivityLog {
     targetModule: row.target_module,
     targetEntityId: row.target_entity_id,
     details: row.details ?? {},
+  };
+}
+
+export function mapAnnouncementRow(row: Record<string, any>): AnnouncementRecord {
+  return {
+    id: row.id,
+    title: row.title,
+    body: row.body ?? '',
+    badge: row.badge ?? 'Announcement',
+    ctaLabel: row.cta_label ?? 'Explore',
+    ctaTarget: row.cta_target ?? 'events',
+    isActive: Boolean(row.is_active),
+    priority: Number(row.priority ?? 1),
+    expiresAt: row.expires_at ?? null,
+    createdByEmail: row.created_by_email ?? '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }

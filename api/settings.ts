@@ -1,48 +1,145 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
-import { mapSystemSettingsRow } from './_lib/mappers.js';
+import { mapAnnouncementRow, mapSystemSettingsRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { isValidEmail } from '../src/shared/validators.js';
+
+const VALID_TARGETS = ['events', 'recruitment', 'sponsors', 'contact', 'about', 'home'];
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;
 
   const supabase = getSupabaseAdmin();
+  const isAnnouncementResource = req.query.resource === 'announcements';
 
   if (req.method === 'GET') {
-    const { data, error } = await supabase
-      .from('system_settings')
-      .select('*')
-      .eq('id', 'global')
-      .single();
+    if (isAnnouncementResource) {
+      const actor = await authenticateRequest(req);
+      let q = supabase
+        .from('announcements')
+        .select('*')
+        .order('priority', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (!actor || (actor.role !== 'super_admin' && actor.role !== 'faculty_coordinator')) {
+        q = q.eq('is_active', true);
+      }
+      const { data, error } = await q;
+      if (error) return sendError(res, 500, error.message);
+      return sendJson(res, 200, { ok: true, announcements: (data || []).map(mapAnnouncementRow) });
+    }
+
+    const [{ data, error }, { data: annRows }] = await Promise.all([
+      supabase.from('system_settings').select('*').eq('id', 'global').single(),
+      supabase
+        .from('announcements')
+        .select('*')
+        .eq('is_active', true)
+        .order('priority', { ascending: false })
+        .order('created_at', { ascending: false }),
+    ]);
     if (error) return sendError(res, 500, error.message);
-    return sendJson(res, 200, { ok: true, settings: mapSystemSettingsRow(data) });
+    return sendJson(res, 200, {
+      ok: true,
+      settings: mapSystemSettingsRow(data),
+      announcements: (annRows || []).map(mapAnnouncementRow),
+    });
+  }
+
+  const actor = await authenticateRequest(req);
+  if (!actor) return sendError(res, 401, 'Authentication required.');
+  if (actor.role !== 'super_admin') {
+    return sendError(res, 403, 'Forbidden: only super_admin can modify settings or announcements.');
+  }
+
+  if (req.method === 'POST') {
+    const body = parseJsonBody<Record<string, any>>(req);
+    const title = String(body.title || '').trim();
+    if (title.length < 3 || title.length > 160) {
+      return sendError(res, 400, 'Announcement title must be between 3 and 160 characters.');
+    }
+    const ctaTarget = VALID_TARGETS.includes(String(body.ctaTarget || 'events'))
+      ? String(body.ctaTarget)
+      : 'events';
+
+    const { data, error } = await supabase
+      .from('announcements')
+      .insert({
+        title,
+        body: String(body.body || '').trim(),
+        badge: String(body.badge || 'Announcement').trim().slice(0, 32),
+        cta_label: String(body.ctaLabel || 'Explore').trim().slice(0, 40),
+        cta_target: ctaTarget,
+        is_active: body.isActive !== false,
+        priority: Number.isFinite(Number(body.priority)) ? Number(body.priority) : 1,
+        expires_at: body.expiresAt || null,
+        created_by_email: actor.email,
+      })
+      .select('*')
+      .single();
+
+    if (error) return sendError(res, 400, error.message);
+
+    await writeAuditLog({
+      actorEmail: actor.email,
+      actorName: actor.name,
+      actorRole: actor.role,
+      actionType: 'CREATE_ANNOUNCEMENT',
+      targetModule: 'announcements',
+      targetEntityId: data.id,
+      details: { title: data.title, isActive: data.is_active },
+    });
+
+    return sendJson(res, 201, { ok: true, announcement: mapAnnouncementRow(data) });
   }
 
   if (req.method === 'PATCH') {
-    const actor = await authenticateRequest(req);
-    if (!actor) return sendError(res, 401, 'Authentication required.');
-    if (actor.role !== 'super_admin') {
-      return sendError(res, 403, 'Forbidden: only super_admin can modify system settings.');
+    const body = parseJsonBody<Record<string, any>>(req);
+
+    if (isAnnouncementResource || body.resource === 'announcement') {
+      const id = String(body.id || '').trim();
+      if (!id) return sendError(res, 400, 'Announcement id is required.');
+
+      const updates: Record<string, unknown> = {};
+      if (typeof body.title === 'string') {
+        if (body.title.trim().length < 3 || body.title.trim().length > 160) {
+          return sendError(res, 400, 'Title must be 3-160 characters.');
+        }
+        updates.title = body.title.trim();
+      }
+      if (typeof body.body === 'string') updates.body = body.body.trim();
+      if (typeof body.badge === 'string') updates.badge = body.badge.trim().slice(0, 32);
+      if (typeof body.ctaLabel === 'string') updates.cta_label = body.ctaLabel.trim().slice(0, 40);
+      if (typeof body.ctaTarget === 'string' && VALID_TARGETS.includes(body.ctaTarget)) {
+        updates.cta_target = body.ctaTarget;
+      }
+      if (typeof body.isActive === 'boolean') updates.is_active = body.isActive;
+      if (body.priority !== undefined) updates.priority = Number(body.priority) || 1;
+      if (body.expiresAt !== undefined) updates.expires_at = body.expiresAt || null;
+
+      const { data, error } = await supabase
+        .from('announcements')
+        .update(updates)
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) return sendError(res, 400, error.message);
+
+      await writeAuditLog({
+        actorEmail: actor.email,
+        actorName: actor.name,
+        actorRole: actor.role,
+        actionType: 'UPDATE_ANNOUNCEMENT',
+        targetModule: 'announcements',
+        targetEntityId: id,
+        details: updates,
+      });
+
+      return sendJson(res, 200, { ok: true, announcement: mapAnnouncementRow(data) });
     }
 
-    const body = parseJsonBody<{
-      organizationName?: string;
-      organizationShort?: string;
-      isHiringOpen?: boolean;
-      hiringDeadline?: string | null;
-      showAnnouncement?: boolean;
-      announcementHeadline?: string;
-      announcementCtaLabel?: string;
-      announcementCtaTarget?: string;
-      contactEmail?: string;
-      paymentCurrency?: string;
-      sponsorDeckUrl?: string;
-      expectedVersion?: number;
-    }>(req);
-
-    if (body.contactEmail && !isValidEmail(body.contactEmail)) {
+    if (body.contactEmail && !isValidEmail(String(body.contactEmail))) {
       return sendError(res, 400, 'Invalid contact email.');
     }
 
@@ -110,6 +207,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     return sendJson(res, 200, { ok: true, settings: mapSystemSettingsRow(updated) });
+  }
+
+  if (req.method === 'DELETE') {
+    const id = String(req.query.id || parseJsonBody<Record<string, any>>(req).id || '').trim();
+    if (!id) return sendError(res, 400, 'Announcement id is required.');
+
+    const { data: existing } = await supabase
+      .from('announcements')
+      .select('title')
+      .eq('id', id)
+      .maybeSingle();
+
+    const { error } = await supabase.from('announcements').delete().eq('id', id);
+    if (error) return sendError(res, 400, error.message);
+
+    await writeAuditLog({
+      actorEmail: actor.email,
+      actorName: actor.name,
+      actorRole: actor.role,
+      actionType: 'DELETE_ANNOUNCEMENT',
+      targetModule: 'announcements',
+      targetEntityId: id,
+      details: existing || {},
+    });
+
+    return sendJson(res, 200, { ok: true, deleted: true });
   }
 
   return sendError(res, 405, 'Method not allowed.');

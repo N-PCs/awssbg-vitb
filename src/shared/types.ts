@@ -84,6 +84,23 @@ export interface SystemSettings {
   version: number;
 }
 
+export type AnnouncementTarget = 'events' | 'recruitment' | 'sponsors' | 'contact' | 'about' | 'home';
+
+export interface AnnouncementRecord {
+  id: string;
+  title: string;
+  body: string;
+  badge: string;
+  ctaLabel: string;
+  ctaTarget: AnnouncementTarget;
+  isActive: boolean;
+  priority: number;
+  expiresAt: string | null;
+  createdByEmail: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type EventStatus = 'draft' | 'published' | 'archived';
 export type EventMode = 'In-Person' | 'Online' | 'Hybrid';
 

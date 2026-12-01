@@ -9,6 +9,11 @@ import GalleryModal from '../src/components/GalleryModal';
 import RecruitmentPage from '../src/components/RecruitmentPage';
 import ManagementPanel from '../src/components/ManagementPanel';
 import AnnouncementBanner from '../src/components/AnnouncementBanner';
+import { AnnouncementsSettingsTab } from '../src/components/admin/AnnouncementsSettingsTab';
+import { EventsAdminTab } from '../src/components/admin/EventsAdminTab';
+import { RegistrationsAdminTab } from '../src/components/admin/RegistrationsAdminTab';
+import { RecruitmentAdminTab } from '../src/components/admin/RecruitmentAdminTab';
+import { SponsorsContactTab } from '../src/components/admin/SponsorsContactTab';
 import { fallbackStore } from '../src/lib/fallbackStore';
 
 describe('UI Component Render & Button Wiring Smoke Tests', () => {
@@ -92,5 +97,78 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       />
     );
     expect(html).toContain('Verifying identity session');
+
+    const admin = fallbackStore.demoSignIn('neelpandeyofficial@gmail.com');
+    const events = fallbackStore.getEvents(admin);
+    const annHtml = renderToString(
+      <AnnouncementsSettingsTab
+        actor={admin}
+        isSuperAdmin={true}
+        announcements={fallbackStore.listAnnouncements(true)}
+        roles={fallbackStore.listRoles(admin)}
+        settings={settings}
+        onSettingsUpdated={() => {}}
+        onRefresh={async () => {}}
+        onStatus={() => {}}
+        onError={() => {}}
+      />
+    );
+    expect(annHtml).toContain('Announcements Manager');
+    expect(annHtml).toContain('Add Announcement');
+
+    const evHtml = renderToString(
+      <EventsAdminTab
+        actor={admin}
+        isSuperAdmin={true}
+        isTeamLead={false}
+        isReadOnly={false}
+        events={events}
+        onRefresh={async () => {}}
+        onEventsUpdated={() => {}}
+        onStatus={() => {}}
+        onError={() => {}}
+      />
+    );
+    expect(evHtml).toContain('Create Draft Event');
+    expect(evHtml).toContain('Edit');
+
+    const regHtml = renderToString(
+      <RegistrationsAdminTab
+        isSuperAdmin={true}
+        isReadOnly={false}
+        events={events}
+        registrations={[]}
+        settings={settings}
+        onRefresh={async () => {}}
+        onEventsUpdated={() => {}}
+        onStatus={() => {}}
+        onError={() => {}}
+      />
+    );
+    expect(regHtml).toContain('Export XLSX');
+
+    const recHtml = renderToString(
+      <RecruitmentAdminTab
+        isSuperAdmin={true}
+        isReadOnly={false}
+        applications={[]}
+        onRefresh={async () => {}}
+        onStatus={() => {}}
+        onError={() => {}}
+      />
+    );
+    expect(recHtml).toContain('Email Templates');
+
+    const spHtml = renderToString(
+      <SponsorsContactTab
+        isSuperAdmin={true}
+        sponsors={[]}
+        contacts={[]}
+        onRefresh={async () => {}}
+        onStatus={() => {}}
+        onError={() => {}}
+      />
+    );
+    expect(spHtml).toContain('Sponsor Pipeline');
   });
 });

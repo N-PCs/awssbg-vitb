@@ -2,6 +2,7 @@ import {
   SEEDED_SUPER_ADMIN_EMAILS,
   type ActiveDomain,
   type ActivityLog,
+  type AnnouncementRecord,
   type AppRole,
   type ApplicationRecord,
   type ApplicationStatus,
@@ -41,6 +42,7 @@ const STORAGE_KEY = 'awssbg_vitb_fallback_v1';
 
 interface FallbackDatabase {
   settings: SystemSettings;
+  announcements: AnnouncementRecord[];
   userRoles: UserRoleRecord[];
   events: EventRecord[];
   registrations: RegistrationRecord[];
@@ -524,6 +526,22 @@ function createInitialDb(): FallbackDatabase {
       updatedByEmail: 'neelpandeyofficial@gmail.com',
       version: 1,
     },
+    announcements: [
+      {
+        id: '22222222-2222-4222-8222-222222222201',
+        title: 'AWS SBG VIT Bhopal Core Recruitment & Upcoming Cloud Workshops are LIVE!',
+        body: 'Apply for Technical, AI & Data Science, Design, Content, or Management & PR teams before the deadline.',
+        badge: 'LIVE',
+        ctaLabel: 'Apply / Register',
+        ctaTarget: 'recruitment',
+        isActive: true,
+        priority: 10,
+        expiresAt: null,
+        createdByEmail: 'neelpandeyofficial@gmail.com',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
     userRoles: adminRoles,
     events,
     registrations: [],
@@ -556,7 +574,11 @@ function loadDb(): FallbackDatabase {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        return JSON.parse(raw) as FallbackDatabase;
+        const parsed = JSON.parse(raw) as FallbackDatabase;
+        if (!Array.isArray(parsed.announcements)) {
+          parsed.announcements = createInitialDb().announcements;
+        }
+        return parsed;
       }
     } catch {
       // fall back to in-memory
@@ -1444,6 +1466,162 @@ export const fallbackStore = {
     logAudit(db, actor, 'UPDATE_SPONSOR_INQUIRY', 'sponsors', sp.id, { status: sp.status });
     saveDb(db);
     return sp;
+  },
+
+  deleteSponsor(actor: AuthenticatedActor, id: string): void {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
+    const db = loadDb();
+    const idx = db.sponsorInquiries.findIndex((s) => s.id === id);
+    if (idx === -1) throw new Error('Sponsor inquiry not found.');
+    const [removed] = db.sponsorInquiries.splice(idx, 1);
+    logAudit(db, actor, 'DELETE_SPONSOR_INQUIRY', 'sponsors', id, { organizationName: removed.organizationName });
+    saveDb(db);
+  },
+
+  listAnnouncements(includeInactive = false): AnnouncementRecord[] {
+    const list = loadDb().announcements || [];
+    return (includeInactive ? list : list.filter((a) => a.isActive))
+      .slice()
+      .sort((a, b) => b.priority - a.priority || b.createdAt.localeCompare(a.createdAt));
+  },
+
+  createAnnouncement(
+    actor: AuthenticatedActor,
+    input: Partial<AnnouncementRecord> & { title: string }
+  ): AnnouncementRecord {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden: super_admin only.');
+    const db = loadDb();
+    const now = new Date().toISOString();
+    const rec: AnnouncementRecord = {
+      id: uuid(),
+      title: input.title.trim(),
+      body: (input.body || '').trim(),
+      badge: (input.badge || 'Announcement').trim(),
+      ctaLabel: (input.ctaLabel || 'Explore').trim(),
+      ctaTarget: input.ctaTarget || 'events',
+      isActive: input.isActive !== false,
+      priority: Number(input.priority ?? 1),
+      expiresAt: input.expiresAt || null,
+      createdByEmail: actor.email,
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.announcements.unshift(rec);
+    logAudit(db, actor, 'CREATE_ANNOUNCEMENT', 'announcements', rec.id, { title: rec.title });
+    saveDb(db);
+    return rec;
+  },
+
+  updateAnnouncement(
+    actor: AuthenticatedActor,
+    id: string,
+    patch: Partial<AnnouncementRecord>
+  ): AnnouncementRecord {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden: super_admin only.');
+    const db = loadDb();
+    const item = db.announcements.find((a) => a.id === id);
+    if (!item) throw new Error('Announcement not found.');
+    Object.assign(item, patch, { updatedAt: new Date().toISOString() });
+    logAudit(db, actor, 'UPDATE_ANNOUNCEMENT', 'announcements', id, patch as Record<string, unknown>);
+    saveDb(db);
+    return item;
+  },
+
+  deleteAnnouncement(actor: AuthenticatedActor, id: string): void {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden: super_admin only.');
+    const db = loadDb();
+    const idx = db.announcements.findIndex((a) => a.id === id);
+    if (idx === -1) throw new Error('Announcement not found.');
+    const [removed] = db.announcements.splice(idx, 1);
+    logAudit(db, actor, 'DELETE_ANNOUNCEMENT', 'announcements', id, { title: removed.title });
+    saveDb(db);
+  },
+
+  overrideRegistration(
+    actor: AuthenticatedActor,
+    regId: string,
+    patch: { registrationStatus?: RegistrationRecord['registrationStatus']; paymentStatus?: RegistrationRecord['paymentStatus']; reason?: string }
+  ): RegistrationRecord {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
+    const db = loadDb();
+    const reg = db.registrations.find((r) => r.id === regId);
+    if (!reg) throw new Error('Registration not found.');
+    if (patch.registrationStatus) reg.registrationStatus = patch.registrationStatus;
+    if (patch.paymentStatus) reg.paymentStatus = patch.paymentStatus;
+    reg.updatedAt = new Date().toISOString();
+    reg.version += 1;
+    const ev = db.events.find((e) => e.id === reg.eventId);
+    if (ev) {
+      ev.currentRegistrations = db.registrations.filter(
+        (r) => r.eventId === ev.id && r.registrationStatus === 'confirmed'
+      ).length;
+    }
+    logAudit(db, actor, 'OVERRIDE_REGISTRATION_STATUS', 'registrations', regId, patch as Record<string, unknown>);
+    saveDb(db);
+    return reg;
+  },
+
+  deleteApplication(actor: AuthenticatedActor, appId: string): void {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
+    const db = loadDb();
+    const idx = db.applications.findIndex((a) => a.id === appId);
+    if (idx === -1) throw new Error('Application not found.');
+    const [removed] = db.applications.splice(idx, 1);
+    logAudit(db, actor, 'DELETE_APPLICATION', 'applications', appId, { applicationCode: removed.applicationCode });
+    saveDb(db);
+  },
+
+  updateRecruitmentDomain(
+    actor: AuthenticatedActor,
+    domainId: string,
+    patch: Partial<RecruitmentDomain>
+  ): RecruitmentDomain {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
+    const db = loadDb();
+    const dom = db.recruitmentDomains.find((d) => d.id === domainId);
+    if (!dom) throw new Error('Domain not found.');
+    Object.assign(dom, patch, { updatedAt: new Date().toISOString() });
+    logAudit(db, actor, 'UPDATE_RECRUITMENT_DOMAIN', 'recruitment_domains', domainId, patch as Record<string, unknown>);
+    saveDb(db);
+    return dom;
+  },
+
+  updateContactStatus(
+    actor: AuthenticatedActor,
+    id: string,
+    status: ContactMessage['status']
+  ): ContactMessage {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
+    const db = loadDb();
+    const msg = db.contactMessages.find((m) => m.id === id);
+    if (!msg) throw new Error('Message not found.');
+    msg.status = status;
+    msg.repliedByEmail = actor.email;
+    msg.updatedAt = new Date().toISOString();
+    logAudit(db, actor, 'UPDATE_CONTACT_STATUS', 'contact_messages', id, { status });
+    saveDb(db);
+    return msg;
+  },
+
+  deleteContactMessage(actor: AuthenticatedActor, id: string): void {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
+    const db = loadDb();
+    const idx = db.contactMessages.findIndex((m) => m.id === id);
+    if (idx !== -1) {
+      db.contactMessages.splice(idx, 1);
+      logAudit(db, actor, 'DELETE_CONTACT_MESSAGE', 'contact_messages', id, {});
+      saveDb(db);
+    }
+  },
+
+  deleteAuditLog(actor: AuthenticatedActor, id: string): void {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
+    const db = loadDb();
+    const idx = db.activityLogs.findIndex((l) => l.id === id);
+    if (idx !== -1) {
+      db.activityLogs.splice(idx, 1);
+      saveDb(db);
+    }
   },
 
   submitContactMessage(input: { fullName: string; email: string; subject: string; message: string }): ContactMessage {

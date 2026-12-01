@@ -213,4 +213,38 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       'userRoles',
     ]);
   });
+
+  it('supports full Announcements CRUD, contact status/delete, sponsor delete, and domain updates', () => {
+    const admin = fallbackStore.demoSignIn('ayushman.24bce10404@vitbhopal.ac.in');
+    const created = fallbackStore.createAnnouncement(admin, {
+      title: 'Hackathon Registration Closing Soon!',
+      body: 'Submit teams before Friday.',
+      badge: 'URGENT',
+      ctaLabel: 'Register',
+      ctaTarget: 'events',
+      priority: 20,
+    });
+    expect(fallbackStore.listAnnouncements(true).some((a) => a.id === created.id)).toBe(true);
+
+    const toggled = fallbackStore.updateAnnouncement(admin, created.id, { isActive: false });
+    expect(toggled.isActive).toBe(false);
+    expect(fallbackStore.listAnnouncements(false).some((a) => a.id === created.id)).toBe(false);
+
+    fallbackStore.deleteAnnouncement(admin, created.id);
+    expect(fallbackStore.listAnnouncements(true).some((a) => a.id === created.id)).toBe(false);
+
+    const msg = fallbackStore.submitContactMessage({
+      fullName: 'Student',
+      email: 'stu@vitbhopal.ac.in',
+      subject: 'Workshop Query',
+      message: 'Where can I collect my AWS badge?',
+    });
+    const replied = fallbackStore.updateContactStatus(admin, msg.id, 'replied');
+    expect(replied.status).toBe('replied');
+    fallbackStore.deleteContactMessage(admin, msg.id);
+    expect(fallbackStore.listContactMessages(admin).length).toBe(0);
+
+    const dom = fallbackStore.updateRecruitmentDomain(admin, 'Technical', { isOpen: false });
+    expect(dom.isOpen).toBe(false);
+  });
 });

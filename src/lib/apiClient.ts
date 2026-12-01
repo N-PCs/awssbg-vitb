@@ -1,5 +1,6 @@
 import type {
   ActivityLog,
+  AnnouncementRecord,
   ApplicationRecord,
   ApplicationStatus,
   AuthenticatedActor,
@@ -337,6 +338,71 @@ export const apiClient = {
     return res.application;
   },
 
+  async deleteApplication(id: string): Promise<void> {
+    if (!isSupabaseClientConfigured()) {
+      fallbackStore.deleteApplication(fallbackStore.getCurrentActor()!, id);
+      return;
+    }
+    await apiFetch(`/api/recruitment?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async updateRecruitmentDomain(
+    id: string,
+    patch: Partial<RecruitmentDomain>
+  ): Promise<RecruitmentDomain> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.updateRecruitmentDomain(fallbackStore.getCurrentActor()!, id, patch);
+    }
+    const res = await apiFetch<{ ok: true; domain: RecruitmentDomain }>('/api/recruitment', {
+      method: 'PATCH',
+      body: JSON.stringify({ resource: 'domain', id, ...patch }),
+    });
+    return res.domain;
+  },
+
+  async overrideRegistration(
+    id: string,
+    patch: {
+      registrationStatus?: RegistrationRecord['registrationStatus'];
+      paymentStatus?: RegistrationRecord['paymentStatus'];
+      reason?: string;
+    }
+  ): Promise<RegistrationRecord> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.overrideRegistration(fallbackStore.getCurrentActor()!, id, patch);
+    }
+    const res = await apiFetch<{ ok: true; registration: RegistrationRecord }>('/api/registrations', {
+      method: 'PATCH',
+      body: JSON.stringify({ id, action: 'override', ...patch }),
+    });
+    return res.registration;
+  },
+
+  async uploadInvoice(file: File): Promise<{ path: string; url: string }> {
+    if (!isSupabaseClientConfigured()) {
+      return { path: `local-invoice/${file.name}`, url: `local-invoice://${file.name}` };
+    }
+    const signed = await apiFetch<{ ok: true; path: string; signedUrl: string; token: string }>(
+      '/api/finance',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'invoice_upload_url',
+          fileName: file.name,
+          mimeType: file.type || 'application/pdf',
+          fileSize: file.size,
+        }),
+      }
+    );
+    const putRes = await fetch(signed.signedUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type || 'application/pdf' },
+      body: file,
+    });
+    if (!putRes.ok) throw new Error('Invoice upload failed.');
+    return { path: signed.path, url: signed.path };
+  },
+
   async getFinanceData() {
     if (!isSupabaseClientConfigured()) return fallbackStore.getFinanceData(fallbackStore.getCurrentActor()!);
     return apiFetch<{
@@ -426,6 +492,87 @@ export const apiClient = {
       body: JSON.stringify({ id, ...patch }),
     });
     return res.inquiry;
+  },
+
+  async deleteSponsor(id: string): Promise<void> {
+    if (!isSupabaseClientConfigured()) {
+      fallbackStore.deleteSponsor(fallbackStore.getCurrentActor()!, id);
+      return;
+    }
+    await apiFetch(`/api/sponsors?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async listAnnouncements(includeInactive = false): Promise<AnnouncementRecord[]> {
+    if (!isSupabaseClientConfigured()) return fallbackStore.listAnnouncements(includeInactive);
+    const res = await apiFetch<{ ok: true; announcements: AnnouncementRecord[] }>(
+      '/api/settings?resource=announcements'
+    );
+    return res.announcements;
+  },
+
+  async createAnnouncement(
+    input: Partial<AnnouncementRecord> & { title: string }
+  ): Promise<AnnouncementRecord> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.createAnnouncement(fallbackStore.getCurrentActor()!, input);
+    }
+    const res = await apiFetch<{ ok: true; announcement: AnnouncementRecord }>('/api/settings', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    return res.announcement;
+  },
+
+  async updateAnnouncement(
+    id: string,
+    patch: Partial<AnnouncementRecord>
+  ): Promise<AnnouncementRecord> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.updateAnnouncement(fallbackStore.getCurrentActor()!, id, patch);
+    }
+    const res = await apiFetch<{ ok: true; announcement: AnnouncementRecord }>('/api/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({ resource: 'announcement', id, ...patch }),
+    });
+    return res.announcement;
+  },
+
+  async deleteAnnouncement(id: string): Promise<void> {
+    if (!isSupabaseClientConfigured()) {
+      fallbackStore.deleteAnnouncement(fallbackStore.getCurrentActor()!, id);
+      return;
+    }
+    await apiFetch(`/api/settings?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async updateContactStatus(
+    id: string,
+    status: ContactMessage['status']
+  ): Promise<ContactMessage> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.updateContactStatus(fallbackStore.getCurrentActor()!, id, status);
+    }
+    const res = await apiFetch<{ ok: true; contactMessage: ContactMessage }>('/api/contact', {
+      method: 'PATCH',
+      body: JSON.stringify({ id, status }),
+    });
+    return res.contactMessage;
+  },
+
+  async deleteContactMessage(id: string): Promise<void> {
+    if (!isSupabaseClientConfigured()) {
+      fallbackStore.deleteContactMessage(fallbackStore.getCurrentActor()!, id);
+      return;
+    }
+    await apiFetch(`/api/contact?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async deleteAuditLog(id: string): Promise<void> {
+    if (!isSupabaseClientConfigured()) {
+      fallbackStore.deleteAuditLog(fallbackStore.getCurrentActor()!, id);
+      return;
+    }
+    await apiFetch(`/api/admin?action=audit&id=${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
   async submitContactMessage(input: {
