@@ -25,7 +25,7 @@ export const SponsorsContactTab: React.FC<Props> = ({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl text-white uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+      <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
         Sponsor Pipeline ({sponsors.length})
       </h2>
 
@@ -46,9 +46,9 @@ export const SponsorsContactTab: React.FC<Props> = ({
               onError(err?.message || 'Update failed.');
             }
           }}
-          className="bg-[#171226] border border-[#8b5cf6] rounded-xl p-4 space-y-3 text-xs"
+          className="bg-[#D8E3F2]/75 border border-[#2B5797] rounded-xl p-4 space-y-3 text-xs"
         >
-          <h4 className="font-bold text-[#a78bfa]">Edit Sponsor: {editingSponsor.organizationName}</h4>
+          <h4 className="font-bold text-[#1B2C4E]">Edit Sponsor: {editingSponsor.organizationName}</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <input
               type="number"
@@ -61,31 +61,31 @@ export const SponsorsContactTab: React.FC<Props> = ({
                   pledgedAmount: e.target.value ? Number(e.target.value) : null,
                 })
               }
-              className="px-3 py-2 rounded bg-[#0a0a0a] border border-[#2a2a2a] text-white"
+              className="px-3 py-2 rounded bg-[#F8FAFD] border border-[#8A9EBC]/50 text-[#1B2C4E]"
             />
             <input
               placeholder="Internal Notes"
               value={editingSponsor.internalNotes}
               onChange={(e) => setEditingSponsor({ ...editingSponsor, internalNotes: e.target.value })}
-              className="px-3 py-2 rounded bg-[#0a0a0a] border border-[#2a2a2a] text-white"
+              className="px-3 py-2 rounded bg-[#F8FAFD] border border-[#8A9EBC]/50 text-[#1B2C4E]"
             />
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setEditingSponsor(null)} className="px-3 py-1.5 rounded bg-[#222] text-[#ccc]">Cancel</button>
-            <button type="submit" className="px-4 py-1.5 rounded bg-[#8b5cf6] text-white font-bold">Save</button>
+            <button type="button" onClick={() => setEditingSponsor(null)} className="px-3 py-1.5 rounded bg-white border border-[#8A9EBC]/50 text-[#1B2C4E]">Cancel</button>
+            <button type="submit" className="px-4 py-1.5 rounded bg-[#2B5797] text-[#F8FAFD] font-bold">Save</button>
           </div>
         </form>
       )}
 
       <div className="space-y-3">
         {sponsors.map((sp) => (
-          <div key={sp.id} className="bg-[#111] border border-[#1f1f1f] rounded-xl p-4 flex flex-wrap justify-between gap-4">
+          <div key={sp.id} className="bg-white border border-[#D8E3F2] rounded-xl p-4 flex flex-wrap justify-between gap-4 shadow-sm">
             <div className="space-y-1 max-w-xl">
-              <span className="font-mono text-xs text-[#a78bfa]">{sp.inquiryCode} • {sp.tier}</span>
-              <h3 className="text-base font-bold text-white">{sp.organizationName} ({sp.contactName})</h3>
-              <p className="text-xs text-[#888]">{sp.email} • {sp.phone} • {sp.eventInterest}</p>
-              <p className="text-xs text-[#bbb]">{sp.message}</p>
-              {sp.internalNotes && <p className="text-[11px] text-amber-300">Note: {sp.internalNotes}</p>}
+              <span className="font-mono text-xs text-[#2B5797] font-bold">{sp.inquiryCode} • {sp.tier}</span>
+              <h3 className="text-base font-bold text-[#1B2C4E]">{sp.organizationName} ({sp.contactName})</h3>
+              <p className="text-xs text-[#8A9EBC] font-medium">{sp.email} • {sp.phone} • {sp.eventInterest}</p>
+              <p className="text-xs text-[#232F3E]/85">{sp.message}</p>
+              {sp.internalNotes && <p className="text-[11px] text-amber-700 font-medium">Note: {sp.internalNotes}</p>}
             </div>
             {isSuperAdmin && (
               <div className="flex flex-col gap-2 items-end">
@@ -96,11 +96,11 @@ export const SponsorsContactTab: React.FC<Props> = ({
                       await apiClient.updateSponsor(sp.id, { status: e.target.value as SponsorStatus });
                       await onRefresh();
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-1.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
                   >
                     {SPONSOR_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
                   </select>
-                  <button onClick={() => setEditingSponsor(sp)} className="p-1.5 rounded-lg bg-[#1a1a1a] text-[#a78bfa]" title="Edit notes/amount">
+                  <button onClick={() => setEditingSponsor(sp)} className="p-1.5 rounded-lg bg-[#D8E3F2]/75 text-[#2B5797]" title="Edit notes/amount">
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
                   <button
@@ -109,7 +109,7 @@ export const SponsorsContactTab: React.FC<Props> = ({
                       onStatus(`Deleted sponsor inquiry ${sp.inquiryCode}.`);
                       await onRefresh();
                     }}
-                    className="p-1.5 rounded-lg bg-red-500/15 text-red-300"
+                    className="p-1.5 rounded-lg bg-red-500/10 text-red-700"
                     title="Delete inquiry"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -128,38 +128,38 @@ export const SponsorsContactTab: React.FC<Props> = ({
                         onError(err.message);
                       }
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white"
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white"
                   >
                     Sync to Finance Income
                   </button>
                 ) : (
-                  <span className="text-[10px] text-emerald-400 font-bold">Synced to Treasury</span>
+                  <span className="text-[10px] text-emerald-700 font-bold">Synced to Treasury</span>
                 )}
               </div>
             )}
           </div>
         ))}
-        {sponsors.length === 0 && <p className="text-xs text-[#777]">No sponsor inquiries submitted yet.</p>}
+        {sponsors.length === 0 && <p className="text-xs text-[#8A9EBC]">No sponsor inquiries submitted yet.</p>}
       </div>
 
-      <h2 className="text-2xl text-white uppercase tracking-wider pt-4" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+      <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider pt-4" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
         Contact Messages ({contacts.length})
       </h2>
       <div className="space-y-2">
         {contacts.map((m) => (
-          <div key={m.id} className="bg-[#111] border border-[#1f1f1f] rounded-xl p-4 flex flex-wrap justify-between gap-3">
+          <div key={m.id} className="bg-white border border-[#D8E3F2] rounded-xl p-4 flex flex-wrap justify-between gap-3 shadow-sm">
             <div className="space-y-1 max-w-xl">
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${m.status === 'unread' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${m.status === 'unread' ? 'bg-amber-500/15 text-amber-800' : 'bg-emerald-500/15 text-emerald-700'}`}>
                 {m.status}
               </span>
-              <p className="text-xs font-bold text-white">{m.subject} — {m.fullName} ({m.email})</p>
-              <p className="text-xs text-[#aaa]">{m.message}</p>
+              <p className="text-xs font-bold text-[#1B2C4E]">{m.subject} — {m.fullName} ({m.email})</p>
+              <p className="text-xs text-[#232F3E]/80">{m.message}</p>
             </div>
             {isSuperAdmin && (
               <div className="flex items-center gap-2 flex-none">
                 <a
                   href={`mailto:${m.email}?subject=${encodeURIComponent('Re: ' + m.subject)}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1a1a1a] text-[#a78bfa] text-xs font-bold"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#D8E3F2]/75 text-[#2B5797] text-xs font-bold"
                 >
                   <Mail className="w-3.5 h-3.5" /> Reply
                 </a>
@@ -168,7 +168,7 @@ export const SponsorsContactTab: React.FC<Props> = ({
                     await apiClient.updateContactStatus(m.id, m.status === 'replied' ? 'archived' : 'replied');
                     await onRefresh();
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#1a1a1a] text-[#ccc] text-xs font-bold"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#F8FAFD] border border-[#D8E3F2] text-[#1B2C4E] text-xs font-bold"
                 >
                   {m.status === 'replied' ? 'Archive' : 'Mark Replied'}
                 </button>
@@ -178,7 +178,7 @@ export const SponsorsContactTab: React.FC<Props> = ({
                     onStatus('Contact message deleted.');
                     await onRefresh();
                   }}
-                  className="p-1.5 rounded-lg bg-red-500/15 text-red-300"
+                  className="p-1.5 rounded-lg bg-red-500/10 text-red-700"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -186,7 +186,7 @@ export const SponsorsContactTab: React.FC<Props> = ({
             )}
           </div>
         ))}
-        {contacts.length === 0 && <p className="text-xs text-[#777]">No contact messages yet.</p>}
+        {contacts.length === 0 && <p className="text-xs text-[#8A9EBC]">No contact messages yet.</p>}
       </div>
     </div>
   );
