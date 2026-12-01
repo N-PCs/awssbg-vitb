@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authenticateRequest, writeAuditLog } from './_lib/auth';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http';
-import { mapFinanceRow } from './_lib/mappers';
-import { getSupabaseAdmin } from './_lib/supabaseAdmin';
-import type { FinancePaymentMode, FinanceType } from '../src/shared/types';
-import { validateFinanceTransactionInput } from '../src/shared/validators';
+import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
+import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { mapFinanceRow } from './_lib/mappers.js';
+import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
+import type { FinancePaymentMode, FinanceType } from '../src/shared/types.js';
+import { validateFinanceTransactionInput } from '../src/shared/validators.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;

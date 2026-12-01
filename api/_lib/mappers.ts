@@ -9,7 +9,7 @@ import type {
   SponsorInquiry,
   SystemSettings,
   UserRoleRecord,
-} from '../../src/shared/types';
+} from '../../src/shared/types.js';
 
 export function mapUserRoleRow(row: Record<string, any>): UserRoleRecord {
   return {

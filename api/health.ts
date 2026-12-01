@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getSupabaseAdmin, isSupabaseConfigured } from './_lib/supabaseAdmin';
-import { sendJson, setCorsHeaders } from './_lib/http';
-import { isRazorpayConfigured } from './_lib/razorpay';
+import { getSupabaseAdmin, isSupabaseConfigured } from './_lib/supabaseAdmin.js';
+import { sendJson, setCorsHeaders } from './_lib/http.js';
+import { isRazorpayConfigured } from './_lib/razorpay.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;

@@ -1,13 +1,13 @@
 import crypto from 'node:crypto';
 import type { VercelRequest } from '@vercel/node';
-import { getSupabaseAdmin } from './supabaseAdmin';
+import { getSupabaseAdmin } from './supabaseAdmin.js';
 import {
   SEEDED_SUPER_ADMIN_EMAILS,
   type AppRole,
   type AuthenticatedActor,
   type LeadDomain,
-} from '../../src/shared/types';
-import { normalizeEmail } from '../../src/shared/validators';
+} from '../../src/shared/types.js';
+import { normalizeEmail } from '../../src/shared/validators.js';
 
 interface JwtPayload {
   sub?: string;

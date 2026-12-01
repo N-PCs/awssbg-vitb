@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readRawBody, sendError, sendJson } from '../_lib/http';
-import { verifyWebhookSignature } from '../_lib/razorpay';
-import { getSupabaseAdmin } from '../_lib/supabaseAdmin';
+import { readRawBody, sendError, sendJson } from '../_lib/http.js';
+import { verifyWebhookSignature } from '../_lib/razorpay.js';
+import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 
 export const config = {
   api: {

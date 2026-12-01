@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from '../_lib/http';
-import { mapRegistrationRow } from '../_lib/mappers';
-import { fetchGatewayPayment, isRazorpayConfigured, verifyCheckoutSignature } from '../_lib/razorpay';
-import { getSupabaseAdmin } from '../_lib/supabaseAdmin';
+import { parseJsonBody, sendError, sendJson, setCorsHeaders } from '../_lib/http.js';
+import { mapRegistrationRow } from '../_lib/mappers.js';
+import { fetchGatewayPayment, isRazorpayConfigured, verifyCheckoutSignature } from '../_lib/razorpay.js';
+import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;

@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authenticateRequest, writeAuditLog } from './_lib/auth';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http';
-import { mapSystemSettingsRow } from './_lib/mappers';
-import { getSupabaseAdmin } from './_lib/supabaseAdmin';
-import { isValidEmail } from '../src/shared/validators';
+import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
+import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { mapSystemSettingsRow } from './_lib/mappers.js';
+import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
+import { isValidEmail } from '../src/shared/validators.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;

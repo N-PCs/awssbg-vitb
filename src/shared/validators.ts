@@ -15,7 +15,7 @@ import {
   type RegistrationMode,
   type SponsorStatus,
   type SponsorTier,
-} from './types';
+} from './types.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
