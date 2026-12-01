@@ -1,0 +1,77 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authenticateRequest, writeAuditLog } from './_lib/auth';
+import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http';
+import { mapContactRow } from './_lib/mappers';
+import { getSupabaseAdmin } from './_lib/supabaseAdmin';
+import { isValidEmail, normalizeEmail } from '../src/shared/validators';
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (setCorsHeaders(req, res)) return;
+
+  const supabase = getSupabaseAdmin();
+
+  if (req.method === 'GET') {
+    const actor = await authenticateRequest(req);
+    if (!actor) return sendError(res, 401, 'Authentication required.');
+    if (actor.role !== 'super_admin' && actor.role !== 'faculty_coordinator') {
+      return sendError(res, 403, 'Forbidden.');
+    }
+    const { data, error } = await supabase
+      .from('contact_messages')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) return sendError(res, 500, error.message);
+    return sendJson(res, 200, { ok: true, messages: (data || []).map(mapContactRow) });
+  }
+
+  if (req.method === 'POST') {
+    const body = parseJsonBody<Record<string, any>>(req);
+    const fullName = String(body.fullName || '').trim();
+    const email = normalizeEmail(String(body.email || ''));
+    const subject = String(body.subject || '').trim();
+    const message = String(body.message || '').trim();
+
+    if (fullName.length < 2) return sendError(res, 400, 'Full name is required.');
+    if (!isValidEmail(email)) return sendError(res, 400, 'Valid email is required.');
+    if (subject.length < 3) return sendError(res, 400, 'Subject is required.');
+    if (message.length < 10) return sendError(res, 400, 'Message must be at least 10 characters.');
+
+    const { data, error } = await supabase
+      .from('contact_messages')
+      .insert({ full_name: fullName, email, subject, message, status: 'unread' })
+      .select('*')
+      .single();
+    if (error) return sendError(res, 400, error.message);
+    return sendJson(res, 201, { ok: true, contactMessage: mapContactRow(data) });
+  }
+
+  if (req.method === 'PATCH') {
+    const actor = await authenticateRequest(req);
+    if (!actor) return sendError(res, 401, 'Authentication required.');
+    if (actor.role !== 'super_admin') return sendError(res, 403, 'Forbidden.');
+
+    const body = parseJsonBody<{ id?: string; status?: 'unread' | 'replied' | 'archived' }>(req);
+    if (!body.id || !body.status) return sendError(res, 400, 'id and status are required.');
+    const { data, error } = await supabase
+      .from('contact_messages')
+      .update({ status: body.status, replied_by_email: actor.email })
+      .eq('id', body.id)
+      .select('*')
+      .single();
+    if (error) return sendError(res, 400, error.message);
+
+    await writeAuditLog({
+      actorEmail: actor.email,
+      actorName: actor.name,
+      actorRole: actor.role,
+      actionType: 'UPDATE_CONTACT_STATUS',
+      targetModule: 'contact_messages',
+      targetEntityId: body.id,
+      details: { status: body.status },
+    });
+
+    return sendJson(res, 200, { ok: true, contactMessage: mapContactRow(data) });
+  }
+
+  return sendError(res, 405, 'Method not allowed.');
+}

@@ -1,0 +1,96 @@
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import { beforeEach, describe, expect, it } from 'vitest';
+import Homepage from '../src/components/homepage';
+import About from '../src/components/about';
+import SponsorSection from '../src/components/SponsorSection';
+import EventModal from '../src/components/EventModal';
+import GalleryModal from '../src/components/GalleryModal';
+import RecruitmentPage from '../src/components/RecruitmentPage';
+import ManagementPanel from '../src/components/ManagementPanel';
+import AnnouncementBanner from '../src/components/AnnouncementBanner';
+import { fallbackStore } from '../src/lib/fallbackStore';
+
+describe('UI Component Render & Button Wiring Smoke Tests', () => {
+  beforeEach(() => {
+    fallbackStore.reset();
+  });
+
+  it('renders Homepage with Events, Sponsor Section, Contact form, and DockNavbar buttons', () => {
+    const settings = fallbackStore.getSettings();
+    const events = fallbackStore.getEvents(null);
+    const html = renderToString(
+      <Homepage
+        onNavigate={() => {}}
+        events={events}
+        settings={settings}
+        onSelectEvent={() => {}}
+        onOpenGallery={() => {}}
+      />
+    );
+    expect(html).toContain('AWS Student');
+    expect(html).toContain('Learn More &amp; Register');
+    expect(html).toContain('Sponsor');
+    expect(html).toContain('Submit Sponsorship Inquiry');
+    expect(html).toContain('Send Message');
+    expect(html).toContain('Management Portal');
+    expect(html).toContain('Portal');
+  });
+
+  it('renders About, RecruitmentPage, GalleryModal, EventModal, and AnnouncementBanner', () => {
+    const settings = fallbackStore.getSettings();
+    const events = fallbackStore.getEvents(null);
+
+    const aboutHtml = renderToString(<About onNavigate={() => {}} />);
+    expect(aboutHtml).toContain('Admin');
+    expect(aboutHtml).toContain('Technical Team');
+
+    const recruitHtml = renderToString(
+      <RecruitmentPage settings={settings} onNavigate={() => {}} />
+    );
+    expect(recruitHtml).toContain('Join the AWS SBG Builder Team');
+    expect(recruitHtml).toContain('Submit Application');
+
+    const galleryHtml = renderToString(<GalleryModal onClose={() => {}} />);
+    expect(galleryHtml).toContain('AWS SBG VITB Gallery');
+
+    const eventModalHtml = renderToString(
+      <EventModal
+        event={events[0]}
+        settings={settings}
+        onClose={() => {}}
+        onRegistered={() => {}}
+      />
+    );
+    expect(eventModalHtml).toContain('Proceed to Registration');
+    expect(eventModalHtml).toContain('Pass Lookup');
+
+    const bannerHtml = renderToString(
+      <AnnouncementBanner settings={settings} onAction={() => {}} />
+    );
+    expect(bannerHtml).toContain('AWS SBG VIT Bhopal Core Recruitment');
+    expect(bannerHtml).toContain('Recruitment window closes in');
+  });
+
+  it('renders SponsorSection with all 4 sponsorship tiers', () => {
+    const events = fallbackStore.getEvents(null);
+    const html = renderToString(<SponsorSection events={events} />);
+    expect(html).toContain('Title Sponsor');
+    expect(html).toContain('Track Partner');
+    expect(html).toContain('Community Patron');
+    expect(html).toContain('In-Kind / Swag Partner');
+  });
+
+  it('renders ManagementPanel sign-in screen', () => {
+    const settings = fallbackStore.getSettings();
+    const html = renderToString(
+      <ManagementPanel
+        settings={settings}
+        onSettingsUpdated={() => {}}
+        onEventsUpdated={() => {}}
+        onNavigate={() => {}}
+      />
+    );
+    expect(html).toContain('Verifying identity session');
+  });
+});

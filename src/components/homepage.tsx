@@ -1,10 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 import DockNavbar from "./DockNavbar";
+import SponsorSection from "./SponsorSection";
+import { apiClient } from "../lib/apiClient";
+import type { EventRecord, SystemSettings } from "../shared/types";
 import { getImageUrl, getServiceUrl } from "../utils/assets";
 import "../styles/homepage.css";
 
 interface HomepageProps {
   onNavigate: (page: string) => void;
+  events: EventRecord[];
+  settings: SystemSettings;
+  onSelectEvent: (event: EventRecord) => void;
+  onOpenGallery: () => void;
 }
 
 /* Torn-edge SVG divider component */
@@ -27,7 +34,19 @@ const TornEdge: React.FC<{ fillTop?: string; fillBottom?: string; flip?: boolean
   </div>
 );
 
-const Homepage: React.FC<HomepageProps> = ({ onNavigate }) => {
+const Homepage: React.FC<HomepageProps> = ({
+  onNavigate,
+  events,
+  settings,
+  onSelectEvent,
+  onOpenGallery,
+}) => {
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactSubject, setContactSubject] = useState("");
+  const [contactBody, setContactBody] = useState("");
+  const [contactSent, setContactSent] = useState(false);
+  const [contactErr, setContactErr] = useState<string | null>(null);
 
   const domainCards1 = [
     {
@@ -453,7 +472,11 @@ const Homepage: React.FC<HomepageProps> = ({ onNavigate }) => {
 
                 {/* Event Photo Gallery */}
                 <div className="lg:col-span-1">
-                  <div className="relative h-[37.5rem] overflow-hidden rounded-2xl border border-[#1f1f1f] bg-[#0a0a0a] shadow-inner">
+                  <div
+                    onClick={onOpenGallery}
+                    title="Click to open interactive gallery"
+                    className="relative h-[37.5rem] overflow-hidden rounded-2xl border border-[#1f1f1f] hover:border-[#8b5cf6] cursor-pointer bg-[#0a0a0a] shadow-inner transition-colors"
+                  >
                     <div className="scrolling-gallery flex flex-col gap-3 p-3">
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
                         const ext = n === 6 ? "jpg" : "JPG";
@@ -488,68 +511,64 @@ const Homepage: React.FC<HomepageProps> = ({ onNavigate }) => {
           ══════════════════════════════════════════════════════════════ */}
           <section id="events" className="py-16 px-6 lg:px-12 bg-[#0a0a0a] relative grid-bg">
             <div className="max-w-7xl mx-auto relative z-10">
-              <span className="section-tag mb-3 block">Schedule</span>
-              <h2 className="text-4xl text-white mb-10 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Upcoming Events</h2>
+              <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+                <div>
+                  <span className="section-tag mb-3 block">Schedule</span>
+                  <h2 className="text-4xl text-white uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Upcoming Events</h2>
+                </div>
+                <button
+                  onClick={() => onNavigate("recruitment")}
+                  className="px-4 py-2 rounded-full bg-[#111] border border-[#2a2a2a] hover:border-[#8b5cf6] text-xs font-bold text-[#a78bfa] transition"
+                >
+                  {settings.isHiringOpen ? "Core Team Hiring Open →" : "Explore Core Team →"}
+                </button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                {/* Event 1 */}
-                <div className="bg-[#111] border border-[#1f1f1f] p-6 rounded-xl flex flex-col justify-between hover:border-[#8b5cf6] shadow-sm hover:shadow-lg hover:shadow-[#8b5cf6]/5 transition duration-200 card-glow">
-                  <div>
-                    <span className="inline-block bg-[#8b5cf6]/10 text-[#a78bfa] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#8b5cf6]/20 mb-3">Community Day</span>
-                    <h3 className="text-lg font-bold text-white mb-1">AWS Student Community Day</h3>
-                    <p className="text-xs text-[#666] font-bold mb-4">August 15, 2025 | 10:00 AM - 1:00 PM</p>
-                    <p className="text-sm text-[#aaa] leading-relaxed mb-4">Join students and professionals to learn the latest in AWS Cloud, with workshops, networking, and insights from global AWS experts.</p>
-                    <div className="border-t border-[#1f1f1f] pt-4 mb-4">
-                      <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2">Featured Speakers</h4>
-                      <ul className="text-xs text-[#888] space-y-1 list-disc pl-4">
-                        <li>Eric Hanchett – Sr. Developer Advocate, AWS</li>
-                        <li>Eric Johnson – Principal Developer Advocate, AWS</li>
-                        <li>Nick Coult – Director, Serverless, AWS</li>
-                        <li>Sheen Brisals – AWS Serverless Hero</li>
-                      </ul>
+                {events.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="bg-[#111] border border-[#1f1f1f] p-6 rounded-xl flex flex-col justify-between hover:border-[#8b5cf6] shadow-sm hover:shadow-lg hover:shadow-[#8b5cf6]/5 transition duration-200 card-glow"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <span className="inline-block bg-[#8b5cf6]/10 text-[#a78bfa] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#8b5cf6]/20">
+                          {ev.category}
+                        </span>
+                        <span className="text-[11px] font-bold text-[#888]">
+                          {ev.registrationFee === 0 ? "Free" : `INR ${ev.registrationFee}`}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-bold text-white mb-1">{ev.title}</h3>
+                      <p className="text-xs text-[#666] font-bold mb-4">
+                        {new Date(ev.startDate).toLocaleDateString()} | {ev.timeDisplay}
+                      </p>
+                      <p className="text-sm text-[#aaa] leading-relaxed mb-4">{ev.description}</p>
+                      {ev.speakersList.length > 0 ? (
+                        <div className="border-t border-[#1f1f1f] pt-4 mb-4">
+                          <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2">Featured Speakers</h4>
+                          <ul className="text-xs text-[#888] space-y-1 list-disc pl-4">
+                            {ev.speakersList.map((s) => (
+                              <li key={s}>{s}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : ev.highlights.length > 0 ? (
+                        <div className="border-t border-[#1f1f1f] pt-4 mb-4 space-y-2">
+                          {ev.highlights.map((h) => (
+                            <p key={h} className="text-xs text-[#888] leading-relaxed">{h}</p>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
+                    <button
+                      onClick={() => onSelectEvent(ev)}
+                      className="text-[#8b5cf6] hover:text-[#a78bfa] font-bold text-xs inline-flex items-center gap-1 mt-2"
+                    >
+                      Learn More & Register
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
                   </div>
-                  <button className="text-[#8b5cf6] hover:text-[#a78bfa] font-bold text-xs inline-flex items-center gap-1 mt-2">
-                    Learn More
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
-                  </button>
-                </div>
-
-                {/* Event 2 */}
-                <div className="bg-[#111] border border-[#1f1f1f] p-6 rounded-xl flex flex-col justify-between hover:border-[#8b5cf6] shadow-sm hover:shadow-lg hover:shadow-[#8b5cf6]/5 transition duration-200 card-glow">
-                  <div>
-                    <span className="inline-block bg-[#8b5cf6]/10 text-[#a78bfa] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#8b5cf6]/20 mb-3">Workshop</span>
-                    <h3 className="text-lg font-bold text-white mb-1">Serverless Architectures with Lambda</h3>
-                    <p className="text-xs text-[#666] font-bold mb-4">September 5, 2025 | 2:00 PM - 5:00 PM</p>
-                    <p className="text-sm text-[#aaa] leading-relaxed mb-4">Dive into building serverless applications using AWS Lambda, API Gateway, and DynamoDB.</p>
-                    <div className="border-t border-[#1f1f1f] pt-4 mb-4 space-y-2">
-                      <p className="text-xs text-[#888] leading-relaxed">Includes a live demo deploying a RESTful API in real-time and hands-on troubleshooting tips.</p>
-                      <p className="text-xs text-[#888] leading-relaxed">Light refreshments will be provided. Attendees also receive exclusive access to a Lambda cheat sheet.</p>
-                    </div>
-                  </div>
-                  <button className="text-[#8b5cf6] hover:text-[#a78bfa] font-bold text-xs inline-flex items-center gap-1 mt-2">
-                    Learn More
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
-                  </button>
-                </div>
-
-                {/* Event 3 */}
-                <div className="bg-[#111] border border-[#1f1f1f] p-6 rounded-xl flex flex-col justify-between hover:border-[#8b5cf6] shadow-sm hover:shadow-lg hover:shadow-[#8b5cf6]/5 transition duration-200 card-glow">
-                  <div>
-                    <span className="inline-block bg-[#8b5cf6]/10 text-[#a78bfa] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#8b5cf6]/20 mb-3">Study Group</span>
-                    <h3 className="text-lg font-bold text-white mb-1">AWS Solutions Architect Study Group</h3>
-                    <p className="text-xs text-[#666] font-bold mb-4">Starts September 20, 2025 | Weekly</p>
-                    <p className="text-sm text-[#aaa] leading-relaxed mb-4">Prepare for the AWS Solutions Architect Associate certification with guided study sessions.</p>
-                    <div className="border-t border-[#1f1f1f] pt-4 mb-4 space-y-2">
-                      <p className="text-xs text-[#888] leading-relaxed">Access a shared repository of practice exams and study guides curated by certified architects.</p>
-                      <p className="text-xs text-[#888] leading-relaxed">Virtual participation available with Slack channel support for Q&A between sessions.</p>
-                    </div>
-                  </div>
-                  <button className="text-[#8b5cf6] hover:text-[#a78bfa] font-bold text-xs inline-flex items-center gap-1 mt-2">
-                    Learn More
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
-                  </button>
-                </div>
+                ))}
               </div>
             </div>
           </section>
@@ -585,7 +604,15 @@ const Homepage: React.FC<HomepageProps> = ({ onNavigate }) => {
             </div>
           </section>
 
-          {/* ── TORN EDGE: Team → Contact ── */}
+          {/* ── TORN EDGE: Team → Sponsors ── */}
+          <TornEdge fillTop="#111111" fillBottom="#111111" />
+
+          {/* ══════════════════════════════════════════════════════════════
+              SPONSOR REACH-OUT SECTION
+          ══════════════════════════════════════════════════════════════ */}
+          <SponsorSection events={events} />
+
+          {/* ── TORN EDGE: Sponsors → Contact ── */}
           <TornEdge fillTop="#111111" fillBottom="#0a0a0a" />
 
           {/* ══════════════════════════════════════════════════════════════
@@ -601,7 +628,9 @@ const Homepage: React.FC<HomepageProps> = ({ onNavigate }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-[#111] border border-[#1f1f1f] p-6 rounded-xl shadow-sm hover:border-[#2a2a2a] transition duration-150">
                   <h3 className="text-base font-bold text-white mb-2">Email Us</h3>
-                  <p className="text-sm text-[#8b5cf6] font-bold">aws@vitbhopal.ac.in</p>
+                  <a href={`mailto:${settings.contactEmail}`} className="text-sm text-[#8b5cf6] font-bold hover:underline">
+                    {settings.contactEmail}
+                  </a>
                 </div>
                 <div className="bg-[#111] border border-[#1f1f1f] p-6 rounded-xl shadow-sm hover:border-[#2a2a2a] transition duration-150">
                   <h3 className="text-base font-bold text-white mb-3">Follow Us</h3>
@@ -615,6 +644,80 @@ const Homepage: React.FC<HomepageProps> = ({ onNavigate }) => {
                   </div>
                 </div>
               </div>
+
+              <div className="bg-[#111] border border-[#1f1f1f] rounded-xl p-6 text-left">
+                <h3 className="text-base font-bold text-white mb-3">Send Us a Direct Message</h3>
+                {contactSent ? (
+                  <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex justify-between items-center">
+                    <span>Message received! Our team will get back to you soon.</span>
+                    <button onClick={() => setContactSent(false)} className="underline">Send another</button>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setContactErr(null);
+                      try {
+                        await apiClient.submitContactMessage({
+                          fullName: contactName,
+                          email: contactEmail,
+                          subject: contactSubject,
+                          message: contactBody,
+                        });
+                        setContactSent(true);
+                        setContactName("");
+                        setContactEmail("");
+                        setContactSubject("");
+                        setContactBody("");
+                      } catch (err: any) {
+                        setContactErr(err?.message || "Failed to send message.");
+                      }
+                    }}
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                  >
+                    {contactErr && <p className="sm:col-span-2 text-xs text-red-400">{contactErr}</p>}
+                    <input
+                      required
+                      placeholder="Your Name *"
+                      value={contactName}
+                      onChange={(e) => setContactName(e.target.value)}
+                      className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    />
+                    <input
+                      required
+                      type="email"
+                      placeholder="Your Email *"
+                      value={contactEmail}
+                      onChange={(e) => setContactEmail(e.target.value)}
+                      className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    />
+                    <input
+                      required
+                      placeholder="Subject *"
+                      value={contactSubject}
+                      onChange={(e) => setContactSubject(e.target.value)}
+                      className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    />
+                    <textarea
+                      required
+                      minLength={10}
+                      rows={3}
+                      placeholder="Your Message (10+ characters) *"
+                      value={contactBody}
+                      onChange={(e) => setContactBody(e.target.value)}
+                      className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    />
+                    <div className="sm:col-span-2 flex justify-end">
+                      <button
+                        type="submit"
+                        className="px-5 py-2 rounded-lg bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-bold transition"
+                      >
+                        Send Message
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
             </div>
           </section>
 
@@ -622,7 +725,14 @@ const Homepage: React.FC<HomepageProps> = ({ onNavigate }) => {
               FOOTER
           ══════════════════════════════════════════════════════════════ */}
           <footer className="bg-[#050505] border-t border-[#1f1f1f] py-8 px-4 text-center text-[#666] text-xs">
-            <div className="max-w-7xl mx-auto space-y-2">
+            <div className="max-w-7xl mx-auto space-y-3">
+              <div className="flex flex-wrap justify-center gap-4 text-[11px] font-semibold text-[#888]">
+                <button onClick={() => onNavigate("events")} className="hover:text-[#a78bfa]">Events</button>
+                <button onClick={() => onNavigate("recruitment")} className="hover:text-[#a78bfa]">Recruitment</button>
+                <button onClick={() => onNavigate("sponsors")} className="hover:text-[#a78bfa]">Sponsor Us</button>
+                <button onClick={() => onNavigate("about")} className="hover:text-[#a78bfa]">Team</button>
+                <button onClick={() => onNavigate("admin")} className="hover:text-[#a78bfa]">Management Portal</button>
+              </div>
               <p>&copy; {new Date().getFullYear()} AWS Student Builder Group. All rights reserved.</p>
               <p>Designed with <span className="text-[#8b5cf6]">&hearts;</span> for cloud enthusiasts.</p>
             </div>
