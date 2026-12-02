@@ -112,18 +112,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    const { data: eventRow, error: evtErr } = await supabase
-      .from('events')
-      .select('*')
-      .eq('id', eventId)
-      .single();
+    const [{ data: eventRow, error: evtErr }, { data: settingsRow }] = await Promise.all([
+      supabase.from('events').select('id, category').eq('id', eventId).single(),
+      supabase.from('system_settings').select('organization_short').eq('id', 'global').maybeSingle(),
+    ]);
     if (evtErr || !eventRow) return sendError(res, 404, 'Event not found.');
-
-    const { data: settingsRow } = await supabase
-      .from('system_settings')
-      .select('organization_short')
-      .eq('id', 'global')
-      .maybeSingle();
     const orgShort = settingsRow?.organization_short || 'AWSSBG';
 
     const registrationCode = generateRegistrationCode(orgShort, eventRow.category, mode);

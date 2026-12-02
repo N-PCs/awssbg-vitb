@@ -12,6 +12,7 @@ import type {
 
 export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: SystemSettings): void {
   const isVerified = reg.registrationStatus === 'confirmed';
+  const isPremium = reg.passType === 'paid';
   const statusLabel =
     reg.registrationStatus === 'confirmed'
       ? 'VERIFIED TICKET'
@@ -21,64 +22,55 @@ export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: S
           ? 'ON HOLD'
           : reg.registrationStatus.toUpperCase();
 
+  const passTierLabel = isPremium ? 'Premium Pass (INR 200)' : 'Free Pass (INR 0)';
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-  doc.setFillColor(27, 44, 78);
+
+  // Distinct header colors for Premium Pass (Amber/Gold) vs Free Pass (Navy/Sky)
+  if (isPremium) {
+    doc.setFillColor(120, 53, 15);
+  } else {
+    doc.setFillColor(27, 44, 78);
+  }
   doc.rect(0, 0, 595, 118, 'F');
 
-  doc.setTextColor(216, 227, 242);
+  doc.setTextColor(248, 250, 253);
   doc.setFontSize(10);
   doc.text(settings.organizationName.toUpperCase(), 40, 34);
 
-  doc.setTextColor(248, 250, 253);
   doc.setFontSize(22);
-  doc.text(isVerified ? 'OFFICIAL VERIFIED EVENT TICKET' : 'EVENT REGISTRATION STATUS SLIP', 40, 64);
+  doc.text(isVerified ? 'OFFICIAL EVENT TICKET' : 'EVENT PASS STATUS', 40, 64);
 
   doc.setFontSize(11);
-  if (isVerified) {
-    doc.setTextColor(110, 231, 183);
-  } else {
+  if (isPremium) {
     doc.setTextColor(253, 224, 71);
+  } else {
+    doc.setTextColor(125, 211, 252);
   }
-  doc.text(`PASS CODE: ${reg.registrationCode}  |  STATUS: ${statusLabel}`, 40, 92);
+  doc.text(`${passTierLabel.toUpperCase()}  |  ${statusLabel}  |  ${reg.registrationCode}`, 40, 92);
 
   autoTable(doc, {
-    startY: 138,
-    head: [['Ticket Field', 'Details']],
+    startY: 144,
+    head: [['Ticket Details', 'Value']],
     body: [
-      ['Event', reg.eventTitle],
-      ['Pass Tier', `${reg.passLabel} (${reg.amountInr === 0 ? 'FREE' : `INR ${reg.amountInr}`})`],
-      ['Registration Code', reg.registrationCode],
-      ['Verification Status', statusLabel],
-      ['Payment Status', `${reg.paymentStatus.toUpperCase()} (INR ${reg.amountInr})`],
-      ['Mode', `${reg.registrationMode.toUpperCase()} (Size: ${reg.teamSize})`],
-      ...(reg.teamName ? [['Team Name', reg.teamName]] : []),
-      ['Participant Name', `${reg.fullName} (${reg.regNumber})`],
-      ['Email / Phone', `${reg.email} | ${reg.phone}`],
-      ['Academic Profile', `${reg.branch} — ${reg.yearSemester} (${reg.department})`],
-      ['Residence Type', reg.residenceType],
-      ...(reg.transactionRef ? [['Transaction / UTR Ref', reg.transactionRef]] : []),
-      ...(reg.confirmedAt ? [['Verified At', new Date(reg.confirmedAt).toLocaleString()]] : []),
-      ...(reg.adminNotes ? [['Admin Note', reg.adminNotes]] : []),
-      ['Issued Timestamp', new Date(reg.createdAt).toLocaleString()],
+      ['Name', reg.fullName],
+      ['Reg Number', reg.regNumber],
+      ['Pass Tier', passTierLabel],
+      ['Pass Code', reg.registrationCode],
+      ['Status', statusLabel],
     ],
     theme: 'grid',
-    headStyles: { fillColor: [43, 87, 151] },
+    headStyles: { fillColor: isPremium ? [180, 83, 9] : [43, 87, 151] },
+    styles: { fontSize: 11, cellPadding: 10 },
   });
 
   if (reg.teammates.length > 0) {
-    const finalY = (doc as any).lastAutoTable?.finalY || 440;
+    const finalY = (doc as any).lastAutoTable?.finalY || 360;
     autoTable(doc, {
       startY: finalY + 20,
-      head: [['Teammate Name', 'Reg No', 'Email', 'Branch / Year', 'Residence']],
-      body: reg.teammates.map((m) => [
-        m.fullName,
-        m.regNumber,
-        m.email,
-        `${m.branch} (${m.yearSemester})`,
-        m.residenceType,
-      ]),
+      head: [['Teammate Name', 'Reg Number']],
+      body: reg.teammates.map((m) => [m.fullName, m.regNumber]),
       theme: 'striped',
-      headStyles: { fillColor: [27, 44, 78] },
+      headStyles: { fillColor: isPremium ? [120, 53, 15] : [27, 44, 78] },
     });
   }
 
@@ -86,12 +78,12 @@ export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: S
   doc.setTextColor(100, 116, 139);
   doc.text(
     isVerified
-      ? 'Present this Verified Ticket & Registration Code at the VIT Bhopal check-in desk.'
-      : 'This ticket is not verified yet. Please check your live status via Pass Lookup before attending.',
+      ? 'Present this Verified Ticket & Pass Code at the check-in desk.'
+      : 'Pending verification — check live status via Ticket Lookup.',
     40,
     790
   );
-  doc.save(`${reg.registrationCode}-${isVerified ? 'verified-ticket' : 'status'}.pdf`);
+  doc.save(`${reg.registrationCode}-${isPremium ? 'premium' : 'free'}-ticket.pdf`);
 }
 
 export function downloadFinanceStatementPdf(

@@ -226,8 +226,22 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
   const renderTicketCard = (reg: RegistrationRecord) => {
     const meta = getTicketStatusMeta(reg);
     const isVerified = reg.registrationStatus === 'confirmed';
+    const isPremium = reg.passType === 'paid';
+    const passAccentBox = isPremium
+      ? 'bg-amber-500/10 dark:bg-amber-500/15 border-amber-500/45 text-amber-900 dark:text-amber-200'
+      : 'bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/40 text-sky-900 dark:text-sky-200';
+    const passPillCls = isPremium
+      ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/45'
+      : 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border border-sky-500/40';
+
     return (
-      <div className="bg-white dark:bg-[#162238] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-5 sm:p-6 space-y-4 text-center shadow-sm">
+      <div
+        className={`bg-white dark:bg-[#162238] border-2 rounded-2xl p-5 sm:p-6 space-y-4 text-center shadow-sm ${
+          isPremium
+            ? 'border-amber-500/45 dark:border-amber-400/40'
+            : 'border-sky-500/35 dark:border-sky-400/35'
+        }`}
+      >
         {meta.icon}
         <div>
           <span
@@ -246,36 +260,24 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
           </p>
         </div>
 
-        <div className="bg-[#D8E3F2]/55 dark:bg-[#0F172A] border border-[#8A9EBC]/45 dark:border-[#334A6E] rounded-xl p-3.5 inline-block text-center">
-          <p className="text-[10px] uppercase text-[#232F3E]/70 dark:text-[#94A3B8] font-bold">
-            Pass Code • {reg.passLabel}
-          </p>
-          <p className="text-lg sm:text-xl font-mono font-bold text-[#2B5797] dark:text-[#60A5FA] mt-0.5">
-            {reg.registrationCode}
-          </p>
+        <div className={`rounded-xl border px-5 py-3 inline-block text-center ${passAccentBox}`}>
+          <p className="text-[10px] uppercase opacity-75 font-bold">Pass Code</p>
+          <p className="text-lg sm:text-xl font-mono font-bold mt-0.5">{reg.registrationCode}</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left text-xs bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#243554] rounded-xl p-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left text-xs bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#243554] rounded-xl p-4">
           <div>
-            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold">Participant</span>
-            <span className="font-semibold text-[#1B2C4E] dark:text-[#E6EEF9]">
-              {reg.fullName} ({reg.regNumber})
-            </span>
+            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold mb-0.5">Name</span>
+            <span className="font-bold text-sm text-[#1B2C4E] dark:text-[#E6EEF9]">{reg.fullName}</span>
           </div>
           <div>
-            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold">Pass & Fee</span>
-            <span className="font-semibold text-[#1B2C4E] dark:text-[#E6EEF9]">
-              {reg.passLabel} • {reg.amountInr === 0 ? 'FREE' : `INR ${reg.amountInr}`} ({reg.paymentStatus})
-            </span>
+            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold mb-0.5">Reg Number</span>
+            <span className="font-mono font-bold text-sm text-[#1B2C4E] dark:text-[#E6EEF9]">{reg.regNumber}</span>
           </div>
           <div>
-            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold">Event</span>
-            <span className="font-semibold text-[#1B2C4E] dark:text-[#E6EEF9]">{reg.eventTitle}</span>
-          </div>
-          <div>
-            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold">Reference ID</span>
-            <span className="font-mono text-[11px] text-[#232F3E]/80 dark:text-[#CBD5E1]/80 break-all">
-              {reg.id}
+            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold mb-1">Pass Tier</span>
+            <span className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${passPillCls}`}>
+              {isPremium ? 'Premium Pass (₹200)' : 'Free Pass (₹0)'}
             </span>
           </div>
         </div>

@@ -24,7 +24,7 @@ import { fallbackStore } from './fallbackStore';
 import { getSupabaseClient, isSupabaseClientConfigured } from './supabaseClient';
 
 const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v2';
-const DEFAULT_TIMEOUT_MS = 12000;
+const DEFAULT_TIMEOUT_MS = 25000;
 
 export interface PublicBootstrapPayload {
   settings: SystemSettings;
@@ -360,14 +360,28 @@ export const apiClient = {
     transactionRef?: string;
   } & ParticipantDetails): Promise<{ registration: RegistrationRecord }> {
     if (!isSupabaseClientConfigured()) return fallbackStore.registerForEvent(payload);
-    const res = await apiFetch<{
-      ok: true;
-      registration: RegistrationRecord;
-    }>('/api/registrations', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    return { registration: res.registration };
+    try {
+      const res = await apiFetch<{
+        ok: true;
+        registration: RegistrationRecord;
+      }>('/api/registrations', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return { registration: res.registration };
+    } catch (err: any) {
+      if (typeof err?.message === 'string' && err.message.toLowerCase().includes('timed out')) {
+        try {
+          const recovered = await this.lookupRegistration(payload.email);
+          if (recovered && recovered.eventId === payload.eventId) {
+            return { registration: recovered };
+          }
+        } catch {
+          // Fall through to original timeout error
+        }
+      }
+      throw err;
+    }
   },
 
   async lookupRegistration(idOrCodeOrEmail: string): Promise<RegistrationRecord | null> {

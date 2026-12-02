@@ -217,8 +217,10 @@ const SponsorSection: React.FC<SponsorSectionProps> = ({ events }) => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Sponsorship Tier *</label>
+                  <label htmlFor="sponsor-tier" className="block text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Sponsorship Tier *</label>
                   <select
+                    id="sponsor-tier"
+                    aria-label="Sponsorship Tier"
                     value={tier}
                     onChange={(e) => setTier(e.target.value as SponsorTier)}
                     className={inputCls}
@@ -231,8 +233,10 @@ const SponsorSection: React.FC<SponsorSectionProps> = ({ events }) => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Event / Program Interest</label>
+                  <label htmlFor="sponsor-event-interest" className="block text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Event / Program Interest</label>
                   <select
+                    id="sponsor-event-interest"
+                    aria-label="Event or Program Interest"
                     value={eventInterest}
                     onChange={(e) => setEventInterest(e.target.value)}
                     className={inputCls}
