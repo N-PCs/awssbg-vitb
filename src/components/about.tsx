@@ -70,11 +70,11 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
   };
 
   const teamSections = [
-    { title: "Content Team", image: getImageUrl("content.png"), members: [0, 1, 2, 3] },
-    { title: "Technical Team", image: getImageUrl("tech-team.png"), members: [4, 5, 6, 7, 8, 9] },
-    { title: "Design Team", image: getImageUrl("design.png"), members: [10, 11, 12, 13, 14, 15, 16, 17, 18] },
-    { title: "Event Management Team", image: getImageUrl("event.png"), members: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] },
-    { title: "PR and Outreach Team", image: getImageUrl("pr.png"), members: [30, 31, 32, 33] },
+  { title: "Content Team", image: getImageUrl("content.png"), members: [0, 1, 2, 3] },
+  { title: "Technical Team", image: getImageUrl("techteam.png"), members: [4, 5, 6, 7, 8, 9] },
+  { title: "Design Team", image: getImageUrl("designteam.png"), members: [10, 11, 12, 13, 14, 15, 16, 17, 18] },
+  { title: "Event Management Team", image: getImageUrl("event team .png"), members: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] },
+  { title: "PR and Outreach Team", image: getImageUrl("pr team.png"), members: [30, 31, 32, 33] },
   ];
 
   const hotspotPositions: Record<string, { left: string; top: string; width: string; height: string }[]> = {
