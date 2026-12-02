@@ -142,12 +142,32 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 justify-items-center">
                 {[
-                  { img: getImageUrl("akash.jpeg"), name: "Akash Kharabe", role: "President", desc: "AWS Cloud Club Captain" },
-                  { img: getImageUrl("shreyansh.jpeg"), name: "Shreyansh Uttam", role: "Vice President", desc: "Fostering collaboration and supporting bold club goals." },
-                  { img: getImageUrl("lakshya.jpeg"), name: "Lakshay Khtour", role: "General Secretary", desc: "Ensuring seamless execution behind the scenes for every initiative." },
-                  { img: getImageUrl("navya.jpeg"), name: "Navya Srivastava", role: "Operational Lead", desc: "Orchestrating events and keeping the club running smoothly." },
-                  { img: getImageUrl("yash.jpg"), name: "Yash Dhanraj Thakare", role: "Treasurer", desc: "Managing resources with integrity and fostering transparency." },
-                ].map((member, i) => (
+                 
+  {
+    img: getImageUrl("shreyansh.png"),
+    name: "Shreyansh Uttam",
+    role: "Team Leader",
+    desc: "Leading the AWS Student Builder Group.",
+  },
+  {
+    img: getImageUrl("aditya-naganathan.png"),
+    name: "Aditya Naganathan",
+    role: "General Secretary",
+    desc: "Coordinating the team's initiatives and operations.",
+  },
+  {
+    img: getImageUrl("arsh.png"),
+    name: "Arsh Bakshi",
+    role: "Joint Secretary",
+    desc: "Supporting coordination and team activities.",
+  },
+  {
+    img: getImageUrl("navya-shrivastava.png"),
+    name: "Navya Shrivastava",
+    role: "Board Member",
+    desc: "Contributing to the leadership and direction of the team.",
+  },
+].map((member, i) => (
                   <div key={i} className="bg-white border border-[#D8E3F2] p-6 rounded-xl text-center w-full max-w-xs flex flex-col items-center hover:border-[#2B5797] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 transform hover:-translate-y-1">
                     <div className="w-32 h-32 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 shadow-sm">
                       <img src={member.img} alt={member.name} className="object-cover w-full h-full" />
