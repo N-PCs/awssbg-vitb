@@ -9,10 +9,11 @@ import type {
   FinancePaymentMode,
   FinanceTransaction,
   FinanceType,
+  ParticipantDetails,
+  PassType,
   RecruitmentDomain,
   RegistrationMode,
   RegistrationRecord,
-  ParticipantDetails,
   SponsorInquiry,
   SponsorStatus,
   SponsorTier,
@@ -21,6 +22,41 @@ import type {
 } from '../shared/types';
 import { fallbackStore } from './fallbackStore';
 import { getSupabaseClient, isSupabaseClientConfigured } from './supabaseClient';
+
+const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v2';
+const DEFAULT_TIMEOUT_MS = 12000;
+
+export interface PublicBootstrapPayload {
+  settings: SystemSettings;
+  announcements: AnnouncementRecord[];
+  events: EventRecord[];
+  domains: RecruitmentDomain[];
+}
+
+export interface AdminDashboardPayload {
+  events: EventRecord[];
+  registrations: RegistrationRecord[];
+  applications: ApplicationRecord[];
+  finance: {
+    transactions: FinanceTransaction[];
+    sheets: Array<{
+      sheetId: string;
+      sheetName: string;
+      eventId: string | null;
+      totalIncome: number;
+      totalExpense: number;
+      netBalance: number;
+      count: number;
+    }>;
+    summary: { totalIncome: number; totalExpense: number; netBalance: number };
+  };
+  sponsors: SponsorInquiry[];
+  contacts: ContactMessage[];
+  announcements: AnnouncementRecord[];
+  roles: UserRoleRecord[];
+  auditLogs: ActivityLog[];
+  oversight: ReturnType<typeof fallbackStore.getOversight>;
+}
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const supabase = getSupabaseClient();
@@ -33,20 +69,55 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   };
 }
 
-async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+async function apiFetch<T>(url: string, init?: RequestInit, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
   const headers = await getAuthHeaders();
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      ...headers,
-      ...(init?.headers || {}),
-    },
-  });
-  const json = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
-  if (!res.ok || json.ok === false) {
-    throw new Error(json.error || `Request failed (${res.status})`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(url, {
+      ...init,
+      signal: init?.signal || controller.signal,
+      headers: {
+        ...headers,
+        ...(init?.headers || {}),
+      },
+    });
+    const json = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
+    if (!res.ok || json.ok === false) {
+      throw new Error(json.error || `Request failed (${res.status})`);
+    }
+    return json as T;
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Server request timed out. Please try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return json as T;
+}
+
+export function readCachedPublicBootstrap(): PublicBootstrapPayload | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(PUBLIC_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { data: PublicBootstrapPayload; savedAt: number };
+    if (!parsed?.data?.settings || !Array.isArray(parsed?.data?.events)) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedPublicBootstrap(data: PublicBootstrapPayload): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify({ data, savedAt: Date.now() }));
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 export const apiClient = {
@@ -54,22 +125,24 @@ export const apiClient = {
     return isSupabaseClientConfigured();
   },
 
-  async signInWithGoogle(): Promise<void> {
+  async signInWithGoogle(redirectPath = '/admin'): Promise<void> {
     const supabase = getSupabaseClient();
     if (!supabase) throw new Error('Supabase is not configured; use Demo Sign-In below.');
+    const safePath = redirectPath.startsWith('/') ? redirectPath : '/admin';
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: `${window.location.origin}${safePath}` },
     });
     if (error) throw error;
   },
 
-  async signInWithMagicLink(email: string): Promise<void> {
+  async signInWithMagicLink(email: string, redirectPath = '/admin'): Promise<void> {
     const supabase = getSupabaseClient();
     if (!supabase) throw new Error('Supabase is not configured; use Demo Sign-In below.');
+    const safePath = redirectPath.startsWith('/') ? redirectPath : '/admin';
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: `${window.location.origin}${safePath}` },
     });
     if (error) throw error;
   },
@@ -108,8 +181,59 @@ export const apiClient = {
     if (!supabase) return fallbackStore.getCurrentActor();
     const { data } = await supabase.auth.getSession();
     if (!data.session) return null;
-    const res = await apiFetch<{ ok: true; actor: AuthenticatedActor }>('/api/auth');
-    return res.actor;
+    try {
+      const res = await apiFetch<{ ok: true; actor: AuthenticatedActor }>('/api/auth');
+      return res.actor;
+    } catch {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (!refreshed.session) return null;
+      const retry = await apiFetch<{ ok: true; actor: AuthenticatedActor }>('/api/auth');
+      return retry.actor;
+    }
+  },
+
+  async getPublicBootstrap(): Promise<PublicBootstrapPayload> {
+    if (!isSupabaseClientConfigured()) {
+      return {
+        settings: fallbackStore.getSettings(),
+        announcements: fallbackStore.listAnnouncements(false),
+        events: fallbackStore.getEvents(null),
+        domains: fallbackStore.getRecruitmentDomains(),
+      };
+    }
+    const res = await apiFetch<{ ok: true } & PublicBootstrapPayload>('/api/settings?include=bootstrap');
+    const payload: PublicBootstrapPayload = {
+      settings: res.settings,
+      announcements: res.announcements || [],
+      events: (res.events || []).filter((e) => e.status === 'published'),
+      domains: res.domains || [],
+    };
+    writeCachedPublicBootstrap(payload);
+    return payload;
+  },
+
+  async getAdminDashboard(): Promise<AdminDashboardPayload> {
+    if (!isSupabaseClientConfigured()) {
+      const actor = fallbackStore.getCurrentActor()!;
+      return {
+        events: fallbackStore.getEvents(actor),
+        registrations: fallbackStore.listRegistrations(actor),
+        applications: fallbackStore.listApplications(actor),
+        finance: fallbackStore.getFinanceData(actor),
+        sponsors: fallbackStore.listSponsors(actor),
+        contacts: fallbackStore.listContactMessages(actor),
+        announcements: fallbackStore.listAnnouncements(true),
+        roles: fallbackStore.listRoles(actor),
+        auditLogs: fallbackStore.getAuditLogs(actor),
+        oversight: fallbackStore.getOversight(actor),
+      };
+    }
+    const res = await apiFetch<{ ok: true; dashboard: AdminDashboardPayload }>(
+      '/api/admin?action=dashboard',
+      undefined,
+      18000
+    );
+    return res.dashboard;
   },
 
   async getSettings(): Promise<SystemSettings> {
@@ -181,61 +305,81 @@ export const apiClient = {
     return res.event;
   },
 
+  async uploadToCloudinary(
+    file: File,
+    folder = 'aws-scd-payments'
+  ): Promise<{ url: string; publicId: string }> {
+    const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      throw new Error('Please upload a PNG, JPG, or WEBP image screenshot.');
+    }
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+      throw new Error('Screenshot file size must be under 5 MB.');
+    }
+
+    const cloudName =
+      (import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined) || 'ozobucet';
+    const uploadPreset =
+      (import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined) || 'aws_scd_payment_ss';
+
+    if (!isSupabaseClientConfigured() && typeof navigator !== 'undefined' && !navigator.onLine) {
+      return {
+        url: `local-proof://${encodeURIComponent(file.name)}`,
+        publicId: `local_${Date.now()}`,
+      };
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', uploadPreset);
+    formData.append('folder', folder);
+
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.secure_url) {
+      throw new Error(json?.error?.message || 'Cloudinary screenshot upload failed. Please try again.');
+    }
+    return {
+      url: String(json.secure_url),
+      publicId: String(json.public_id || ''),
+    };
+  },
+
   async registerForEvent(payload: {
     eventId: string;
     registrationMode: RegistrationMode;
+    passType: PassType;
     teamName?: string;
     teamSize?: number;
     teammates?: ParticipantDetails[];
-  } & ParticipantDetails) {
+    paymentProofUrl?: string;
+    paymentProofPublicId?: string;
+    transactionRef?: string;
+  } & ParticipantDetails): Promise<{ registration: RegistrationRecord }> {
     if (!isSupabaseClientConfigured()) return fallbackStore.registerForEvent(payload);
-    return apiFetch<{
+    const res = await apiFetch<{
       ok: true;
-      paymentRequired: boolean;
       registration: RegistrationRecord;
-      checkout?: {
-        orderId: string;
-        amountPaise: number;
-        currency: string;
-        keyId?: string;
-        testMode: boolean;
-        eventTitle: string;
-      };
     }>('/api/registrations', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+    return { registration: res.registration };
   },
 
-  async verifyPayment(payload: {
-    registrationId: string;
-    orderId: string;
-    paymentId: string;
-    signature?: string;
-    sandboxConfirm?: boolean;
-  }) {
-    if (!isSupabaseClientConfigured()) {
-      return fallbackStore.confirmPaidRegistration(
-        payload.registrationId,
-        payload.orderId,
-        payload.paymentId
-      );
-    }
-    return apiFetch<{
-      ok: true;
-      alreadyConfirmed: boolean;
-      registration: RegistrationRecord;
-    }>('/api/payments/verify', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  },
-
-  async lookupRegistration(idOrCode: string): Promise<RegistrationRecord | null> {
-    if (!isSupabaseClientConfigured()) return fallbackStore.lookupRegistration(idOrCode);
-    const q = idOrCode.trim();
+  async lookupRegistration(idOrCodeOrEmail: string): Promise<RegistrationRecord | null> {
+    if (!isSupabaseClientConfigured()) return fallbackStore.lookupRegistration(idOrCodeOrEmail);
+    const q = idOrCodeOrEmail.trim();
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q);
-    const param = isUuid ? `id=${encodeURIComponent(q)}` : `code=${encodeURIComponent(q)}`;
+    const isEmail = q.includes('@');
+    const param = isUuid
+      ? `id=${encodeURIComponent(q)}`
+      : isEmail
+        ? `email=${encodeURIComponent(q)}`
+        : `code=${encodeURIComponent(q)}`;
     const res = await apiFetch<{ ok: true; registration: RegistrationRecord }>(`/api/registrations?${param}`);
     return res.registration;
   },
@@ -257,18 +401,23 @@ export const apiClient = {
     return res.registration;
   },
 
-  async cancelRegistration(id: string, reason?: string) {
+  async manageRegistration(
+    id: string,
+    action: 'verify' | 'hold' | 'revoke' | 'remove',
+    adminNotes = ''
+  ): Promise<{ removed: boolean; registration?: RegistrationRecord }> {
     if (!isSupabaseClientConfigured()) {
-      return fallbackStore.cancelAndPromoteWaitlist(fallbackStore.getCurrentActor()!, id, reason);
+      return fallbackStore.manageRegistration(fallbackStore.getCurrentActor()!, id, action, adminNotes);
     }
-    return apiFetch<{
-      ok: true;
-      registration: RegistrationRecord;
-      promoted: RegistrationRecord | null;
-    }>('/api/registrations', {
+    if (action === 'remove') {
+      await apiFetch(`/api/registrations?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return { removed: true };
+    }
+    const res = await apiFetch<{ ok: true; registration: RegistrationRecord }>('/api/registrations', {
       method: 'PATCH',
-      body: JSON.stringify({ id, action: 'cancel', reason }),
+      body: JSON.stringify({ id, action, adminNotes }),
     });
+    return { removed: false, registration: res.registration };
   },
 
   async getRecruitmentDomains(): Promise<RecruitmentDomain[]> {
@@ -366,6 +515,7 @@ export const apiClient = {
       registrationStatus?: RegistrationRecord['registrationStatus'];
       paymentStatus?: RegistrationRecord['paymentStatus'];
       reason?: string;
+      adminNotes?: string;
     }
   ): Promise<RegistrationRecord> {
     if (!isSupabaseClientConfigured()) {

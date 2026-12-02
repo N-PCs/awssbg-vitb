@@ -1,95 +1,155 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Homepage from './homepage';
 import About from './about';
 import RecruitmentPage from './RecruitmentPage';
 import ManagementPanel from './ManagementPanel';
 import GalleryModal from './GalleryModal';
 import EventModal from './EventModal';
+import ErrorBoundary from './ErrorBoundary';
 import IntroSplash, { IntroPhaseContext, type IntroSplashPhase } from './IntroSplash';
-import { apiClient } from '../lib/apiClient';
+import { apiClient, readCachedPublicBootstrap } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
-import type { AnnouncementRecord, EventRecord, SystemSettings } from '../shared/types';
+import { ThemeProvider } from '../lib/theme';
+import type {
+  AnnouncementRecord,
+  EventRecord,
+  RecruitmentDomain,
+  SystemSettings,
+} from '../shared/types';
 
-function App() {
-  const [currentPage, setCurrentPage] = useState<string>(() => {
-    const path = window.location.pathname.replace(/^\//, '').toLowerCase();
-    if (['about', 'recruitment', 'admin'].includes(path)) return path;
-    return 'home';
-  });
-  const [settings, setSettings] = useState<SystemSettings>(() => fallbackStore.getSettings());
-  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>(() =>
-    fallbackStore.listAnnouncements(false)
+type PageRoute = 'home' | 'about' | 'recruitment' | 'admin';
+
+const SCROLL_TARGETS: Record<string, string> = {
+  overview: 'about',
+  'about-section': 'about',
+  topics: 'explore-cloud',
+  connect: 'contact',
+  contact: 'contact',
+  sponsors: 'sponsors',
+  events: 'events',
+};
+
+function resolvePageFromPath(pathname: string): PageRoute {
+  const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (clean === 'about' || clean === 'team') return 'about';
+  if (clean === 'recruitment' || clean === 'join') return 'recruitment';
+  if (clean === 'admin' || clean === 'portal') return 'admin';
+  return 'home';
+}
+
+function AppContent() {
+  const initialCache = readCachedPublicBootstrap();
+  const [currentPage, setCurrentPage] = useState<PageRoute>(() =>
+    resolvePageFromPath(window.location.pathname)
   );
-  const [events, setEvents] = useState<EventRecord[]>(() => fallbackStore.getEvents(null));
+  const [pendingScrollId, setPendingScrollId] = useState<string | null>(() => {
+    const clean = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    return SCROLL_TARGETS[clean] || null;
+  });
+
+  const [settings, setSettings] = useState<SystemSettings>(
+    () => initialCache?.settings || fallbackStore.getSettings()
+  );
+  const [announcements, setAnnouncements] = useState<AnnouncementRecord[]>(
+    () => initialCache?.announcements || fallbackStore.listAnnouncements(false)
+  );
+  const [events, setEvents] = useState<EventRecord[]>(
+    () => initialCache?.events || fallbackStore.getEvents(null)
+  );
+  const [domains, setDomains] = useState<RecruitmentDomain[]>(
+    () => initialCache?.domains || fallbackStore.getRecruitmentDomains()
+  );
   const [showGallery, setShowGallery] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
   const [introPhase, setIntroPhase] = useState<IntroSplashPhase>('loading');
 
-  useEffect(() => {
-    document.documentElement.classList.remove('dark');
-    loadPublicData();
+  const loadPublicData = useCallback(async () => {
+    try {
+      const boot = await apiClient.getPublicBootstrap();
+      setSettings(boot.settings);
+      setEvents(boot.events.filter((e) => e.status === 'published'));
+      setAnnouncements(boot.announcements);
+      if (boot.domains.length > 0) setDomains(boot.domains);
+    } catch {
+      // Cached or fallback data remains rendered gracefully
+    }
   }, []);
 
-  const loadPublicData = async () => {
-    try {
-      const [s, evs, anns] = await Promise.all([
-        apiClient.getSettings(),
-        apiClient.getEvents(),
-        apiClient.listAnnouncements(false),
-      ]);
-      setSettings(s);
-      setEvents(evs.filter((e) => e.status === 'published'));
-      setAnnouncements(anns);
-    } catch {
-      // Fallback store already initialized
-    }
-  };
+  useEffect(() => {
+    loadPublicData();
+  }, [loadPublicData]);
 
-  const handleNavigation = (page: string) => {
-    if (page === 'gallery') {
-      setShowGallery(true);
-      return;
-    }
-    if (page === 'topics') {
-      setCurrentPage('home');
-      setTimeout(() => {
-        document.getElementById('explore-cloud')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-      return;
-    }
-    if (page === 'connect') {
-      setCurrentPage('home');
-      setTimeout(() => {
-        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-      return;
-    }
-    if (page === 'sponsors') {
-      setCurrentPage('home');
-      setTimeout(() => {
-        document.getElementById('sponsors')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-      return;
-    }
-    if (page === 'events') {
-      setCurrentPage('home');
-      setTimeout(() => {
-        document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-      return;
-    }
+  // Keep browser Back/Forward buttons synchronized with SPA routes
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPage(resolvePageFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
-    setCurrentPage(page);
-    const targetPath = page === 'home' ? '/' : `/${page}`;
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
-    }
-    window.scrollTo(0, 0);
-  };
+  // Scroll to target section reliably once Home view has mounted
+  useEffect(() => {
+    if (currentPage !== 'home' || !pendingScrollId) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        document.getElementById(pendingScrollId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setPendingScrollId(null);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [currentPage, pendingScrollId]);
+
+  const handleNavigation = useCallback(
+    (target: string) => {
+      const normalized = (target || 'home').trim().toLowerCase();
+
+      if (normalized === 'gallery') {
+        setShowGallery(true);
+        return;
+      }
+
+      const sectionId = SCROLL_TARGETS[normalized];
+      if (sectionId) {
+        if (window.location.pathname !== '/') {
+          window.history.pushState({}, '', '/');
+        }
+        if (currentPage === 'home') {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          setCurrentPage('home');
+          setPendingScrollId(sectionId);
+        }
+        return;
+      }
+
+      const nextPage: PageRoute =
+        normalized === 'about' || normalized === 'team'
+          ? 'about'
+          : normalized === 'recruitment' || normalized === 'join'
+            ? 'recruitment'
+            : normalized === 'admin' || normalized === 'portal'
+              ? 'admin'
+              : 'home';
+
+      setCurrentPage(nextPage);
+      const targetPath = nextPage === 'home' ? '/' : `/${nextPage}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [currentPage]
+  );
 
   return (
     <IntroPhaseContext.Provider value={introPhase}>
-      <div className="App">
+      <div className="App min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] transition-colors duration-200">
         <IntroSplash onPhaseChange={setIntroPhase} />
 
         {currentPage === 'home' && (
@@ -104,12 +164,15 @@ function App() {
         )}
         {currentPage === 'about' && <About onNavigate={handleNavigation} />}
         {currentPage === 'recruitment' && (
-          <RecruitmentPage settings={settings} onNavigate={handleNavigation} />
+          <RecruitmentPage settings={settings} initialDomains={domains} onNavigate={handleNavigation} />
         )}
         {currentPage === 'admin' && (
           <ManagementPanel
             settings={settings}
-            onSettingsUpdated={setSettings}
+            onSettingsUpdated={(s) => {
+              setSettings(s);
+              loadPublicData();
+            }}
             onEventsUpdated={loadPublicData}
             onNavigate={handleNavigation}
           />
@@ -127,6 +190,16 @@ function App() {
         )}
       </div>
     </IntroPhaseContext.Provider>
+  );
+}
+
+function App() {
+  return (
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 

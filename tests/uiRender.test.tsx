@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import Homepage from '../src/components/homepage';
 import About from '../src/components/about';
+import DockNavbar from '../src/components/DockNavbar';
 import SponsorSection from '../src/components/SponsorSection';
 import EventModal from '../src/components/EventModal';
 import GalleryModal from '../src/components/GalleryModal';
@@ -39,7 +40,6 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Submit Sponsorship Inquiry');
     expect(html).toContain('Send Message');
     expect(html).toContain('Management Portal');
-    expect(html).toContain('Portal');
   });
 
   it('renders About, RecruitmentPage, GalleryModal, EventModal, and AnnouncementBanner', () => {
@@ -49,15 +49,30 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const aboutHtml = renderToString(<About onNavigate={() => {}} />);
     expect(aboutHtml).toContain('Admin');
     expect(aboutHtml).toContain('Technical Team');
+    expect(aboutHtml).toContain('Management Portal');
 
     const recruitHtml = renderToString(
       <RecruitmentPage settings={settings} onNavigate={() => {}} />
     );
     expect(recruitHtml).toContain('Join the AWS SBG Builder Team');
     expect(recruitHtml).toContain('Submit Application');
+    expect(recruitHtml).toContain('Management Portal');
 
     const galleryHtml = renderToString(<GalleryModal onClose={() => {}} />);
     expect(galleryHtml).toContain('AWS SBG VITB Gallery');
+
+    const dockHtml = renderToString(
+      <DockNavbar onNavigate={() => {}} currentPage="home" />
+    );
+    expect(dockHtml).toContain('Sponsors');
+    expect(dockHtml).not.toContain('>Learn<');
+    expect(dockHtml).not.toContain('>Portal<');
+    expect(dockHtml).toContain('Switch to dark theme');
+    const orderedLabels = ['Home', 'About', 'Gallery', 'Join', 'Team', 'Sponsors', 'Connect'];
+    const positions = orderedLabels.map((l) => dockHtml.indexOf(`>${l}<`));
+    for (let i = 1; i < positions.length; i++) {
+      expect(positions[i]).toBeGreaterThan(positions[i - 1]);
+    }
 
     const eventModalHtml = renderToString(
       <EventModal
@@ -67,8 +82,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         onRegistered={() => {}}
       />
     );
-    expect(eventModalHtml).toContain('Proceed to Registration');
-    expect(eventModalHtml).toContain('Pass Lookup');
+    expect(eventModalHtml).toContain('Proceed to Pass Selection');
+    expect(eventModalHtml).toContain('Ticket Status / Lookup');
 
     const bannerHtml = renderToString(
       <AnnouncementBanner settings={settings} onAction={() => {}} />
@@ -146,6 +161,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       />
     );
     expect(regHtml).toContain('Export XLSX');
+    expect(regHtml).toContain('Set Seats Available');
 
     const recHtml = renderToString(
       <RecruitmentAdminTab

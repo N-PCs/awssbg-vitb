@@ -62,14 +62,14 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap justify-between items-center gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <input
             placeholder="Search candidate, email, team..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] w-56"
+            className="px-3 py-2 rounded-xl bg-white dark:bg-[#0B1222] border border-[#8A9EBC]/50 dark:border-[#2B5797]/40 text-xs text-[#1B2C4E] dark:text-[#F8FAFD] placeholder-[#8A9EBC] flex-1 sm:w-56"
           />
-          <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} className="px-3 py-2 rounded-xl bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]">
+          <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} className="px-3 py-2 rounded-xl bg-white dark:bg-[#0B1222] border border-[#8A9EBC]/50 dark:border-[#2B5797]/40 text-xs text-[#1B2C4E] dark:text-[#F8FAFD]">
             <option value="">All Stages ({applications.length})</option>
             {['applied', 'shortlisted', 'interview', 'selected', 'rejected'].map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -79,7 +79,7 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setShowEmailTemplates(!showEmailTemplates)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#D8E3F2] hover:border-[#2B5797] text-xs font-bold text-[#2B5797]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#111C33] border border-[#D8E3F2] dark:border-[#2B5797]/40 hover:border-[#2B5797] text-xs font-bold text-[#2B5797] dark:text-[#7DA7FF]"
           >
             <Mail className="w-3.5 h-3.5" /> Email Templates
           </button>
@@ -93,10 +93,10 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
       </div>
 
       {showEmailTemplates && (
-        <div className="bg-white border border-[#2B5797]/40 rounded-xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs shadow-sm">
+        <div className="bg-white dark:bg-[#111C33] border border-[#2B5797]/40 rounded-xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs shadow-sm">
           <div className="space-y-2">
-            <h4 className="font-bold text-[#2B5797]">Shortlisted Batch ({shortlistedEmails.length})</h4>
-            <p className="text-[#232F3E]/80 bg-[#F8FAFD] p-3 rounded-lg border border-[#D8E3F2]">
+            <h4 className="font-bold text-[#2B5797] dark:text-[#7DA7FF]">Shortlisted Batch ({shortlistedEmails.length})</h4>
+            <p className="text-[#232F3E]/80 dark:text-[#D8E3F2] bg-[#F8FAFD] dark:bg-[#0B1222] p-3 rounded-lg border border-[#D8E3F2] dark:border-[#2B5797]/40">
               Subject: AWS SBG VITB Recruitment — Interview Shortlist!<br />
               Hi Builder, congratulations! You have been shortlisted for the interview round. Please check the schedule and join on time.
             </p>
@@ -108,8 +108,8 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
             </a>
           </div>
           <div className="space-y-2">
-            <h4 className="font-bold text-emerald-700">Selected Batch ({selectedEmails.length})</h4>
-            <p className="text-[#232F3E]/80 bg-[#F8FAFD] p-3 rounded-lg border border-[#D8E3F2]">
+            <h4 className="font-bold text-emerald-700 dark:text-emerald-300">Selected Batch ({selectedEmails.length})</h4>
+            <p className="text-[#232F3E]/80 dark:text-[#D8E3F2] bg-[#F8FAFD] dark:bg-[#0B1222] p-3 rounded-lg border border-[#D8E3F2] dark:border-[#2B5797]/40">
               Subject: Welcome to AWS Student Builder Group VIT Bhopal!<br />
               Congratulations! You have been officially selected to join the AWS SBG core team.
             </p>
@@ -124,25 +124,25 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
       )}
 
       {selectedApp && (
-        <div className="bg-[#D8E3F2]/75 border border-[#2B5797] rounded-2xl p-5 space-y-4 text-xs">
+        <div className="bg-[#D8E3F2]/75 dark:bg-[#162442] border border-[#2B5797] rounded-2xl p-5 space-y-4 text-xs">
           <div className="flex justify-between items-start">
             <div>
-              <span className="font-mono text-[#2B5797] font-bold">{selectedApp.applicationCode}</span>
-              <h3 className="text-lg font-bold text-[#1B2C4E]">{selectedApp.fullName} ({selectedApp.regNumber})</h3>
-              <p className="text-[#232F3E]/80">{selectedApp.email} • {selectedApp.phone} • {selectedApp.branch} ({selectedApp.yearSemester})</p>
+              <span className="font-mono text-[#2B5797] dark:text-[#7DA7FF] font-bold">{selectedApp.applicationCode}</span>
+              <h3 className="text-lg font-bold text-[#1B2C4E] dark:text-[#F8FAFD]">{selectedApp.fullName} ({selectedApp.regNumber})</h3>
+              <p className="text-[#232F3E]/80 dark:text-[#D8E3F2]">{selectedApp.email} • {selectedApp.phone} • {selectedApp.branch} ({selectedApp.yearSemester})</p>
             </div>
-            <button onClick={() => setSelectedApp(null)} className="px-3 py-1 rounded bg-white border border-[#8A9EBC]/50 text-[#1B2C4E]">Close</button>
+            <button onClick={() => setSelectedApp(null)} className="px-3 py-1 rounded bg-white dark:bg-[#0B1222] border border-[#8A9EBC]/50 dark:border-[#2B5797]/40 text-[#1B2C4E] dark:text-[#F8FAFD]">Close</button>
           </div>
-          <div className="flex flex-wrap gap-3 text-[#2B5797] font-semibold">
+          <div className="flex flex-wrap gap-3 text-[#2B5797] dark:text-[#7DA7FF] font-semibold">
             {selectedApp.githubUrl && <a href={selectedApp.githubUrl} target="_blank" rel="noreferrer" className="underline">GitHub</a>}
             {selectedApp.linkedinUrl && <a href={selectedApp.linkedinUrl} target="_blank" rel="noreferrer" className="underline">LinkedIn</a>}
             {selectedApp.portfolioUrl && <a href={selectedApp.portfolioUrl} target="_blank" rel="noreferrer" className="underline">Portfolio</a>}
           </div>
-          <div className="bg-[#F8FAFD] p-3 rounded-lg border border-[#8A9EBC]/40 space-y-1">
-            <p className="font-bold text-[#1B2C4E]">Statement of Purpose:</p>
-            <p className="text-[#232F3E]/85">{selectedApp.statementOfPurpose}</p>
+          <div className="bg-[#F8FAFD] dark:bg-[#0B1222] p-3 rounded-lg border border-[#8A9EBC]/40 dark:border-[#2B5797]/40 space-y-1">
+            <p className="font-bold text-[#1B2C4E] dark:text-[#F8FAFD]">Statement of Purpose:</p>
+            <p className="text-[#232F3E]/85 dark:text-[#D8E3F2]">{selectedApp.statementOfPurpose}</p>
             {Object.entries(selectedApp.domainAnswers || {}).map(([k, v]) => (
-              <p key={k} className="text-[#232F3E]/80 pt-1"><strong className="text-[#1B2C4E]">{k}:</strong> {v}</p>
+              <p key={k} className="text-[#232F3E]/80 dark:text-[#D8E3F2] pt-1"><strong className="text-[#1B2C4E] dark:text-[#F8FAFD]">{k}:</strong> {v}</p>
             ))}
           </div>
           {!isReadOnly && (
@@ -164,10 +164,10 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
               }}
               className="grid grid-cols-1 sm:grid-cols-3 gap-3"
             >
-              <textarea rows={2} placeholder="Reviewer Notes" value={notesForm.reviewerNotes} onChange={(e) => setNotesForm({ ...notesForm, reviewerNotes: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-[#1B2C4E]" />
-              <textarea rows={2} placeholder="Interview Notes" value={notesForm.interviewNotes} onChange={(e) => setNotesForm({ ...notesForm, interviewNotes: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-[#1B2C4E]" />
+              <textarea rows={2} placeholder="Reviewer Notes" value={notesForm.reviewerNotes} onChange={(e) => setNotesForm({ ...notesForm, reviewerNotes: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] dark:bg-[#0B1222] border border-[#8A9EBC]/50 dark:border-[#2B5797]/40 text-[#1B2C4E] dark:text-[#F8FAFD]" />
+              <textarea rows={2} placeholder="Interview Notes" value={notesForm.interviewNotes} onChange={(e) => setNotesForm({ ...notesForm, interviewNotes: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] dark:bg-[#0B1222] border border-[#8A9EBC]/50 dark:border-[#2B5797]/40 text-[#1B2C4E] dark:text-[#F8FAFD]" />
               <div className="space-y-2">
-                <input type="number" min={0} max={100} placeholder="Score (0-100)" value={notesForm.evaluationScore} onChange={(e) => setNotesForm({ ...notesForm, evaluationScore: e.target.value })} className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-[#1B2C4E]" />
+                <input type="number" min={0} max={100} placeholder="Score (0-100)" value={notesForm.evaluationScore} onChange={(e) => setNotesForm({ ...notesForm, evaluationScore: e.target.value })} className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] dark:bg-[#0B1222] border border-[#8A9EBC]/50 dark:border-[#2B5797]/40 text-[#1B2C4E] dark:text-[#F8FAFD]" />
                 <button type="submit" className="w-full py-2 rounded-lg bg-[#2B5797] text-[#F8FAFD] font-bold">Save Evaluation</button>
               </div>
             </form>
@@ -177,19 +177,19 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
 
       <div className="space-y-3">
         {filtered.map((app) => (
-          <div key={app.id} className="bg-white border border-[#D8E3F2] rounded-xl p-4 space-y-3 shadow-sm">
+          <div key={app.id} className="bg-white dark:bg-[#111C33] border border-[#D8E3F2] dark:border-[#2B5797]/40 rounded-xl p-4 space-y-3 shadow-sm">
             <div className="flex flex-wrap justify-between gap-2">
               <div>
-                <span className="font-mono text-xs text-[#2B5797] font-bold">{app.applicationCode}</span>
-                <h3 className="text-base font-bold text-[#1B2C4E]">{app.fullName} ({app.regNumber})</h3>
+                <span className="font-mono text-xs text-[#2B5797] dark:text-[#7DA7FF] font-bold">{app.applicationCode}</span>
+                <h3 className="text-base font-bold text-[#1B2C4E] dark:text-[#F8FAFD]">{app.fullName} ({app.regNumber})</h3>
                 <p className="text-xs text-[#8A9EBC]">
-                  {app.email} • Teams: {app.teams.join(', ')} • Status: <strong className="text-[#1B2C4E]">{app.status}</strong>
+                  {app.email} • Teams: {app.teams.join(', ')} • Status: <strong className="text-[#1B2C4E] dark:text-[#F8FAFD]">{app.status}</strong>
                   {app.evaluationScore !== null && ` • Score: ${app.evaluationScore}/100`}
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-1.5 items-center">
-                <button onClick={() => openInspector(app)} className="px-2.5 py-1 rounded bg-[#D8E3F2]/75 text-[#2B5797] text-[10px] font-bold">
+                <button onClick={() => openInspector(app)} className="px-2.5 py-1 rounded bg-[#D8E3F2]/75 dark:bg-[#1B2C4E] text-[#2B5797] dark:text-[#7DA7FF] text-[10px] font-bold">
                   Inspect / Notes
                 </button>
                 {!isReadOnly &&
@@ -207,7 +207,7 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
                           onError(e.message);
                         }
                       }}
-                      className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase ${app.status === st ? 'bg-[#2B5797] text-[#F8FAFD]' : 'bg-[#F8FAFD] border border-[#D8E3F2] text-[#232F3E]/75 hover:text-[#1B2C4E]'}`}
+                      className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase ${app.status === st ? 'bg-[#2B5797] text-[#F8FAFD]' : 'bg-[#F8FAFD] dark:bg-[#0B1222] border border-[#D8E3F2] dark:border-[#2B5797]/40 text-[#232F3E]/75 dark:text-[#D8E3F2] hover:text-[#1B2C4E] dark:hover:text-white'}`}
                     >
                       {st}
                     </button>
@@ -219,7 +219,7 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
                       onStatus(`Deleted application ${app.applicationCode}.`);
                       await onRefresh();
                     }}
-                    className="p-1.5 rounded bg-red-500/10 text-red-700"
+                    className="p-1.5 rounded bg-red-500/10 text-red-700 dark:text-red-300"
                     title="Delete application"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -227,11 +227,11 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
                 )}
               </div>
             </div>
-            <p className="text-xs text-[#232F3E]/85">{app.statementOfPurpose}</p>
+            <p className="text-xs text-[#232F3E]/85 dark:text-[#D8E3F2]">{app.statementOfPurpose}</p>
           </div>
         ))}
         {filtered.length === 0 && (
-          <div className="p-8 bg-white border border-[#D8E3F2] rounded-xl text-center text-xs text-[#8A9EBC]">
+          <div className="p-8 bg-white dark:bg-[#111C33] border border-[#D8E3F2] dark:border-[#2B5797]/40 rounded-xl text-center text-xs text-[#8A9EBC]">
             No candidate applications match filters.
           </div>
         )}
@@ -239,28 +239,28 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
 
       {/* Super Admin Domain & Question Manager */}
       {isSuperAdmin && domains.length > 0 && (
-        <div className="bg-white border border-[#D8E3F2] rounded-2xl p-5 space-y-3 shadow-sm">
-          <h3 className="text-xl text-[#1B2C4E] uppercase tracking-wider flex items-center gap-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-            <Settings2 className="w-4 h-4 text-[#2B5797]" /> Manage Recruitment Domains & Custom Questions
+        <div className="bg-white dark:bg-[#111C33] border border-[#D8E3F2] dark:border-[#2B5797]/40 rounded-2xl p-5 space-y-3 shadow-sm">
+          <h3 className="text-xl text-[#1B2C4E] dark:text-[#F8FAFD] uppercase tracking-wider flex items-center gap-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+            <Settings2 className="w-4 h-4 text-[#2B5797] dark:text-[#5B8DEF]" /> Manage Recruitment Domains & Custom Questions
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {domains.map((d) => (
-              <div key={d.id} className="p-3.5 rounded-xl bg-[#F8FAFD] border border-[#D8E3F2] space-y-2 text-xs">
+              <div key={d.id} className="p-3.5 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1222] border border-[#D8E3F2] dark:border-[#2B5797]/40 space-y-2 text-xs">
                 <div className="flex justify-between items-center">
-                  <span className="font-bold text-[#1B2C4E]">{d.name}</span>
+                  <span className="font-bold text-[#1B2C4E] dark:text-[#F8FAFD]">{d.name}</span>
                   <button
                     onClick={async () => {
                       const updated = await apiClient.updateRecruitmentDomain(d.id, { isOpen: !d.isOpen });
                       setDomains((prev) => prev.map((x) => (x.id === d.id ? updated : x)));
                       onStatus(`${d.name} marked ${updated.isOpen ? 'OPEN' : 'CLOSED'}.`);
                     }}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${d.isOpen ? 'bg-emerald-500/15 text-emerald-700' : 'bg-red-500/15 text-red-700'}`}
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${d.isOpen ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/15 text-red-700 dark:text-red-300'}`}
                   >
                     {d.isOpen ? 'OPEN' : 'CLOSED'}
                   </button>
                 </div>
                 <p className="text-[#8A9EBC]">{d.questions.length} custom question(s)</p>
-                <button onClick={() => setEditingDomain(d)} className="text-[#2B5797] font-semibold underline">
+                <button onClick={() => setEditingDomain(d)} className="text-[#2B5797] dark:text-[#7DA7FF] font-semibold underline">
                   Add / Edit Questions
                 </button>
               </div>
@@ -268,14 +268,14 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
           </div>
 
           {editingDomain && (
-            <div className="bg-[#D8E3F2]/75 border border-[#2B5797] rounded-xl p-4 space-y-3 text-xs">
+            <div className="bg-[#D8E3F2]/75 dark:bg-[#162442] border border-[#2B5797] rounded-xl p-4 space-y-3 text-xs">
               <div className="flex justify-between">
-                <h4 className="font-bold text-[#1B2C4E]">Questions for {editingDomain.name}</h4>
-                <button onClick={() => setEditingDomain(null)} className="text-[#2B5797] font-semibold">Close</button>
+                <h4 className="font-bold text-[#1B2C4E] dark:text-[#F8FAFD]">Questions for {editingDomain.name}</h4>
+                <button onClick={() => setEditingDomain(null)} className="text-[#2B5797] dark:text-[#7DA7FF] font-semibold">Close</button>
               </div>
               {editingDomain.questions.map((q) => (
-                <div key={q.id} className="flex justify-between items-center bg-[#F8FAFD] border border-[#8A9EBC]/40 p-2 rounded">
-                  <span className="text-[#1B2C4E]">{q.label} ({q.type}{q.required ? ', required' : ''})</span>
+                <div key={q.id} className="flex justify-between items-center bg-[#F8FAFD] dark:bg-[#0B1222] border border-[#8A9EBC]/40 dark:border-[#2B5797]/40 p-2 rounded">
+                  <span className="text-[#1B2C4E] dark:text-[#F8FAFD]">{q.label} ({q.type}{q.required ? ', required' : ''})</span>
                   <button
                     onClick={async () => {
                       const nextQs = editingDomain.questions.filter((x) => x.id !== q.id);
@@ -283,18 +283,18 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
                       setEditingDomain(updated);
                       setDomains((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
                     }}
-                    className="text-red-600 font-semibold"
+                    className="text-red-600 dark:text-red-400 font-semibold"
                   >
                     Remove
                   </button>
                 </div>
               ))}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap sm:flex-nowrap gap-2">
                 <input
                   placeholder="New question label..."
                   value={newQuestionLabel}
                   onChange={(e) => setNewQuestionLabel(e.target.value)}
-                  className="flex-1 px-3 py-2 rounded bg-[#F8FAFD] border border-[#8A9EBC]/50 text-[#1B2C4E]"
+                  className="flex-1 min-w-0 px-3 py-2 rounded bg-[#F8FAFD] dark:bg-[#0B1222] border border-[#8A9EBC]/50 dark:border-[#2B5797]/40 text-[#1B2C4E] dark:text-[#F8FAFD]"
                 />
                 <button
                   type="button"

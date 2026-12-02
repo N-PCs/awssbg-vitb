@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import {
+  mapAnnouncementRow,
   mapApplicationRow,
   mapAuditRow,
   mapContactRow,
@@ -29,6 +30,178 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action = String(req.query.action || 'audit');
 
   if (req.method === 'GET') {
+    if (action === 'dashboard') {
+      const [
+        eventsRes,
+        regsRes,
+        appsRes,
+        finRes,
+        sponsorsRes,
+        contactRes,
+        annRes,
+        rolesRes,
+        logsRes,
+      ] = await Promise.all([
+        supabase.from('events').select('*').order('start_date', { ascending: true }),
+        supabase.from('registrations').select('*').order('created_at', { ascending: false }),
+        supabase.from('applications').select('*').order('created_at', { ascending: false }),
+        supabase
+          .from('finance_transactions')
+          .select('*')
+          .order('transaction_date', { ascending: false })
+          .order('created_at', { ascending: false }),
+        supabase.from('sponsor_inquiries').select('*').order('created_at', { ascending: false }),
+        supabase.from('contact_messages').select('*').order('created_at', { ascending: false }),
+        supabase
+          .from('announcements')
+          .select('*')
+          .order('priority', { ascending: false })
+          .order('created_at', { ascending: false }),
+        supabase.from('user_roles').select('*').order('created_at', { ascending: true }),
+        supabase.from('activity_logs').select('*').order('timestamp', { ascending: false }).limit(500),
+      ]);
+
+      const events = (eventsRes.data || []).map(mapEventRow);
+      const registrations = (regsRes.data || []).map(mapRegistrationRow);
+      const applications = (appsRes.data || []).map(mapApplicationRow);
+      const transactions = (finRes.data || []).map(mapFinanceRow);
+      const sponsors = (sponsorsRes.data || []).map(mapSponsorRow);
+      const contacts = (contactRes.data || []).map(mapContactRow);
+      const announcements = (annRes.data || []).map(mapAnnouncementRow);
+      const roles = (rolesRes.data || []).map(mapUserRoleRow);
+      const auditLogs = (logsRes.data || []).map(mapAuditRow);
+
+      // Compute finance sheets & summary identically to /api/finance
+      const sheetMap = new Map<
+        string,
+        { sheetId: string; sheetName: string; eventId: string | null; totalIncome: number; totalExpense: number; netBalance: number; count: number }
+      >();
+      sheetMap.set('general', {
+        sheetId: 'general',
+        sheetName: 'General Club Treasury',
+        eventId: null,
+        totalIncome: 0,
+        totalExpense: 0,
+        netBalance: 0,
+        count: 0,
+      });
+      for (const ev of events) {
+        sheetMap.set(ev.id, {
+          sheetId: ev.id,
+          sheetName: ev.title,
+          eventId: ev.id,
+          totalIncome: 0,
+          totalExpense: 0,
+          netBalance: 0,
+          count: 0,
+        });
+      }
+      let overallIncome = 0;
+      let overallExpense = 0;
+      for (const tx of transactions) {
+        if (!sheetMap.has(tx.sheetId)) {
+          sheetMap.set(tx.sheetId, {
+            sheetId: tx.sheetId,
+            sheetName: tx.sheetName || 'Historical Event Sheet',
+            eventId: tx.eventId,
+            totalIncome: 0,
+            totalExpense: 0,
+            netBalance: 0,
+            count: 0,
+          });
+        }
+        const s = sheetMap.get(tx.sheetId)!;
+        if (tx.type === 'income') {
+          s.totalIncome += tx.amount;
+          overallIncome += tx.amount;
+        } else {
+          s.totalExpense += tx.amount;
+          overallExpense += tx.amount;
+        }
+        s.netBalance = s.totalIncome - s.totalExpense;
+        s.count += 1;
+      }
+
+      let hostellers = 0;
+      let dayScholars = 0;
+      let teamRegistrations = 0;
+      let individualRegistrations = 0;
+      let checkedInCount = 0;
+      for (const r of registrations) {
+        if (r.registrationStatus === 'cancelled' || r.registrationStatus === 'revoked') continue;
+        if (r.registrationMode === 'team') teamRegistrations += 1;
+        else individualRegistrations += 1;
+        if (r.checkedIn) checkedInCount += 1;
+        if (r.residenceType === 'Hosteller') hostellers += 1;
+        else dayScholars += 1;
+        for (const mate of r.teammates) {
+          if (mate.residenceType === 'Hosteller') hostellers += 1;
+          else dayScholars += 1;
+        }
+      }
+
+      return sendJson(res, 200, {
+        ok: true,
+        dashboard: {
+          events,
+          registrations,
+          applications,
+          finance: {
+            transactions,
+            sheets: Array.from(sheetMap.values()),
+            summary: {
+              totalIncome: overallIncome,
+              totalExpense: overallExpense,
+              netBalance: overallIncome - overallExpense,
+            },
+          },
+          sponsors,
+          contacts,
+          announcements,
+          roles,
+          auditLogs,
+          oversight: {
+            events: {
+              total: events.length,
+              published: events.filter((e) => e.status === 'published').length,
+              draft: events.filter((e) => e.status === 'draft').length,
+              archived: events.filter((e) => e.status === 'archived').length,
+            },
+            registrations: {
+              total: registrations.length,
+              confirmed: registrations.filter((r) => r.registrationStatus === 'confirmed').length,
+              waitlisted: registrations.filter((r) => r.registrationStatus === 'waitlisted').length,
+              teamCount: teamRegistrations,
+              individualCount: individualRegistrations,
+              hostellers,
+              dayScholars,
+              checkedInCount,
+            },
+            recruitment: {
+              total: applications.length,
+              applied: applications.filter((a) => a.status === 'applied').length,
+              shortlisted: applications.filter((a) => a.status === 'shortlisted').length,
+              interview: applications.filter((a) => a.status === 'interview').length,
+              selected: applications.filter((a) => a.status === 'selected').length,
+              rejected: applications.filter((a) => a.status === 'rejected').length,
+            },
+            finance: {
+              totalIncome: overallIncome,
+              totalExpense: overallExpense,
+              netBalance: overallIncome - overallExpense,
+              transactionCount: transactions.length,
+            },
+            sponsors: {
+              total: sponsors.length,
+              confirmed: sponsors.filter((s) => s.status === 'confirmed').length,
+              negotiating: sponsors.filter((s) => s.status === 'negotiating').length,
+            },
+            activeRoleHolders: roles.filter((r) => r.isActive).length,
+          },
+        },
+      });
+    }
+
     if (action === 'audit') {
       const { data, error } = await supabase
         .from('activity_logs')
@@ -218,6 +391,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           announcement_cta_target: s.announcementCtaTarget || 'events',
           contact_email: s.contactEmail || 'aws@vitbhopal.ac.in',
           payment_currency: s.paymentCurrency || 'INR',
+          payment_qr_url: s.paymentQrUrl || '',
+          payment_upi_id: s.paymentUpiId || '',
+          payment_upi_name: s.paymentUpiName || 'AWS SBG VIT Bhopal',
           sponsor_deck_url: s.sponsorDeckUrl || '',
           updated_by_email: actor.email,
         })

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import DockNavbar from "./DockNavbar";
+import SiteFooter from "./SiteFooter";
 import { getImageUrl } from "../utils/assets";
 import "../styles/about.css";
 
@@ -54,7 +55,8 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     { id: 34, name: "Shreya Gupta", role: "Member" },
   ];
 
-  const handleMouseEnter = (member: TeamMember, event: React.MouseEvent) => {
+  const handleMouseEnter = (member: TeamMember | undefined, event: React.MouseEvent) => {
+    if (!member) return;
     setHoveredMember(member);
     setMousePosition({ x: event.clientX, y: event.clientY });
   };
@@ -124,98 +126,133 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     ],
   };
 
+  const safeViewportW = typeof window !== "undefined" ? window.innerWidth : 1024;
+
   return (
-    <>
-      <div className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex flex-col" style={{ fontFamily: "'Montserrat', system-ui, sans-serif" }}>
-        <DockNavbar onNavigate={onNavigate} currentPage="about" />
+    <div
+      className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] flex flex-col"
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+    >
+      <DockNavbar onNavigate={onNavigate} currentPage="about" />
 
-        <main className="flex-1 min-w-0 pt-20">
-          {/* Admin Board Section */}
-          <section className="py-16 px-4">
-            <div className="container mx-auto max-w-7xl">
-              <span className="section-tag mb-4 block text-center mx-auto">Leadership</span>
-              <h2 className="text-4xl md:text-5xl text-center mb-16 text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-                Admin{" "}
-                <span className="text-[#2B5797]">
-                  Board
-                </span>
-              </h2>
+      <main className="flex-1 min-w-0 pt-20">
+        {/* Admin Board Section */}
+        <section className="py-12 sm:py-16 px-4 sm:px-6">
+          <div className="container mx-auto max-w-7xl">
+            <span className="section-tag mb-4 block text-center mx-auto">Leadership</span>
+            <h2
+              className="text-4xl md:text-5xl text-center mb-10 sm:mb-16 text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider"
+              style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+            >
+              Admin <span className="text-[#2B5797] dark:text-[#60A5FA]">Board</span>
+            </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 justify-items-center">
-                {[
-                  { img: getImageUrl("akash.jpeg"), name: "Akash Kharabe", role: "President", desc: "AWS Cloud Club Captain" },
-                  { img: getImageUrl("shreyansh.jpeg"), name: "Shreyansh Uttam", role: "Vice President", desc: "Fostering collaboration and supporting bold club goals." },
-                  { img: getImageUrl("lakshya.jpeg"), name: "Lakshay Khtour", role: "General Secretary", desc: "Ensuring seamless execution behind the scenes for every initiative." },
-                  { img: getImageUrl("navya.jpeg"), name: "Navya Srivastava", role: "Operational Lead", desc: "Orchestrating events and keeping the club running smoothly." },
-                  { img: getImageUrl("yash.jpg"), name: "Yash Dhanraj Thakare", role: "Treasurer", desc: "Managing resources with integrity and fostering transparency." },
-                ].map((member, i) => (
-                  <div key={i} className="bg-white border border-[#D8E3F2] p-6 rounded-xl text-center w-full max-w-xs flex flex-col items-center hover:border-[#2B5797] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 transform hover:-translate-y-1">
-                    <div className="w-32 h-32 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 shadow-sm">
-                      <img src={member.img} alt={member.name} className="object-cover w-full h-full" />
-                    </div>
-                    <h3 className="text-xl text-[#1B2C4E] mb-1 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>{member.name}</h3>
-                    <p className="text-sm font-bold text-[#2B5797] mb-2">{member.role}</p>
-                    <p className="text-xs text-[#232F3E]/80 leading-relaxed">{member.desc}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 sm:gap-6 justify-items-center">
+              {[
+                { img: getImageUrl("akash.jpeg"), name: "Akash Kharabe", role: "President", desc: "AWS Cloud Club Captain" },
+                { img: getImageUrl("shreyansh.jpeg"), name: "Shreyansh Uttam", role: "Vice President", desc: "Fostering collaboration and supporting bold club goals." },
+                { img: getImageUrl("lakshya.jpeg"), name: "Lakshay Khtour", role: "General Secretary", desc: "Ensuring seamless execution behind the scenes for every initiative." },
+                { img: getImageUrl("navya.jpeg"), name: "Navya Srivastava", role: "Operational Lead", desc: "Orchestrating events and keeping the club running smoothly." },
+                { img: getImageUrl("yash.jpg"), name: "Yash Dhanraj Thakare", role: "Treasurer", desc: "Managing resources with integrity and fostering transparency." },
+              ].map((member, i) => (
+                <div
+                  key={i}
+                  className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-6 rounded-xl text-center w-full max-w-xs flex flex-col items-center hover:border-[#2B5797] dark:hover:border-[#60A5FA] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 transform hover:-translate-y-1"
+                >
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 dark:border-[#334A6E] shadow-sm">
+                    <img src={member.img} alt={member.name} className="object-cover w-full h-full" loading="lazy" />
                   </div>
-                ))}
-              </div>
+                  <h3 className="text-xl text-[#1B2C4E] dark:text-[#E6EEF9] mb-1 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                    {member.name}
+                  </h3>
+                  <p className="text-sm font-bold text-[#2B5797] dark:text-[#60A5FA] mb-2">{member.role}</p>
+                  <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">{member.desc}</p>
+                </div>
+              ))}
             </div>
-          </section>
+          </div>
+        </section>
 
-          {/* Team Sections */}
-          <section className="pb-16 px-4">
-            <div className="container mx-auto max-w-7xl">
-              {teamSections.map((section) => (
-                <div key={section.title} className="mb-16">
-                  <h2 className="text-3xl text-[#1B2C4E] text-center mb-8 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>{section.title}</h2>
-                  <div className="max-w-4xl mx-auto">
-                    <div className="relative mx-auto bg-[#D8E3F2]/50 rounded-2xl overflow-hidden border border-[#8A9EBC]/45 max-w-4xl w-full shadow-sm hover:border-[#2B5797] transition-colors duration-200">
-                      <div className="relative">
-                        <img
-                          src={section.image}
-                          alt={section.title}
-                          className="w-full h-auto object-contain"
-                          style={{ maxHeight: "700px" }}
-                        />
-                        {hotspotPositions[section.title]?.map((pos, i) => (
-                          <div
+        {/* Team Sections */}
+        <section className="pb-16 px-4 sm:px-6">
+          <div className="container mx-auto max-w-7xl">
+            {teamSections.map((section) => (
+              <div key={section.title} className="mb-14 sm:mb-16">
+                <h2
+                  className="text-3xl text-[#1B2C4E] dark:text-[#E6EEF9] text-center mb-6 sm:mb-8 uppercase tracking-wider"
+                  style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+                >
+                  {section.title}
+                </h2>
+                <div className="max-w-4xl mx-auto space-y-3">
+                  <div className="relative mx-auto bg-[#D8E3F2]/50 dark:bg-[#162238] rounded-2xl overflow-hidden border border-[#8A9EBC]/45 dark:border-[#243554] max-w-4xl w-full shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] transition-colors duration-200">
+                    <div className="relative">
+                      <img
+                        src={section.image}
+                        alt={section.title}
+                        className="w-full h-auto object-contain"
+                        style={{ maxHeight: "700px" }}
+                        loading="lazy"
+                      />
+                      {hotspotPositions[section.title]?.map((pos, i) => {
+                        const member = teamMembers[section.members[i]];
+                        return (
+                          <button
                             key={i}
-                            className="absolute cursor-pointer hover:bg-[#2B5797]/15 rounded transition-colors duration-150"
+                            type="button"
+                            aria-label={member ? `${member.name} — ${member.role}` : "Team member"}
+                            className="absolute cursor-pointer hover:bg-[#2B5797]/15 focus:bg-[#2B5797]/20 rounded transition-colors duration-150"
                             style={{
                               left: pos.left,
                               top: pos.top,
                               width: pos.width,
                               height: pos.height,
                             }}
-                            onMouseEnter={(e) => handleMouseEnter(teamMembers[section.members[i]], e)}
+                            onMouseEnter={(e) => handleMouseEnter(member, e)}
                             onMouseMove={handleMouseMove}
                             onMouseLeave={handleMouseLeave}
+                            onClick={(e) => handleMouseEnter(member, e)}
                           />
-                        ))}
-                      </div>
+                        );
+                      })}
                     </div>
                   </div>
+                  {/* Mobile-friendly member badges below photo */}
+                  <div className="flex flex-wrap justify-center gap-1.5 md:hidden">
+                    {section.members.map((memberIdx) => {
+                      const m = teamMembers[memberIdx];
+                      if (!m) return null;
+                      return (
+                        <span
+                          key={m.id}
+                          className="text-[11px] px-2.5 py-1 rounded-full bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] text-[#1B2C4E] dark:text-[#E6EEF9]"
+                        >
+                          {m.name} <span className="text-[#2B5797] dark:text-[#60A5FA] font-semibold">({m.role})</span>
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
-              ))}
+              </div>
+            ))}
 
-              {hoveredMember && (
-                <div
-                  className="fixed z-50 bg-[#F8FAFD]/95 border border-[#8A9EBC]/60 rounded-xl px-4 py-3 shadow-xl shadow-[#1B2C4E]/15 backdrop-blur-sm"
-                  style={{
-                    left: `${Math.min(mousePosition.x + 15, window.innerWidth - 200)}px`,
-                    top: `${Math.max(mousePosition.y - 60, 10)}px`,
-                    pointerEvents: 'none' as const,
-                  }}
-                >
-                  <h3 className="text-base font-bold text-[#1B2C4E]">{hoveredMember.name}</h3>
-                  <p className="text-xs font-bold text-[#2B5797] mt-0.5">{hoveredMember.role}</p>
-                </div>
-              )}
-            </div>
-          </section>
-        </main>
-      </div>
-    </>
+            {hoveredMember && (
+              <div
+                className="fixed z-50 bg-[#F8FAFD]/95 dark:bg-[#162238]/95 border border-[#8A9EBC]/60 dark:border-[#334A6E] rounded-xl px-4 py-3 shadow-xl shadow-[#1B2C4E]/15 backdrop-blur-sm pointer-events-none"
+                style={{
+                  left: `${Math.min(mousePosition.x + 15, safeViewportW - 200)}px`,
+                  top: `${Math.max(mousePosition.y - 60, 10)}px`,
+                }}
+              >
+                <h3 className="text-base font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">{hoveredMember.name}</h3>
+                <p className="text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] mt-0.5">{hoveredMember.role}</p>
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+      <SiteFooter onNavigate={onNavigate} />
+    </div>
   );
 };
 

@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
-import { mapAnnouncementRow, mapSystemSettingsRow } from './_lib/mappers.js';
+import { mapAnnouncementRow, mapEventRow, mapRecruitmentDomainRow, mapSystemSettingsRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { isValidEmail } from '../src/shared/validators.js';
 
@@ -14,6 +14,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const isAnnouncementResource = req.query.resource === 'announcements';
 
   if (req.method === 'GET') {
+    if (req.query.include === 'bootstrap') {
+      const [settingsRes, annRes, eventsRes, domainsRes] = await Promise.all([
+        supabase.from('system_settings').select('*').eq('id', 'global').single(),
+        supabase
+          .from('announcements')
+          .select('*')
+          .eq('is_active', true)
+          .order('priority', { ascending: false })
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('events')
+          .select('*')
+          .eq('status', 'published')
+          .order('start_date', { ascending: true }),
+        supabase
+          .from('recruitment_domains')
+          .select('*')
+          .order('sort_order', { ascending: true }),
+      ]);
+      if (settingsRes.error) return sendError(res, 500, settingsRes.error.message);
+      res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=120');
+      return res.status(200).json({
+        ok: true,
+        settings: mapSystemSettingsRow(settingsRes.data),
+        announcements: (annRes.data || []).map(mapAnnouncementRow),
+        events: (eventsRes.data || []).map(mapEventRow),
+        domains: (domainsRes.data || []).map(mapRecruitmentDomainRow),
+      });
+    }
+
     if (isAnnouncementResource) {
       const actor = await authenticateRequest(req);
       let q = supabase
@@ -181,6 +211,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (typeof body.paymentCurrency === 'string') {
       updates.payment_currency = body.paymentCurrency.trim().toUpperCase();
+    }
+    if (typeof body.paymentQrUrl === 'string') {
+      updates.payment_qr_url = body.paymentQrUrl.trim();
+    }
+    if (typeof body.paymentUpiId === 'string') {
+      updates.payment_upi_id = body.paymentUpiId.trim();
+    }
+    if (typeof body.paymentUpiName === 'string') {
+      updates.payment_upi_name = body.paymentUpiName.trim();
     }
     if (typeof body.sponsorDeckUrl === 'string') {
       updates.sponsor_deck_url = body.sponsorDeckUrl.trim();

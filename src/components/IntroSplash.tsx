@@ -12,13 +12,24 @@ interface IntroSplashProps {
 
 type InternalStage = 'entering' | 'holding' | 'flying' | 'settling' | 'done';
 
-const MIN_SHOWCASE_MS = 1150;
-const MAX_WAIT_MS = 2200;
-const FLIGHT_DURATION_MS = 860;
-const HANDOFF_DURATION_MS = 140;
+const MIN_SHOWCASE_MS = 480;
+const MAX_WAIT_MS = 950;
+const FLIGHT_DURATION_MS = 560;
+const HANDOFF_DURATION_MS = 120;
+const INTRO_SEEN_KEY = 'awssbg_intro_seen_v1';
 
 const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
-  const [stage, setStage] = useState<InternalStage>('entering');
+  const alreadySeen =
+    typeof window !== 'undefined' &&
+    (() => {
+      try {
+        return window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1';
+      } catch {
+        return false;
+      }
+    })();
+
+  const [stage, setStage] = useState<InternalStage>(alreadySeen ? 'done' : 'entering');
   const [flightTransform, setFlightTransform] = useState<string>('translate3d(0px, 0px, 0) scale(1)');
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -28,12 +39,14 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    if (alreadySeen) {
+      onPhaseChange('done');
+      return;
+    }
+
     const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const isReduced = Boolean(motionQuery?.matches);
     setReducedMotion(isReduced);
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const rafId = window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
@@ -41,14 +54,16 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
       });
     });
 
-    let minElapsed = false;
-    let docReady = document.readyState === 'complete';
     const timers: number[] = [];
 
     const startReveal = () => {
       if (flightStartedRef.current) return;
       flightStartedRef.current = true;
-      document.body.style.overflow = prevOverflow;
+      try {
+        window.sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+      } catch {
+        // ignore
+      }
 
       if (isReduced) {
         onPhaseChange('revealing');
@@ -57,7 +72,7 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
           window.setTimeout(() => {
             onPhaseChange('done');
             setStage('done');
-          }, 320)
+          }, 200)
         );
         return;
       }
@@ -98,43 +113,18 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
       );
     };
 
-    const tryStart = () => {
-      if (minElapsed && docReady) {
-        startReveal();
-      }
-    };
-
     timers.push(
-      window.setTimeout(() => {
-        minElapsed = true;
-        tryStart();
-      }, isReduced ? 350 : MIN_SHOWCASE_MS)
+      window.setTimeout(startReveal, isReduced ? 150 : MIN_SHOWCASE_MS)
     );
-
     timers.push(
-      window.setTimeout(() => {
-        minElapsed = true;
-        docReady = true;
-        startReveal();
-      }, isReduced ? 500 : MAX_WAIT_MS)
+      window.setTimeout(startReveal, isReduced ? 200 : MAX_WAIT_MS)
     );
-
-    const handleLoad = () => {
-      docReady = true;
-      tryStart();
-    };
-
-    if (!docReady) {
-      window.addEventListener('load', handleLoad, { once: true });
-    }
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('load', handleLoad);
       timers.forEach((t) => window.clearTimeout(t));
-      document.body.style.overflow = prevOverflow;
     };
-  }, [onPhaseChange]);
+  }, [alreadySeen, onPhaseChange]);
 
   if (stage === 'done') return null;
 
@@ -154,17 +144,15 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
         isCurtainFading ? 'pointer-events-none' : 'pointer-events-auto'
       }`}
     >
-      {/* Backdrop Curtain */}
       <div
-        className="absolute inset-0 bg-gradient-to-br from-[#F8FAFD] via-[#F8FAFD] to-[#D8E3F2]"
+        className="absolute inset-0 bg-gradient-to-br from-[#F8FAFD] via-[#F8FAFD] to-[#D8E3F2] dark:from-[#0B1220] dark:via-[#0B1220] dark:to-[#132038]"
         style={{
           opacity: isCurtainFading ? 0 : 1,
           transition: reducedMotion
-            ? 'opacity 300ms ease-out'
-            : 'opacity 760ms cubic-bezier(0.4, 0, 0.2, 1) 100ms',
+            ? 'opacity 220ms ease-out'
+            : 'opacity 540ms cubic-bezier(0.4, 0, 0.2, 1) 60ms',
         }}
       >
-        {/* Blueprint grid matching website */}
         <div
           className="absolute inset-0 opacity-[0.08]"
           style={{
@@ -173,35 +161,23 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
             backgroundSize: '40px 40px',
           }}
         />
-        {/* Ambient center radial aura */}
-        <div
-          className="absolute inset-0 transition-opacity duration-500"
-          style={{
-            opacity: isCurtainFading ? 0 : 1,
-            background:
-              'radial-gradient(circle at 50% 48%, rgba(43, 87, 151, 0.14) 0%, rgba(138, 158, 188, 0.1) 28%, rgba(248, 250, 253, 0) 62%)',
-          }}
-        />
       </div>
 
-      {/* Centered Stage */}
       <div className="relative flex flex-col items-center justify-center">
-        {/* Soft glowing halo & orbital ring (fades cleanly before flight) */}
         <div
           className="relative flex items-center justify-center"
           style={{
             opacity: isEntering ? 0 : 1,
-            transition: 'opacity 420ms cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: 'opacity 280ms cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
-          {/* Animated circular progress ring */}
           <svg
-            className="absolute w-[204px] h-[204px] sm:w-[224px] sm:h-[224px] -rotate-90 pointer-events-none"
+            className="absolute w-[184px] h-[184px] sm:w-[214px] sm:h-[214px] -rotate-90 pointer-events-none"
             viewBox="0 0 200 200"
             style={{
               opacity: isCurtainFading ? 0 : 1,
               transform: isCurtainFading ? 'rotate(-90deg) scale(1.08)' : 'rotate(-90deg) scale(1)',
-              transition: 'opacity 220ms ease-out, transform 300ms ease-out',
+              transition: 'opacity 180ms ease-out, transform 240ms ease-out',
             }}
           >
             <defs>
@@ -230,80 +206,54 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
               strokeDasharray={ringCircumference}
               strokeDashoffset={isEntering ? ringCircumference : 0}
               style={{
-                transition: 'stroke-dashoffset 980ms cubic-bezier(0.22, 1, 0.36, 1)',
+                transition: 'stroke-dashoffset 450ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             />
           </svg>
 
-          {/* Ambient blur glow behind logo */}
           <div
-            className="absolute w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-[#2B5797] blur-3xl pointer-events-none"
+            className="absolute w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-[#2B5797] blur-3xl pointer-events-none"
             style={{
               opacity: isCurtainFading ? 0 : isHolding ? 0.16 : 0,
-              transition: 'opacity 400ms ease-out',
+              transition: 'opacity 300ms ease-out',
             }}
           />
 
-          {/* The Flying Logo Medallion — lands pixel-perfectly on navbar left target */}
           <div
             ref={logoBoxRef}
-            className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden bg-[#232F3E] border-2 border-[#2B5797]/40 shadow-[0_18px_48px_rgba(27,44,78,0.24)] will-change-transform"
+            className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-[#232F3E] border-2 border-[#2B5797]/40 shadow-[0_18px_48px_rgba(27,44,78,0.24)] will-change-transform"
             style={{
               transform: isEntering
-                ? 'translate3d(0px, 0px, 0) scale(0.84)'
+                ? 'translate3d(0px, 0px, 0) scale(0.86)'
                 : isFlying || isSettling
                 ? flightTransform
                 : 'translate3d(0px, 0px, 0) scale(1)',
               opacity: isSettling ? 0 : isEntering ? 0 : 1,
               transition: isFlying
-                ? `transform ${FLIGHT_DURATION_MS}ms cubic-bezier(0.76, 0, 0.24, 1), box-shadow 500ms ease-out`
+                ? `transform ${FLIGHT_DURATION_MS}ms cubic-bezier(0.76, 0, 0.24, 1)`
                 : isSettling
                 ? `opacity ${HANDOFF_DURATION_MS}ms ease-out`
-                : 'transform 520ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease-out',
+                : 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease-out',
             }}
           >
             <BrandLogo className="w-full h-full" />
           </div>
         </div>
 
-        {/* Minimalist Club Caption & Hairline Loader below Logo */}
         <div
-          className="mt-8 flex flex-col items-center text-center"
+          className="mt-7 flex flex-col items-center text-center"
           style={{
             opacity: isCurtainFading || isEntering ? 0 : 1,
-            transform: isCurtainFading
-              ? 'translateY(8px)'
-              : isEntering
-              ? 'translateY(10px)'
-              : 'translateY(0px)',
-            transition: isCurtainFading
-              ? 'opacity 200ms ease-out, transform 240ms ease-out'
-              : 'opacity 450ms ease-out 140ms, transform 450ms cubic-bezier(0.16, 1, 0.3, 1) 140ms',
+            transform: isCurtainFading || isEntering ? 'translateY(8px)' : 'translateY(0px)',
+            transition: 'opacity 250ms ease-out, transform 250ms ease-out',
           }}
         >
-          <span
-            className="text-[#1B2C4E] text-base sm:text-lg font-semibold tracking-[-0.01em]"
-            style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
-          >
+          <span className="text-[#1B2C4E] dark:text-[#E6EEF9] text-base sm:text-lg font-semibold tracking-[-0.01em]">
             AWS Student Builder Group
           </span>
-          <span
-            className="text-[#2B5797] text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase mt-1"
-            style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
-          >
+          <span className="text-[#2B5797] dark:text-[#60A5FA] text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase mt-1">
             VIT BHOPAL
           </span>
-
-          {/* Hairline progress track */}
-          <div className="mt-4 w-32 h-[2px] rounded-full bg-[#D8E3F2] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#2B5797] via-[#8A9EBC] to-[#1B2C4E]"
-              style={{
-                width: isEntering ? '0%' : '100%',
-                transition: 'width 950ms cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-            />
-          </div>
         </div>
       </div>
     </div>
