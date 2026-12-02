@@ -1,0 +1,36 @@
+<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#1B2C4E" />
+      <stop offset="55%" stop-color="#232F3E" />
+      <stop offset="100%" stop-color="#162238" />
+    </radialGradient>
+    <linearGradient id="chip" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFD" />
+      <stop offset="50%" stop-color="#D8E3F2" />
+      <stop offset="100%" stop-color="#8A9EBC" />
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D8E3F2" />
+      <stop offset="50%" stop-color="#8A9EBC" />
+      <stop offset="100%" stop-color="#2B5797" />
+    </linearGradient>
+  </defs>
+  <circle cx="200" cy="200" r="200" fill="url(#bg)" />
+  <circle cx="200" cy="200" r="176" fill="none" stroke="url(#ring)" stroke-width="8" />
+  <g fill="url(#chip)">
+    <path fill-rule="evenodd" d="M128 128 H272 V272 H128 Z M154 154 V246 H246 V154 Z" />
+    <rect x="148" y="96" width="22" height="32" rx="4" />
+    <rect x="189" y="96" width="22" height="32" rx="4" />
+    <rect x="230" y="96" width="22" height="32" rx="4" />
+    <rect x="148" y="272" width="22" height="32" rx="4" />
+    <rect x="189" y="272" width="22" height="32" rx="4" />
+    <rect x="230" y="272" width="22" height="32" rx="4" />
+    <rect x="96" y="148" width="32" height="22" rx="4" />
+    <rect x="96" y="189" width="32" height="22" rx="4" />
+    <rect x="96" y="230" width="32" height="22" rx="4" />
+    <rect x="272" y="148" width="32" height="22" rx="4" />
+    <rect x="272" y="189" width="32" height="22" rx="4" />
+    <rect x="272" y="230" width="32" height="22" rx="4" />
+  </g>
+</svg>

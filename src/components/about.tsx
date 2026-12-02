@@ -126,7 +126,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
 
   return (
     <>
-      <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col" style={{ fontFamily: "'Montserrat', system-ui, sans-serif" }}>
+      <div className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex flex-col" style={{ fontFamily: "'Montserrat', system-ui, sans-serif" }}>
         <DockNavbar onNavigate={onNavigate} currentPage="about" />
 
         <main className="flex-1 min-w-0 pt-20">
@@ -134,9 +134,9 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
           <section className="py-16 px-4">
             <div className="container mx-auto max-w-7xl">
               <span className="section-tag mb-4 block text-center mx-auto">Leadership</span>
-              <h2 className="text-4xl md:text-5xl text-center mb-16 text-white uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+              <h2 className="text-4xl md:text-5xl text-center mb-16 text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                 Admin{" "}
-                <span className="bg-gradient-to-r from-[#8b5cf6] via-[#a78bfa] to-[#7c3aed] text-transparent bg-clip-text">
+                <span className="text-[#2B5797]">
                   Board
                 </span>
               </h2>
@@ -149,13 +149,13 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
                   { img: getImageUrl("navya.jpeg"), name: "Navya Srivastava", role: "Operational Lead", desc: "Orchestrating events and keeping the club running smoothly." },
                   { img: getImageUrl("yash.jpg"), name: "Yash Dhanraj Thakare", role: "Treasurer", desc: "Managing resources with integrity and fostering transparency." },
                 ].map((member, i) => (
-                  <div key={i} className="bg-[#111] border border-[#1f1f1f] p-6 rounded-xl text-center w-full max-w-xs flex flex-col items-center hover:border-[#8b5cf6] shadow-sm hover:shadow-lg hover:shadow-[#8b5cf6]/5 transition duration-200 transform hover:-translate-y-1">
-                    <div className="w-32 h-32 mb-4 rounded-full overflow-hidden border-2 border-[#2a2a2a] shadow-sm">
+                  <div key={i} className="bg-white border border-[#D8E3F2] p-6 rounded-xl text-center w-full max-w-xs flex flex-col items-center hover:border-[#2B5797] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 transform hover:-translate-y-1">
+                    <div className="w-32 h-32 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 shadow-sm">
                       <img src={member.img} alt={member.name} className="object-cover w-full h-full" />
                     </div>
-                    <h3 className="text-xl text-white mb-1 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>{member.name}</h3>
-                    <p className="text-sm font-bold text-[#8b5cf6] mb-2">{member.role}</p>
-                    <p className="text-xs text-[#888] leading-relaxed">{member.desc}</p>
+                    <h3 className="text-xl text-[#1B2C4E] mb-1 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>{member.name}</h3>
+                    <p className="text-sm font-bold text-[#2B5797] mb-2">{member.role}</p>
+                    <p className="text-xs text-[#232F3E]/80 leading-relaxed">{member.desc}</p>
                   </div>
                 ))}
               </div>
@@ -167,9 +167,9 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
             <div className="container mx-auto max-w-7xl">
               {teamSections.map((section) => (
                 <div key={section.title} className="mb-16">
-                  <h2 className="text-3xl text-white text-center mb-8 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>{section.title}</h2>
+                  <h2 className="text-3xl text-[#1B2C4E] text-center mb-8 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>{section.title}</h2>
                   <div className="max-w-4xl mx-auto">
-                    <div className="relative mx-auto bg-[#111] rounded-2xl overflow-hidden border border-[#1f1f1f] max-w-4xl w-full shadow-sm hover:border-[#2a2a2a] transition-colors duration-200">
+                    <div className="relative mx-auto bg-[#D8E3F2]/50 rounded-2xl overflow-hidden border border-[#8A9EBC]/45 max-w-4xl w-full shadow-sm hover:border-[#2B5797] transition-colors duration-200">
                       <div className="relative">
                         <img
                           src={section.image}
@@ -180,7 +180,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
                         {hotspotPositions[section.title]?.map((pos, i) => (
                           <div
                             key={i}
-                            className="absolute cursor-pointer hover:bg-[#8b5cf6]/10 rounded transition-colors duration-150"
+                            className="absolute cursor-pointer hover:bg-[#2B5797]/15 rounded transition-colors duration-150"
                             style={{
                               left: pos.left,
                               top: pos.top,
@@ -200,15 +200,15 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
 
               {hoveredMember && (
                 <div
-                  className="fixed z-50 bg-[#111]/95 border border-[#2a2a2a] rounded-xl px-4 py-3 shadow-xl shadow-black/40 backdrop-blur-sm"
+                  className="fixed z-50 bg-[#F8FAFD]/95 border border-[#8A9EBC]/60 rounded-xl px-4 py-3 shadow-xl shadow-[#1B2C4E]/15 backdrop-blur-sm"
                   style={{
                     left: `${Math.min(mousePosition.x + 15, window.innerWidth - 200)}px`,
                     top: `${Math.max(mousePosition.y - 60, 10)}px`,
                     pointerEvents: 'none' as const,
                   }}
                 >
-                  <h3 className="text-base font-bold text-white">{hoveredMember.name}</h3>
-                  <p className="text-xs font-bold text-[#8b5cf6] mt-0.5">{hoveredMember.role}</p>
+                  <h3 className="text-base font-bold text-[#1B2C4E]">{hoveredMember.name}</h3>
+                  <p className="text-xs font-bold text-[#2B5797] mt-0.5">{hoveredMember.role}</p>
                 </div>
               )}
             </div>

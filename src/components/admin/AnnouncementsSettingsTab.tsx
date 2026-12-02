@@ -128,17 +128,17 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       {/* Announcements Manager */}
-      <div className="bg-[#111] border border-[#1f1f1f] rounded-2xl p-6 space-y-5">
+      <div className="bg-white border border-[#D8E3F2] rounded-2xl p-6 space-y-5 shadow-sm">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 className="text-2xl text-white uppercase tracking-wider flex items-center gap-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-            <Megaphone className="w-5 h-5 text-[#8b5cf6]" /> Announcements Manager ({announcements.length})
+          <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider flex items-center gap-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+            <Megaphone className="w-5 h-5 text-[#2B5797]" /> Announcements Manager ({announcements.length})
           </h2>
-          <span className="text-xs text-[#888]">Active announcements appear in the public floating banner</span>
+          <span className="text-xs text-[#8A9EBC] font-medium">Active announcements appear in the public floating banner</span>
         </div>
 
         {isSuperAdmin && (
-          <form onSubmit={handleCreateAnnouncement} className="bg-[#0a0a0a] border border-[#1f1f1f] rounded-xl p-4 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#a78bfa] flex items-center gap-1.5">
+          <form onSubmit={handleCreateAnnouncement} className="bg-[#F8FAFD] border border-[#D8E3F2] rounded-xl p-4 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2B5797] flex items-center gap-1.5">
               <Plus className="w-3.5 h-3.5" /> Add New Announcement
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -149,37 +149,37 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                 placeholder="Announcement Headline *"
                 value={newAnn.title}
                 onChange={(e) => setNewAnn({ ...newAnn, title: e.target.value })}
-                className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                className="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <input
                 placeholder="Badge (e.g. LIVE, NEW)"
                 value={newAnn.badge}
                 onChange={(e) => setNewAnn({ ...newAnn, badge: e.target.value })}
-                className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <input
                 type="number"
                 placeholder="Priority (higher = first)"
                 value={newAnn.priority}
                 onChange={(e) => setNewAnn({ ...newAnn, priority: Number(e.target.value) })}
-                className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <input
                 placeholder="Short sub-description (optional)"
                 value={newAnn.body}
                 onChange={(e) => setNewAnn({ ...newAnn, body: e.target.value })}
-                className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                className="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <input
                 placeholder="CTA Button Label"
                 value={newAnn.ctaLabel}
                 onChange={(e) => setNewAnn({ ...newAnn, ctaLabel: e.target.value })}
-                className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <select
                 value={newAnn.ctaTarget}
                 onChange={(e) => setNewAnn({ ...newAnn, ctaTarget: e.target.value as AnnouncementTarget })}
-                className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               >
                 {TARGETS.map((t) => (
                   <option key={t} value={t}>Target: {t}</option>
@@ -187,18 +187,18 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               </select>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="text-[11px] text-[#888] flex items-center gap-2">
+              <label className="text-[11px] text-[#232F3E]/75 flex items-center gap-2">
                 Optional Expiry:
                 <input
                   type="datetime-local"
                   value={newAnn.expiresAt}
                   onChange={(e) => setNewAnn({ ...newAnn, expiresAt: e.target.value })}
-                  className="px-2 py-1 rounded bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                  className="px-2 py-1 rounded bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
                 />
               </label>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-xs font-bold text-white uppercase"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] uppercase transition"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Announcement
               </button>
@@ -207,30 +207,30 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
         )}
 
         {editingAnn && isSuperAdmin && (
-          <form onSubmit={handleSaveAnnouncementEdit} className="bg-[#171226] border border-[#8b5cf6] rounded-xl p-4 space-y-3">
-            <h4 className="text-xs font-bold uppercase text-[#a78bfa]">Edit Announcement</h4>
+          <form onSubmit={handleSaveAnnouncementEdit} className="bg-[#D8E3F2]/75 border border-[#2B5797] rounded-xl p-4 space-y-3">
+            <h4 className="text-xs font-bold uppercase text-[#1B2C4E]">Edit Announcement</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
                 required
                 value={editingAnn.title}
                 onChange={(e) => setEditingAnn({ ...editingAnn, title: e.target.value })}
-                className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <input
                 value={editingAnn.badge}
                 onChange={(e) => setEditingAnn({ ...editingAnn, badge: e.target.value })}
-                className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <input
                 value={editingAnn.body}
                 onChange={(e) => setEditingAnn({ ...editingAnn, body: e.target.value })}
                 placeholder="Body"
-                className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <select
                 value={editingAnn.ctaTarget}
                 onChange={(e) => setEditingAnn({ ...editingAnn, ctaTarget: e.target.value as AnnouncementTarget })}
-                className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               >
                 {TARGETS.map((t) => (
                   <option key={t} value={t}>{t}</option>
@@ -238,10 +238,10 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               </select>
             </div>
             <div className="flex gap-2 justify-end">
-              <button type="button" onClick={() => setEditingAnn(null)} className="px-3 py-1.5 rounded-lg bg-[#222] text-xs text-[#ccc]">
+              <button type="button" onClick={() => setEditingAnn(null)} className="px-3 py-1.5 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-1.5 rounded-lg bg-[#8b5cf6] text-xs font-bold text-white">
+              <button type="submit" className="px-4 py-1.5 rounded-lg bg-[#2B5797] text-xs font-bold text-[#F8FAFD]">
                 Save Changes
               </button>
             </div>
@@ -250,17 +250,17 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
 
         <div className="space-y-2">
           {announcements.map((a) => (
-            <div key={a.id} className="p-3.5 rounded-xl bg-[#0a0a0a] border border-[#1f1f1f] flex flex-wrap items-center justify-between gap-3">
+            <div key={a.id} className="p-3.5 rounded-xl bg-[#F8FAFD] border border-[#D8E3F2] flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${a.isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#222] text-[#888]'}`}>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${a.isActive ? 'bg-emerald-500/15 text-emerald-700' : 'bg-[#D8E3F2] text-[#8A9EBC]'}`}>
                     {a.isActive ? 'Active' : 'Hidden'}
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-[#8b5cf6]/20 text-[#a78bfa] font-bold">{a.badge}</span>
-                  <span className="text-[10px] text-[#666]">Priority {a.priority} → {a.ctaTarget}</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-[#2B5797]/15 text-[#2B5797] font-bold">{a.badge}</span>
+                  <span className="text-[10px] text-[#8A9EBC]">Priority {a.priority} → {a.ctaTarget}</span>
                 </div>
-                <p className="text-sm font-bold text-white mt-1">{a.title}</p>
-                {a.body && <p className="text-xs text-[#888]">{a.body}</p>}
+                <p className="text-sm font-bold text-[#1B2C4E] mt-1">{a.title}</p>
+                {a.body && <p className="text-xs text-[#232F3E]/75">{a.body}</p>}
               </div>
 
               {isSuperAdmin && (
@@ -271,14 +271,14 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                       onStatus(a.isActive ? 'Announcement hidden.' : 'Announcement activated.');
                       await onRefresh();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1a1a1a] hover:bg-[#2a2a2a] text-xs text-[#ccc]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#D8E3F2] hover:border-[#2B5797] text-xs text-[#1B2C4E]"
                   >
                     {a.isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     {a.isActive ? 'Hide' : 'Show'}
                   </button>
                   <button
                     onClick={() => setEditingAnn(a)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1a1a1a] hover:bg-[#2a2a2a] text-xs text-[#a78bfa]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#D8E3F2]/75 hover:bg-[#D8E3F2] text-xs text-[#2B5797] font-semibold"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -288,7 +288,7 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                       onStatus('Announcement deleted.');
                       await onRefresh();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-xs text-red-300"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-xs text-red-700"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Delete
                   </button>
@@ -297,33 +297,33 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
             </div>
           ))}
           {announcements.length === 0 && (
-            <p className="text-xs text-[#777]">No announcements yet. Add one above!</p>
+            <p className="text-xs text-[#8A9EBC]">No announcements yet. Add one above!</p>
           )}
         </div>
       </div>
 
       {/* Roles & System Settings */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#111] border border-[#1f1f1f] rounded-2xl p-6 space-y-4">
-          <h2 className="text-2xl text-white uppercase tracking-wider flex items-center gap-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-            <Users className="w-5 h-5 text-[#8b5cf6]" /> RBAC Role Roster
+        <div className="bg-white border border-[#D8E3F2] rounded-2xl p-6 space-y-4 shadow-sm">
+          <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider flex items-center gap-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+            <Users className="w-5 h-5 text-[#2B5797]" /> RBAC Role Roster
           </h2>
 
           {isSuperAdmin && (
-            <form onSubmit={handleAssignRole} className="space-y-3 border-b border-[#1f1f1f] pb-4">
+            <form onSubmit={handleAssignRole} className="space-y-3 border-b border-[#D8E3F2] pb-4">
               <input
                 required
                 type="email"
                 placeholder="Target User Email (must have signed in once)"
                 value={roleForm.targetEmail}
                 onChange={(e) => setRoleForm({ ...roleForm, targetEmail: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={roleForm.role}
                   onChange={(e) => setRoleForm({ ...roleForm, role: e.target.value as AppRole })}
-                  className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                  className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
                 >
                   {ALLOWED_ROLES.map((r) => (
                     <option key={r} value={r}>{r}</option>
@@ -333,7 +333,7 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                   disabled={roleForm.role !== 'team_lead'}
                   value={roleForm.role === 'team_lead' ? roleForm.leadDomain : 'None'}
                   onChange={(e) => setRoleForm({ ...roleForm, leadDomain: e.target.value as LeadDomain })}
-                  className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] disabled:opacity-50"
                 >
                   {ORGANIZATIONAL_DOMAINS.map((d) => (
                     <option key={d} value={d}>{d}</option>
@@ -344,9 +344,9 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                 placeholder="Custom Title (optional)"
                 value={roleForm.title}
                 onChange={(e) => setRoleForm({ ...roleForm, title: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
-              <button type="submit" className="w-full py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-xs font-bold text-white uppercase">
+              <button type="submit" className="w-full py-2 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] uppercase transition">
                 Assign / Update Role
               </button>
             </form>
@@ -356,13 +356,13 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
             {roles.map((r) => {
               const isSelf = r.email.toLowerCase() === actor.email.toLowerCase();
               return (
-                <div key={r.id} className="p-3 rounded-xl bg-[#0a0a0a] border border-[#1f1f1f] flex justify-between items-center gap-2 text-xs">
+                <div key={r.id} className="p-3 rounded-xl bg-[#F8FAFD] border border-[#D8E3F2] flex justify-between items-center gap-2 text-xs">
                   <div className="min-w-0">
-                    <p className="font-bold text-white truncate">{r.email}</p>
-                    <p className="text-[#888]">{r.title} • Domain: {r.leadDomain}</p>
+                    <p className="font-bold text-[#1B2C4E] truncate">{r.email}</p>
+                    <p className="text-[#8A9EBC]">{r.title} • Domain: {r.leadDomain}</p>
                   </div>
                   <div className="flex items-center gap-2 flex-none">
-                    <span className="px-2 py-0.5 rounded bg-[#8b5cf6]/20 text-[#a78bfa] font-bold uppercase text-[10px]">
+                    <span className="px-2 py-0.5 rounded bg-[#D8E3F2] text-[#2B5797] font-bold uppercase text-[10px]">
                       {r.role}
                     </span>
                     {isSuperAdmin && !isSelf && r.role !== 'member' && (
@@ -381,7 +381,7 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                             onError(err?.message || 'Failed revoking role.');
                           }
                         }}
-                        className="px-2 py-0.5 rounded bg-red-500/15 hover:bg-red-500/25 text-red-300 text-[10px] font-bold"
+                        className="px-2 py-0.5 rounded bg-red-500/10 hover:bg-red-500/20 text-red-700 text-[10px] font-bold"
                       >
                         Revoke
                       </button>
@@ -393,8 +393,8 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="bg-[#111] border border-[#1f1f1f] rounded-2xl p-6 space-y-4">
-          <h2 className="text-2xl text-white uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+        <div className="bg-white border border-[#D8E3F2] rounded-2xl p-6 space-y-4 shadow-sm">
+          <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
             Global System Settings
           </h2>
           <form
@@ -417,17 +417,17 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                 value={settingsForm.organizationName}
                 onChange={(e) => setSettingsForm({ ...settingsForm, organizationName: e.target.value })}
                 placeholder="Organization Name"
-                className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
               <input
                 disabled={!isSuperAdmin}
                 value={settingsForm.organizationShort}
                 onChange={(e) => setSettingsForm({ ...settingsForm, organizationShort: e.target.value })}
                 placeholder="Short Code (AWSSBG)"
-                className="px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
             </div>
-            <label className="flex items-center gap-2 text-xs text-white">
+            <label className="flex items-center gap-2 text-xs text-[#1B2C4E] font-medium">
               <input
                 type="checkbox"
                 disabled={!isSuperAdmin}
@@ -437,7 +437,7 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               Recruitment Hiring Open
             </label>
             <div>
-              <label className="block text-[11px] text-[#888] mb-1">Hiring Deadline</label>
+              <label className="block text-[11px] text-[#8A9EBC] mb-1">Hiring Deadline</label>
               <input
                 type="datetime-local"
                 disabled={!isSuperAdmin}
@@ -448,10 +448,10 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                     hiringDeadline: e.target.value ? new Date(e.target.value).toISOString() : null,
                   })
                 }
-                className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
               />
             </div>
-            <label className="flex items-center gap-2 text-xs text-white">
+            <label className="flex items-center gap-2 text-xs text-[#1B2C4E] font-medium">
               <input
                 type="checkbox"
                 disabled={!isSuperAdmin}
@@ -465,17 +465,17 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               value={settingsForm.announcementHeadline}
               onChange={(e) => setSettingsForm({ ...settingsForm, announcementHeadline: e.target.value })}
               placeholder="Fallback Announcement Headline"
-              className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+              className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
             />
             <input
               disabled={!isSuperAdmin}
               value={settingsForm.contactEmail}
               onChange={(e) => setSettingsForm({ ...settingsForm, contactEmail: e.target.value })}
               placeholder="Contact Email"
-              className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+              className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]"
             />
             {isSuperAdmin && (
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-xs font-bold text-white uppercase">
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] uppercase transition">
                 Save Global Settings
               </button>
             )}

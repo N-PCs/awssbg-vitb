@@ -92,23 +92,23 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col" style={{ fontFamily: "'Montserrat', system-ui, sans-serif" }}>
+    <div className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex flex-col" style={{ fontFamily: "'Montserrat', system-ui, sans-serif" }}>
       <DockNavbar onNavigate={onNavigate} currentPage="recruitment" />
 
       <main className="flex-1 pt-24 pb-20 px-6 lg:px-12 max-w-6xl mx-auto w-full space-y-10">
         <div className="text-center space-y-3">
           <span className="section-tag">Core Team Recruitment</span>
-          <h1 className="text-4xl sm:text-5xl text-white uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+          <h1 className="text-4xl sm:text-5xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
             Join the AWS SBG Builder Team
           </h1>
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#111] border border-[#2a2a2a] text-xs">
-            <Clock className="w-3.5 h-3.5 text-[#8b5cf6]" />
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#D8E3F2]/75 border border-[#8A9EBC]/50 text-xs">
+            <Clock className="w-3.5 h-3.5 text-[#2B5797]" />
             {settings.isHiringOpen ? (
-              <span className="text-emerald-400 font-bold">
+              <span className="text-emerald-700 font-bold">
                 HIRING OPEN {countdown ? `• ${countdown}` : ''}
               </span>
             ) : (
-              <span className="text-red-400 font-bold">RECRUITMENT CURRENTLY CLOSED</span>
+              <span className="text-red-600 font-bold">RECRUITMENT CURRENTLY CLOSED</span>
             )}
           </div>
         </div>
@@ -122,28 +122,28 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
               onClick={() => setPrimaryTeam(d.id)}
               className={`text-left p-5 rounded-xl border transition ${
                 primaryTeam === d.id
-                  ? 'bg-[#171226] border-[#8b5cf6]'
-                  : 'bg-[#111] border-[#1f1f1f] hover:border-[#2a2a2a]'
+                  ? 'bg-[#D8E3F2] border-[#2B5797] shadow-md shadow-[#2B5797]/10'
+                  : 'bg-white border-[#D8E3F2] hover:border-[#8A9EBC]'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <Briefcase className="w-4 h-4 text-[#8b5cf6]" />
+                <Briefcase className="w-4 h-4 text-[#2B5797]" />
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
-                    d.isOpen ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'
+                    d.isOpen ? 'bg-emerald-500/15 text-emerald-700' : 'bg-red-500/15 text-red-600'
                   }`}
                 >
                   {d.isOpen ? 'Open' : 'Closed'}
                 </span>
               </div>
-              <h3 className="text-xl text-white tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+              <h3 className="text-xl text-[#1B2C4E] tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                 {d.name}
               </h3>
-              <p className="text-[11px] text-[#a78bfa] font-semibold mb-2">{d.tagline}</p>
-              <p className="text-xs text-[#888] leading-relaxed mb-3">{d.description}</p>
+              <p className="text-[11px] text-[#2B5797] font-semibold mb-2">{d.tagline}</p>
+              <p className="text-xs text-[#232F3E]/80 leading-relaxed mb-3">{d.description}</p>
               <div className="flex flex-wrap gap-1.5">
                 {d.requiredSkills.map((sk) => (
-                  <span key={sk} className="text-[10px] px-2 py-0.5 rounded bg-[#0a0a0a] border border-[#222] text-[#bbb]">
+                  <span key={sk} className="text-[10px] px-2 py-0.5 rounded bg-[#F8FAFD] border border-[#8A9EBC]/40 text-[#1B2C4E]">
                     {sk}
                   </span>
                 ))}
@@ -154,39 +154,39 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
 
         {/* Application Form */}
         {settings.isHiringOpen && (
-          <div className="bg-[#111] border border-[#1f1f1f] rounded-2xl p-6 sm:p-8">
+          <div className="bg-white border border-[#D8E3F2] rounded-2xl p-6 sm:p-8 shadow-sm">
             {submitted ? (
               <div className="text-center py-8 space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
-                <h2 className="text-3xl text-white" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
+                <h2 className="text-3xl text-[#1B2C4E]" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                   Application Submitted!
                 </h2>
-                <p className="text-sm text-[#aaa]">
+                <p className="text-sm text-[#232F3E]/85">
                   Reference Code:{' '}
-                  <span className="font-mono text-[#a78bfa] font-bold">{submitted.applicationCode}</span>
+                  <span className="font-mono text-[#2B5797] font-bold">{submitted.applicationCode}</span>
                 </p>
-                <p className="text-xs text-[#777]">
+                <p className="text-xs text-[#8A9EBC] font-semibold">
                   Teams Applied: {submitted.teams.join(' & ')}
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
-                <h2 className="text-2xl text-white uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                   Candidate Application
                 </h2>
                 {error && (
-                  <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+                  <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-700 text-xs">
                     {error}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#aaa] mb-1">1st Choice Team *</label>
+                    <label className="block text-xs font-bold text-[#1B2C4E] mb-1">1st Choice Team *</label>
                     <select
                       value={primaryTeam}
                       onChange={(e) => setPrimaryTeam(e.target.value as ActiveDomain)}
-                      className="w-full px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
                     >
                       {domains.map((d) => (
                         <option key={d.id} value={d.id}>
@@ -196,11 +196,11 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#aaa] mb-1">2nd Choice Team (Optional)</label>
+                    <label className="block text-xs font-bold text-[#1B2C4E] mb-1">2nd Choice Team (Optional)</label>
                     <select
                       value={secondaryTeam}
                       onChange={(e) => setSecondaryTeam(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                      className="w-full px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
                     >
                       <option value="">None</option>
                       {domains
@@ -217,14 +217,14 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
                     placeholder="Full Name *"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                   />
                   <input
                     required
                     placeholder="Registration / ID Number *"
                     value={regNumber}
                     onChange={(e) => setRegNumber(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                   />
                   <input
                     required
@@ -232,42 +232,42 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
                     placeholder="Official Email *"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                   />
                   <input
                     required
                     placeholder="Phone Number *"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                   />
                   <input
                     required
                     placeholder="Branch *"
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                   />
                   <input
                     required
                     placeholder="Year / Semester *"
                     value={yearSemester}
                     onChange={(e) => setYearSemester(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                   />
                   <input
                     type="url"
                     placeholder="GitHub URL"
                     value={githubUrl}
                     onChange={(e) => setGithubUrl(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                   />
                   <input
                     type="url"
                     placeholder="LinkedIn URL"
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
-                    className="px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                   />
                 </div>
 
@@ -276,11 +276,11 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
                   placeholder="Portfolio / Personal Website URL"
                   value={portfolioUrl}
                   onChange={(e) => setPortfolioUrl(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                  className="w-full px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                 />
 
                 <div>
-                  <label className="block text-xs font-bold text-[#aaa] mb-1">
+                  <label className="block text-xs font-bold text-[#1B2C4E] mb-1">
                     Why do you want to join AWS SBG VIT Bhopal? *
                   </label>
                   <textarea
@@ -289,13 +289,13 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
                     rows={3}
                     value={statementOfPurpose}
                     onChange={(e) => setStatementOfPurpose(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
                   />
                 </div>
 
                 {activeQuestions.map((q) => (
                   <div key={q.id}>
-                    <label className="block text-xs font-bold text-[#a78bfa] mb-1">
+                    <label className="block text-xs font-bold text-[#2B5797] mb-1">
                       {q.label} {q.required ? '*' : ''}
                     </label>
                     {q.type === 'textarea' ? (
@@ -307,7 +307,7 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
                         onChange={(e) =>
                           setDomainAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                        className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                     ) : (
                       <input
@@ -318,15 +318,15 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
                         onChange={(e) =>
                           setDomainAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                        className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                     )}
                   </div>
                 ))}
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-[#ccc] cursor-pointer hover:border-[#8b5cf6]">
-                    <Upload className="w-4 h-4 text-[#8b5cf6]" />
+                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] cursor-pointer hover:border-[#2B5797]">
+                    <Upload className="w-4 h-4 text-[#2B5797]" />
                     <span>{resumeFile ? resumeFile.name : 'Upload Resume (PDF/DOC, max 5MB)'}</span>
                     <input
                       type="file"
@@ -339,7 +339,7 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({ settings, onNavigate 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider transition"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] disabled:opacity-50 text-[#F8FAFD] text-xs font-bold uppercase tracking-wider transition"
                   >
                     <Send className="w-4 h-4" />
                     <span>{submitting ? 'Submitting...' : 'Submit Application'}</span>

@@ -7,26 +7,17 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        mauve: {
-          50: '#f5f3ff',
-          100: '#ede9fe',
-          200: '#ddd6fe',
-          300: '#c4b5fd',
-          400: '#a78bfa',
-          500: '#8b5cf6',
-          600: '#7c3aed',
-          700: '#6d28d9',
-          800: '#5b21b6',
-          900: '#4c1d95',
-        },
-        surface: '#111111',
-        'surface-light': '#1a1a1a',
-        dark: '#0a0a0a',
-        'dark-deep': '#050505',
+        ice: '#F8FAFD',
+        frost: '#D8E3F2',
+        slatecloud: '#8A9EBC',
+        cobalt: '#2B5797',
+        navy: '#1B2C4E',
+        ink: '#232F3E',
       },
       fontFamily: {
-        display: ['"Bebas Neue"', 'sans-serif'],
-        sans: ['Montserrat', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        devanagari: ['"Rozha One"', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       fontWeight: {
         black: '900',
@@ -48,4 +39,4 @@ module.exports = {
     },
   },
   plugins: [],
-}
+};

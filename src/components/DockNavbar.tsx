@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { getImageUrl } from "../utils/assets";
+import BrandLogo from "./BrandLogo";
+import { useIntroPhase } from "./IntroSplash";
 
 interface DockNavbarProps {
   onNavigate: (page: string) => void;
@@ -10,6 +11,7 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const introPhase = useIntroPhase();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -99,26 +101,52 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
     },
   ];
 
+  const isNavbarVisible = introPhase !== 'loading';
+  const isLogoDocked = introPhase === 'done';
+
+  const handleBrandClick = () => {
+    onNavigate('home');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
     <>
-      <header className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] sm:w-[90%] max-w-5xl rounded-full border transition-all duration-300 ${
-        scrolled
-          ? 'border-[#2a2a2a] bg-[#0a0a0a]/95 shadow-lg shadow-black/30'
-          : 'border-[#1f1f1f] bg-[#0a0a0a]/80'
-      } backdrop-blur-md`}>
+      <header
+        style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+        className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] sm:w-[90%] max-w-5xl rounded-full border transition-[opacity,background-color,border-color,box-shadow] duration-500 ${
+          scrolled
+            ? 'border-[#8A9EBC]/60 bg-[#F8FAFD]/95 shadow-lg shadow-[#1B2C4E]/10'
+            : 'border-[#D8E3F2] bg-[#F8FAFD]/85 shadow-sm shadow-[#1B2C4E]/5'
+        } ${
+          isNavbarVisible
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none'
+        } backdrop-blur-md`}
+      >
         <div className="flex items-center justify-between h-14 px-5">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => onNavigate('home')}>
-            <img
-              src={getImageUrl("logo.png")}
-              className="h-10 w-auto object-contain rounded-full"
-              alt="AWS Club Logo"
-            />
+          <div className="flex items-center gap-3 cursor-pointer group" onClick={handleBrandClick}>
+            <div
+              data-brand-logo-target="true"
+              className={`w-10 h-10 flex-none rounded-full overflow-hidden bg-[#1B2C4E] border border-[#2B5797]/40 shadow-[0_4px_12px_rgba(27,44,78,0.18)] group-hover:border-[#2B5797] group-hover:shadow-[0_6px_16px_rgba(43,87,151,0.28)] transition-[border-color,box-shadow] duration-300 ${
+                isLogoDocked ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
+              <BrandLogo className="w-full h-full" />
+            </div>
             <div className="flex flex-col">
-              <span className="text-white font-black text-[0.65rem] sm:text-[0.90rem] tracking-[0.06em] sm:tracking-[0.08em] uppercase leading-tight" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+              <span
+                className="text-[#1B2C4E] font-semibold text-[13px] sm:text-[14px] tracking-[-0.01em] leading-tight"
+                style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+              >
                 AWS Student Builder Group
               </span>
-              <span className="text-[#8b5cf6] font-bold text-[0.55rem] sm:text-[0.75rem] tracking-[0.06em] sm:tracking-[0.1em] uppercase" style={{ fontFamily: "'Montserrat', system-ui, sans-serif" }}>
-                VIT Bhopal
+              <span
+                className="text-[#2B5797] font-medium text-[10px] sm:text-[11px] tracking-[0.14em] uppercase leading-tight mt-0.5"
+                style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+              >
+                VIT BHOPAL
               </span>
             </div>
           </div>
@@ -136,8 +164,8 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
                   }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition duration-150 ${
                     currentPage === item.id
-                      ? "bg-[#1a1a1a] text-[#8b5cf6]"
-                      : "text-[#888] hover:text-[#8b5cf6] hover:bg-[#111]"
+                      ? "bg-[#1B2C4E] text-[#F8FAFD] shadow-sm"
+                      : "text-[#232F3E]/75 hover:text-[#1B2C4E] hover:bg-[#D8E3F2]/70"
                   }`}
                 >
                   {item.icon}
@@ -150,10 +178,10 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
                 </button>
                 {item.submenu && activeMenu === item.id && (
                   <div
-                    className="absolute right-0 top-full mt-2 bg-[#111] border border-[#2a2a2a] rounded-xl py-2 w-48 shadow-xl shadow-black/40 z-50"
+                    className="absolute right-0 top-full mt-2 bg-[#F8FAFD] border border-[#D8E3F2] rounded-xl py-2 w-48 shadow-xl shadow-[#1B2C4E]/15 z-50"
                     onMouseLeave={() => setActiveMenu(null)}
                   >
-                    <div className="px-3 py-1 text-[10px] font-bold text-[#666] uppercase tracking-wider border-b border-[#2a2a2a] mb-1">
+                    <div className="px-3 py-1 text-[10px] font-bold text-[#8A9EBC] uppercase tracking-wider border-b border-[#D8E3F2] mb-1">
                       {item.label}
                     </div>
                     {item.submenu.map((sub) => (
@@ -163,7 +191,7 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
                           sub.action();
                           setActiveMenu(null);
                         }}
-                        className="block w-full text-left px-3 py-1.5 text-xs text-white hover:bg-[#1a1a1a] hover:text-[#8b5cf6] transition duration-150 font-medium"
+                        className="block w-full text-left px-3 py-1.5 text-xs text-[#1B2C4E] hover:bg-[#D8E3F2]/70 hover:text-[#2B5797] transition duration-150 font-medium"
                       >
                         {sub.label}
                       </button>
@@ -176,7 +204,7 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
 
           <div className="md:hidden flex items-center">
             <button
-              className="text-white focus:outline-none p-1"
+              className="text-[#1B2C4E] focus:outline-none p-1"
               onClick={toggleMobileMenu}
               aria-label="Toggle mobile menu"
             >
@@ -195,7 +223,7 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
 
         {/* Mobile Menu Panel */}
         {isMobileMenuOpen && (
-          <div className="absolute top-16 left-0 right-0 bg-[#0a0a0a]/95 backdrop-blur-md border border-[#2a2a2a] rounded-2xl shadow-xl shadow-black/40 p-4 md:hidden flex flex-col gap-2 z-50">
+          <div className="absolute top-16 left-0 right-0 bg-[#F8FAFD]/95 backdrop-blur-md border border-[#D8E3F2] rounded-2xl shadow-xl shadow-[#1B2C4E]/15 p-4 md:hidden flex flex-col gap-2 z-50">
             {navItems.map((item) => (
               <div key={item.id} className="w-full">
                 <button
@@ -209,8 +237,8 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
                   }}
                   className={`flex items-center gap-2 text-sm font-semibold py-2 px-3 rounded-lg w-full text-left transition duration-150 ${
                     currentPage === item.id
-                      ? "bg-[#1a1a1a] text-[#8b5cf6]"
-                      : "text-[#ccc] hover:bg-[#111] hover:text-[#8b5cf6]"
+                      ? "bg-[#1B2C4E] text-[#F8FAFD]"
+                      : "text-[#232F3E] hover:bg-[#D8E3F2]/60 hover:text-[#1B2C4E]"
                   }`}
                 >
                   {item.icon}
@@ -222,7 +250,7 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
                   )}
                 </button>
                 {item.submenu && activeMenu === item.id && (
-                  <div className="ml-6 mt-1 space-y-1 border-l border-[#2a2a2a] pl-3">
+                  <div className="ml-6 mt-1 space-y-1 border-l border-[#D8E3F2] pl-3">
                     {item.submenu.map((sub) => (
                       <button
                         key={sub.label}
@@ -231,7 +259,7 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
                           setActiveMenu(null);
                           setIsMobileMenuOpen(false);
                         }}
-                        className="block text-xs text-[#888] hover:text-[#8b5cf6] py-2 w-full text-left font-medium"
+                        className="block text-xs text-[#232F3E]/80 hover:text-[#2B5797] py-2 w-full text-left font-medium"
                       >
                         {sub.label}
                       </button>
@@ -246,7 +274,7 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
 
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 md:hidden bg-black/50"
+          className="fixed inset-0 z-40 md:hidden bg-[#1B2C4E]/30 backdrop-blur-[2px]"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}

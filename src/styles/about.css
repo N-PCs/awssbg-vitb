@@ -1,8 +1,9 @@
-/* === About Page — Comic-Verse Dark Theme === */
+/* === About Page — Editorial Cloud Navy & Ice Theme === */
 
 body {
-  font-family: 'Montserrat', system-ui, sans-serif;
-  background: #0a0a0a;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: #F8FAFD;
+  color: #1B2C4E;
 }
 
 h1, h2, h3 {
@@ -11,23 +12,21 @@ h1, h2, h3 {
 }
 
 h4, h5, h6 {
-  font-family: 'Montserrat', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
-/* Section label tag style */
+/* Section label kicker style */
 .section-tag {
-  font-family: 'Montserrat', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 800;
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #8b5cf6;
-  background: rgba(139, 92, 246, 0.1);
-  border: 1px solid rgba(139, 92, 246, 0.3);
-  border-radius: 4px;
-  padding: 3px 12px;
+  color: #2B5797;
+  border-bottom: 2px solid rgba(43, 87, 151, 0.35);
+  padding-bottom: 3px;
   display: inline-block;
 }
 

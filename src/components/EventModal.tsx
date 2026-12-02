@@ -143,38 +143,38 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
     event.maxCapacity === 0 ? 'Unlimited' : Math.max(0, event.maxCapacity - event.currentRegistrations);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-3xl bg-[#0a0a0a] border border-[#2a2a2a] rounded-2xl overflow-hidden shadow-2xl my-8">
+    <div className="fixed inset-0 z-50 bg-[#1B2C4E]/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+      <div className="w-full max-w-3xl bg-[#F8FAFD] border border-[#8A9EBC]/50 rounded-2xl overflow-hidden shadow-2xl my-8">
         {/* Header */}
-        <div className="p-6 bg-[#111] border-b border-[#1f1f1f] flex items-start justify-between gap-4">
+        <div className="p-6 bg-[#D8E3F2]/65 border-b border-[#D8E3F2] flex items-start justify-between gap-4">
           <div>
-            <span className="inline-block bg-[#8b5cf6]/15 text-[#a78bfa] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#8b5cf6]/30 mb-2">
+            <span className="inline-block bg-[#2B5797]/15 text-[#2B5797] text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#2B5797]/30 mb-2">
               {event.category} • {event.mode}
             </span>
-            <h2 className="text-3xl text-white tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+            <h2 className="text-3xl text-[#1B2C4E] tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
               {event.title}
             </h2>
-            <p className="text-xs text-[#999] mt-1">{event.tagline}</p>
+            <p className="text-xs text-[#232F3E]/80 mt-1">{event.tagline}</p>
           </div>
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-full bg-[#1a1a1a] text-[#aaa] hover:text-white transition"
+            className="p-2 rounded-full bg-white border border-[#D8E3F2] text-[#1B2C4E] hover:text-[#2B5797] hover:border-[#2B5797] transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-[#1f1f1f] bg-[#0f0f0f] px-6 gap-2">
+        <div className="flex border-b border-[#D8E3F2] bg-[#F8FAFD] px-6 gap-2">
           {(['details', 'register', 'lookup'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className={`py-3 px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
                 tab === t
-                  ? 'border-[#8b5cf6] text-[#a78bfa]'
-                  : 'border-transparent text-[#777] hover:text-white'
+                  ? 'border-[#2B5797] text-[#2B5797]'
+                  : 'border-transparent text-[#8A9EBC] hover:text-[#1B2C4E]'
               }`}
             >
               {t === 'details' ? 'Overview' : t === 'register' ? 'Register Now' : 'Pass Lookup'}
@@ -186,42 +186,42 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
           {tab === 'details' && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="bg-[#111] border border-[#1f1f1f] p-3.5 rounded-xl">
-                  <div className="flex items-center gap-1.5 text-xs text-[#8b5cf6] font-bold mb-1">
+                <div className="bg-white border border-[#D8E3F2] p-3.5 rounded-xl">
+                  <div className="flex items-center gap-1.5 text-xs text-[#2B5797] font-bold mb-1">
                     <Calendar className="w-3.5 h-3.5" /> Schedule
                   </div>
-                  <p className="text-xs text-white font-semibold">{new Date(event.startDate).toDateString()}</p>
-                  <p className="text-[11px] text-[#888]">{event.timeDisplay}</p>
+                  <p className="text-xs text-[#1B2C4E] font-semibold">{new Date(event.startDate).toDateString()}</p>
+                  <p className="text-[11px] text-[#232F3E]/75">{event.timeDisplay}</p>
                 </div>
-                <div className="bg-[#111] border border-[#1f1f1f] p-3.5 rounded-xl">
-                  <div className="flex items-center gap-1.5 text-xs text-[#8b5cf6] font-bold mb-1">
+                <div className="bg-white border border-[#D8E3F2] p-3.5 rounded-xl">
+                  <div className="flex items-center gap-1.5 text-xs text-[#2B5797] font-bold mb-1">
                     <MapPin className="w-3.5 h-3.5" /> Venue
                   </div>
-                  <p className="text-xs text-white font-semibold">{event.venue}</p>
-                  <p className="text-[11px] text-[#888]">{event.domainScope} Domain</p>
+                  <p className="text-xs text-[#1B2C4E] font-semibold">{event.venue}</p>
+                  <p className="text-[11px] text-[#232F3E]/75">{event.domainScope} Domain</p>
                 </div>
-                <div className="bg-[#111] border border-[#1f1f1f] p-3.5 rounded-xl">
-                  <div className="flex items-center gap-1.5 text-xs text-[#8b5cf6] font-bold mb-1">
+                <div className="bg-white border border-[#D8E3F2] p-3.5 rounded-xl">
+                  <div className="flex items-center gap-1.5 text-xs text-[#2B5797] font-bold mb-1">
                     <Users className="w-3.5 h-3.5" /> Availability & Fee
                   </div>
-                  <p className="text-xs text-white font-semibold">
+                  <p className="text-xs text-[#1B2C4E] font-semibold">
                     {seatsRemaining} seats left ({event.currentRegistrations} registered)
                   </p>
-                  <p className="text-[11px] text-[#a78bfa] font-bold">
+                  <p className="text-[11px] text-[#2B5797] font-bold">
                     {event.registrationFee === 0 ? 'FREE ENTRY' : `INR ${event.registrationFee}`}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-white">About Event</h4>
-                <p className="text-sm text-[#bbb] leading-relaxed">{event.longBio}</p>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">About Event</h4>
+                <p className="text-sm text-[#232F3E]/85 leading-relaxed">{event.longBio}</p>
               </div>
 
               {event.speakersList.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-white">Featured Speakers</h4>
-                  <ul className="list-disc pl-5 text-xs text-[#aaa] space-y-1">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">Featured Speakers</h4>
+                  <ul className="list-disc pl-5 text-xs text-[#232F3E]/80 space-y-1">
                     {event.speakersList.map((s) => (
                       <li key={s}>{s}</li>
                     ))}
@@ -231,8 +231,8 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
 
               {event.highlights.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-white">Key Highlights</h4>
-                  <ul className="list-disc pl-5 text-xs text-[#aaa] space-y-1">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">Key Highlights</h4>
+                  <ul className="list-disc pl-5 text-xs text-[#232F3E]/80 space-y-1">
                     {event.highlights.map((h) => (
                       <li key={h}>{h}</li>
                     ))}
@@ -243,7 +243,7 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
               <div className="pt-2 flex justify-end">
                 <button
                   onClick={() => setTab('register')}
-                  className="px-5 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-bold uppercase tracking-wider transition"
+                  className="px-5 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold uppercase tracking-wider transition"
                 >
                   Proceed to Registration
                 </button>
@@ -254,47 +254,47 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
           {tab === 'register' && (
             <>
               {resultReg ? (
-                <div className="bg-[#111] border border-[#2a2a2a] rounded-xl p-6 space-y-4 text-center">
+                <div className="bg-white border border-[#D8E3F2] rounded-xl p-6 space-y-4 text-center">
                   {pendingCheckout ? (
                     <>
-                      <CreditCard className="w-10 h-10 text-[#a78bfa] mx-auto" />
-                      <h3 className="text-2xl text-white" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                      <CreditCard className="w-10 h-10 text-[#2B5797] mx-auto" />
+                      <h3 className="text-2xl text-[#1B2C4E]" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                         Complete Payment to Confirm Seat
                       </h3>
-                      <p className="text-xs text-[#aaa]">
-                        Order ID: <span className="font-mono text-white">{pendingCheckout.orderId}</span> • Amount:{' '}
-                        <span className="text-[#a78bfa] font-bold">
+                      <p className="text-xs text-[#232F3E]/80">
+                        Order ID: <span className="font-mono text-[#1B2C4E]">{pendingCheckout.orderId}</span> • Amount:{' '}
+                        <span className="text-[#2B5797] font-bold">
                           INR {(pendingCheckout.amountPaise / 100).toFixed(0)}
                         </span>
                       </p>
-                      {error && <p className="text-xs text-red-400">{error}</p>}
+                      {error && <p className="text-xs text-red-600">{error}</p>}
                       <button
                         onClick={handleCompleteSandboxPayment}
                         disabled={submitting}
-                        className="px-6 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-bold uppercase tracking-wider transition"
+                        className="px-6 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold uppercase tracking-wider transition"
                       >
                         {submitting ? 'Verifying...' : 'Verify & Complete Checkout'}
                       </button>
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-                      <h3 className="text-2xl text-white" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                      <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                      <h3 className="text-2xl text-[#1B2C4E]" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                         Registration {resultReg.registrationStatus.toUpperCase()}!
                       </h3>
-                      <div className="bg-[#0a0a0a] border border-[#2a2a2a] rounded-lg p-3 inline-block">
-                        <p className="text-[10px] uppercase text-[#888]">Your Pass Code</p>
-                        <p className="text-lg font-mono font-bold text-[#a78bfa]">
+                      <div className="bg-[#D8E3F2]/60 border border-[#8A9EBC]/50 rounded-lg p-3 inline-block">
+                        <p className="text-[10px] uppercase text-[#232F3E]/75 font-bold">Your Pass Code</p>
+                        <p className="text-lg font-mono font-bold text-[#2B5797]">
                           {resultReg.registrationCode}
                         </p>
                       </div>
-                      <p className="text-xs text-[#999]">
-                        Reference ID: <span className="font-mono text-[#ccc]">{resultReg.id}</span>
+                      <p className="text-xs text-[#232F3E]/75">
+                        Reference ID: <span className="font-mono text-[#1B2C4E]">{resultReg.id}</span>
                       </p>
                       <div className="flex justify-center gap-3 pt-2">
                         <button
                           onClick={() => downloadRegistrationPassPdf(resultReg, settings)}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-bold transition"
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold transition"
                         >
                           <Download className="w-4 h-4" /> Download Pass & Receipt PDF
                         </button>
@@ -305,19 +305,19 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
               ) : (
                 <form onSubmit={handleRegisterSubmit} className="space-y-4">
                   {error && (
-                    <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+                    <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-700 text-xs">
                       {error}
                     </div>
                   )}
 
-                  <div className="flex items-center gap-2 bg-[#111] p-1 rounded-xl border border-[#1f1f1f] w-fit">
+                  <div className="flex items-center gap-2 bg-[#D8E3F2]/60 p-1 rounded-xl border border-[#8A9EBC]/40 w-fit">
                     {(['individual', 'team'] as const).map((m) => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => setMode(m)}
                         className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase transition ${
-                          mode === m ? 'bg-[#8b5cf6] text-white' : 'text-[#888] hover:text-white'
+                          mode === m ? 'bg-[#2B5797] text-[#F8FAFD]' : 'text-[#1B2C4E]/75 hover:text-[#1B2C4E]'
                         }`}
                       >
                         {m}
@@ -326,23 +326,23 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                   </div>
 
                   {mode === 'team' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#111] p-4 rounded-xl border border-[#1f1f1f]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-4 rounded-xl border border-[#D8E3F2]">
                       <div>
-                        <label className="block text-xs font-bold text-[#aaa] mb-1">Team Name *</label>
+                        <label className="block text-xs font-bold text-[#1B2C4E] mb-1">Team Name *</label>
                         <input
                           required
                           value={teamName}
                           onChange={(e) => setTeamName(e.target.value)}
                           placeholder="Cloud Ninjas"
-                          className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                          className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-[#aaa] mb-1">Team Size *</label>
+                        <label className="block text-xs font-bold text-[#1B2C4E] mb-1">Team Size *</label>
                         <select
                           value={teamSize}
                           onChange={(e) => handleTeamSizeChange(Number(e.target.value))}
-                          className="w-full px-3 py-2 rounded-lg bg-[#0a0a0a] border border-[#2a2a2a] text-xs text-white"
+                          className="w-full px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
                         >
                           {[2, 3, 4, 5].map((n) => (
                             <option key={n} value={n}>
@@ -355,7 +355,7 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                   )}
 
                   <div className="space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#a78bfa]">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#2B5797]">
                       {mode === 'team' ? 'Team Leader Details' : 'Participant Details'}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -364,14 +364,14 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                         placeholder="Full Name *"
                         value={leader.fullName}
                         onChange={(e) => setLeader({ ...leader, fullName: e.target.value })}
-                        className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                        className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                       <input
                         required
                         placeholder="Registration / ID Number *"
                         value={leader.regNumber}
                         onChange={(e) => setLeader({ ...leader, regNumber: e.target.value })}
-                        className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                        className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                       <input
                         required
@@ -379,42 +379,42 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                         placeholder="Official Email *"
                         value={leader.email}
                         onChange={(e) => setLeader({ ...leader, email: e.target.value })}
-                        className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                        className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                       <input
                         required
                         placeholder="Phone Number (10 digits) *"
                         value={leader.phone}
                         onChange={(e) => setLeader({ ...leader, phone: e.target.value })}
-                        className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                        className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                       <input
                         required
                         placeholder="Branch / Major *"
                         value={leader.branch}
                         onChange={(e) => setLeader({ ...leader, branch: e.target.value })}
-                        className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                        className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                       <input
                         required
                         placeholder="Year / Semester *"
                         value={leader.yearSemester}
                         onChange={(e) => setLeader({ ...leader, yearSemester: e.target.value })}
-                        className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                        className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                       <input
                         required
                         placeholder="Department / School *"
                         value={leader.department}
                         onChange={(e) => setLeader({ ...leader, department: e.target.value })}
-                        className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                        className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                       />
                       <select
                         value={leader.residenceType}
                         onChange={(e) =>
                           setLeader({ ...leader, residenceType: e.target.value as ResidenceType })
                         }
-                        className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                        className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
                       >
                         <option value="Hosteller">Hosteller</option>
                         <option value="Day Scholar">Day Scholar</option>
@@ -424,22 +424,22 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
 
                   {mode === 'team' &&
                     teammates.map((mate, idx) => (
-                      <div key={idx} className="space-y-2 border-t border-[#1f1f1f] pt-3">
-                        <h4 className="text-xs font-bold text-[#ccc]">Teammate {idx + 1}</h4>
+                      <div key={idx} className="space-y-2 border-t border-[#D8E3F2] pt-3">
+                        <h4 className="text-xs font-bold text-[#1B2C4E]">Teammate {idx + 1}</h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           <input
                             required
                             placeholder="Full Name *"
                             value={mate.fullName}
                             onChange={(e) => updateTeammate(idx, 'fullName', e.target.value)}
-                            className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                            className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                           />
                           <input
                             required
                             placeholder="Reg Number *"
                             value={mate.regNumber}
                             onChange={(e) => updateTeammate(idx, 'regNumber', e.target.value)}
-                            className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                            className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                           />
                           <input
                             required
@@ -447,26 +447,26 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                             placeholder="Email *"
                             value={mate.email}
                             onChange={(e) => updateTeammate(idx, 'email', e.target.value)}
-                            className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                            className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                           />
                           <input
                             required
                             placeholder="Phone *"
                             value={mate.phone}
                             onChange={(e) => updateTeammate(idx, 'phone', e.target.value)}
-                            className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                            className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                           />
                           <input
                             required
                             placeholder="Branch *"
                             value={mate.branch}
                             onChange={(e) => updateTeammate(idx, 'branch', e.target.value)}
-                            className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                            className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                           />
                           <select
                             value={mate.residenceType}
                             onChange={(e) => updateTeammate(idx, 'residenceType', e.target.value)}
-                            className="px-3 py-2 rounded-lg bg-[#111] border border-[#2a2a2a] text-xs text-white"
+                            className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
                           >
                             <option value="Hosteller">Hosteller</option>
                             <option value="Day Scholar">Day Scholar</option>
@@ -479,7 +479,7 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="px-6 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider transition"
+                      className="px-6 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] disabled:opacity-50 text-[#F8FAFD] text-xs font-bold uppercase tracking-wider transition"
                     >
                       {submitting
                         ? 'Processing...'
@@ -501,35 +501,35 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                   value={lookupQuery}
                   onChange={(e) => setLookupQuery(e.target.value)}
                   placeholder="Enter Registration Code (AWSSBG-...) or Reference UUID"
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#111] border border-[#2a2a2a] text-xs text-white focus:border-[#8b5cf6] focus:outline-none"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-bold transition"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold transition"
                 >
                   <Search className="w-4 h-4" /> Lookup
                 </button>
               </form>
-              {lookupError && <p className="text-xs text-red-400">{lookupError}</p>}
+              {lookupError && <p className="text-xs text-red-600">{lookupError}</p>}
               {lookupResult && (
-                <div className="bg-[#111] border border-[#2a2a2a] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="bg-white border border-[#D8E3F2] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <Ticket className="w-4 h-4 text-[#8b5cf6]" />
-                      <span className="font-mono text-sm font-bold text-white">
+                      <Ticket className="w-4 h-4 text-[#2B5797]" />
+                      <span className="font-mono text-sm font-bold text-[#1B2C4E]">
                         {lookupResult.registrationCode}
                       </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#8b5cf6]/20 text-[#a78bfa] font-bold uppercase">
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#D8E3F2] text-[#2B5797] font-bold uppercase">
                         {lookupResult.registrationStatus}
                       </span>
                     </div>
-                    <p className="text-xs text-[#aaa]">
+                    <p className="text-xs text-[#232F3E]/80">
                       {lookupResult.fullName} • {lookupResult.eventTitle} ({lookupResult.paymentStatus})
                     </p>
                   </div>
                   <button
                     onClick={() => downloadRegistrationPassPdf(lookupResult, settings)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1a1a1a] hover:bg-[#8b5cf6] text-white text-xs font-bold transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D8E3F2] hover:bg-[#2B5797] text-[#1B2C4E] hover:text-[#F8FAFD] text-xs font-bold transition"
                   >
                     <Download className="w-3.5 h-3.5" /> PDF Pass
                   </button>

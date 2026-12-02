@@ -54,64 +54,70 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
   const ctaTarget = current?.ctaTarget || settings.announcementCtaTarget || 'events';
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-4xl bg-[#111111]/95 border border-[#8b5cf6]/40 backdrop-blur-md rounded-2xl px-4 py-3 shadow-2xl shadow-black/60 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <span className="p-2 rounded-xl bg-[#8b5cf6]/15 border border-[#8b5cf6]/30 text-[#a78bfa] flex-none">
-          <Megaphone className="w-4 h-4" />
-        </span>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#8b5cf6]/25 text-[#a78bfa]">
-              {badge}
-            </span>
-            <p className="text-xs sm:text-sm font-semibold text-white truncate">{headline}</p>
+    <div className="w-full bg-[#1B2C4E] border-y border-[#2B5797]/50 text-[#F8FAFD] py-3 px-4 sm:px-6 lg:px-12">
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <span className="p-1.5 rounded-lg bg-[#2B5797]/40 border border-[#8A9EBC]/30 text-[#D8E3F2] flex-none">
+            <Megaphone className="w-3.5 h-3.5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#2B5797] text-[#F8FAFD]">
+                {badge}
+              </span>
+              <p className="text-xs sm:text-sm font-semibold text-[#F8FAFD] truncate">
+                {headline}
+              </p>
+              {settings.isHiringOpen && countdown && (
+                <span className="text-[11px] text-[#D8E3F2] font-medium inline-flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-[#8A9EBC]" />
+                  <span>Recruitment window closes in {countdown}</span>
+                </span>
+              )}
+            </div>
+            {subBody && (
+              <p className="text-[11px] text-[#D8E3F2]/80 truncate mt-0.5">{subBody}</p>
+            )}
           </div>
-          {subBody && <p className="text-[11px] text-[#bbb] truncate mt-0.5">{subBody}</p>}
-          {settings.isHiringOpen && countdown && (
-            <p className="text-[11px] text-[#a78bfa] flex items-center gap-1 mt-0.5">
-              <Clock className="w-3 h-3" />
-              <span>Recruitment window closes in {countdown}</span>
-            </p>
-          )}
         </div>
-      </div>
 
-      <div className="flex items-center gap-1.5 flex-none">
-        {activeList.length > 1 && (
-          <div className="flex items-center gap-1 mr-1">
-            <button
-              onClick={() => setIdx((i) => (i - 1 + activeList.length) % activeList.length)}
-              aria-label="Previous announcement"
-              className="p-1 rounded-full text-[#888] hover:text-white hover:bg-[#1f1f1f]"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span className="text-[10px] text-[#888]">
-              {(idx % activeList.length) + 1}/{activeList.length}
-            </span>
-            <button
-              onClick={() => setIdx((i) => (i + 1) % activeList.length)}
-              aria-label="Next announcement"
-              className="p-1 rounded-full text-[#888] hover:text-white hover:bg-[#1f1f1f]"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-        <button
-          onClick={() => onAction(ctaTarget)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-bold transition"
-        >
-          <span>{ctaLabel}</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-        <button
-          onClick={() => setDismissed(true)}
-          aria-label="Dismiss announcement"
-          className="p-1.5 rounded-full text-[#888] hover:text-white hover:bg-[#1f1f1f] transition"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2 flex-none">
+          {activeList.length > 1 && (
+            <div className="flex items-center gap-1 mr-1">
+              <button
+                onClick={() => setIdx((i) => (i - 1 + activeList.length) % activeList.length)}
+                aria-label="Previous announcement"
+                className="p-1 rounded-md text-[#8A9EBC] hover:text-[#F8FAFD] hover:bg-[#2B5797]/40 transition"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-[10px] text-[#D8E3F2] font-semibold">
+                {(idx % activeList.length) + 1}/{activeList.length}
+              </span>
+              <button
+                onClick={() => setIdx((i) => (i + 1) % activeList.length)}
+                aria-label="Next announcement"
+                className="p-1 rounded-md text-[#8A9EBC] hover:text-[#F8FAFD] hover:bg-[#2B5797]/40 transition"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+          <button
+            onClick={() => onAction(ctaTarget)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#F8FAFD] hover:bg-[#D8E3F2] text-[#1B2C4E] text-xs font-bold transition"
+          >
+            <span>{ctaLabel}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => setDismissed(true)}
+            aria-label="Dismiss announcement"
+            className="p-1.5 rounded-md text-[#8A9EBC] hover:text-[#F8FAFD] hover:bg-[#2B5797]/40 transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

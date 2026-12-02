@@ -4,8 +4,8 @@ import About from './about';
 import RecruitmentPage from './RecruitmentPage';
 import ManagementPanel from './ManagementPanel';
 import GalleryModal from './GalleryModal';
-import AnnouncementBanner from './AnnouncementBanner';
 import EventModal from './EventModal';
+import IntroSplash, { IntroPhaseContext, type IntroSplashPhase } from './IntroSplash';
 import { apiClient } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import type { AnnouncementRecord, EventRecord, SystemSettings } from '../shared/types';
@@ -23,9 +23,10 @@ function App() {
   const [events, setEvents] = useState<EventRecord[]>(() => fallbackStore.getEvents(null));
   const [showGallery, setShowGallery] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
+  const [introPhase, setIntroPhase] = useState<IntroSplashPhase>('loading');
 
   useEffect(() => {
-    document.documentElement.classList.add('dark');
+    document.documentElement.classList.remove('dark');
     loadPublicData();
   }, []);
 
@@ -87,48 +88,45 @@ function App() {
   };
 
   return (
-    <div className="App">
-      {currentPage === 'home' && (
-        <Homepage
-          onNavigate={handleNavigation}
-          events={events}
-          settings={settings}
-          onSelectEvent={(ev) => setSelectedEvent(ev)}
-          onOpenGallery={() => setShowGallery(true)}
-        />
-      )}
-      {currentPage === 'about' && <About onNavigate={handleNavigation} />}
-      {currentPage === 'recruitment' && (
-        <RecruitmentPage settings={settings} onNavigate={handleNavigation} />
-      )}
-      {currentPage === 'admin' && (
-        <ManagementPanel
-          settings={settings}
-          onSettingsUpdated={setSettings}
-          onEventsUpdated={loadPublicData}
-          onNavigate={handleNavigation}
-        />
-      )}
+    <IntroPhaseContext.Provider value={introPhase}>
+      <div className="App">
+        <IntroSplash onPhaseChange={setIntroPhase} />
 
-      {showGallery && <GalleryModal onClose={() => setShowGallery(false)} />}
+        {currentPage === 'home' && (
+          <Homepage
+            onNavigate={handleNavigation}
+            events={events}
+            settings={settings}
+            announcements={announcements}
+            onSelectEvent={(ev) => setSelectedEvent(ev)}
+            onOpenGallery={() => setShowGallery(true)}
+          />
+        )}
+        {currentPage === 'about' && <About onNavigate={handleNavigation} />}
+        {currentPage === 'recruitment' && (
+          <RecruitmentPage settings={settings} onNavigate={handleNavigation} />
+        )}
+        {currentPage === 'admin' && (
+          <ManagementPanel
+            settings={settings}
+            onSettingsUpdated={setSettings}
+            onEventsUpdated={loadPublicData}
+            onNavigate={handleNavigation}
+          />
+        )}
 
-      {selectedEvent && (
-        <EventModal
-          event={selectedEvent}
-          settings={settings}
-          onClose={() => setSelectedEvent(null)}
-          onRegistered={loadPublicData}
-        />
-      )}
+        {showGallery && <GalleryModal onClose={() => setShowGallery(false)} />}
 
-      {currentPage === 'home' && (
-        <AnnouncementBanner
-          settings={settings}
-          announcements={announcements}
-          onAction={handleNavigation}
-        />
-      )}
-    </div>
+        {selectedEvent && (
+          <EventModal
+            event={selectedEvent}
+            settings={settings}
+            onClose={() => setSelectedEvent(null)}
+            onRegistered={loadPublicData}
+          />
+        )}
+      </div>
+    </IntroPhaseContext.Provider>
   );
 }
 
