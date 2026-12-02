@@ -155,7 +155,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     desc: "Coordinating the team's initiatives and operations.",
   },
   {
-    img: getImageUrl("arsh.png"),
+    img: "/src/assets/images/arsh.png",
     name: "Arsh Bakshi",
     role: "Joint Secretary",
     desc: "Supporting coordination and team activities.",
