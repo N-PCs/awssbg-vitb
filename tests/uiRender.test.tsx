@@ -122,7 +122,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         announcements={fallbackStore.listAnnouncements(true)}
         roles={fallbackStore.listRoles(admin)}
         settings={settings}
-        onSettingsUpdated={() => {}}
+        onSettingsUpdated={(_s) => {}}
         onRefresh={async () => {}}
         onStatus={() => {}}
         onError={() => {}}
@@ -168,12 +168,15 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         isSuperAdmin={true}
         isReadOnly={false}
         applications={[]}
+        settings={settings}
+        onSettingsUpdated={(_s) => {}}
         onRefresh={async () => {}}
         onStatus={() => {}}
         onError={() => {}}
       />
     );
     expect(recHtml).toContain('Email Templates');
+    expect(recHtml).toMatch(/Turn Off Recruitments|Start Recruitments/);
 
     const spHtml = renderToString(
       <SponsorsContactTab

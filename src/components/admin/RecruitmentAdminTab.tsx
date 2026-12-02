@@ -1,13 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Mail, Plus, Settings2, Trash2 } from 'lucide-react';
+import { Download, Mail, Plus, Power, Settings2, Trash2 } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
 import { exportApplicationsSheet } from '../../lib/exports';
-import type { ApplicationRecord, ApplicationStatus, RecruitmentDomain } from '../../shared/types';
+import type {
+  ApplicationRecord,
+  ApplicationStatus,
+  RecruitmentDomain,
+  SystemSettings,
+} from '../../shared/types';
 
 interface Props {
   isSuperAdmin: boolean;
   isReadOnly: boolean;
   applications: ApplicationRecord[];
+  settings?: SystemSettings;
+  onSettingsUpdated?: (settings: SystemSettings) => void;
   onRefresh: () => Promise<void>;
   onStatus: (msg: string) => void;
   onError: (msg: string) => void;
@@ -17,10 +24,13 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
   isSuperAdmin,
   isReadOnly,
   applications,
+  settings,
+  onSettingsUpdated,
   onRefresh,
   onStatus,
   onError,
 }) => {
+  const [togglingHiring, setTogglingHiring] = useState(false);
   const [stageFilter, setStageFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedApp, setSelectedApp] = useState<ApplicationRecord | null>(null);
@@ -59,8 +69,75 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
     });
   };
 
+  const handleToggleRecruitments = async () => {
+    if (!settings || togglingHiring) return;
+    setTogglingHiring(true);
+    try {
+      const nextOpen = !settings.isHiringOpen;
+      const updated = await apiClient.updateSettings({ isHiringOpen: nextOpen });
+      onStatus(
+        nextOpen
+          ? 'Recruitments started! Public applications are now OPEN.'
+          : 'Recruitments turned OFF. Public application form is now CLOSED.'
+      );
+      onSettingsUpdated?.(updated);
+      await onRefresh();
+    } catch (err: any) {
+      onError(err?.message || 'Failed updating recruitment status.');
+    } finally {
+      setTogglingHiring(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
+      {settings && (
+        <div className="bg-white dark:bg-[#111C33] border border-[#D8E3F2] dark:border-[#2B5797]/40 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                  settings.isHiringOpen
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-red-500/15 text-red-700 dark:text-red-300'
+                }`}
+              >
+                {settings.isHiringOpen ? 'Recruitments Active' : 'Recruitments Off'}
+              </span>
+              <span className="text-xs font-bold text-[#1B2C4E] dark:text-[#F8FAFD]">
+                Global Recruitment Window
+              </span>
+            </div>
+            <p className="text-xs text-[#232F3E]/75 dark:text-[#A3B8D8] mt-1">
+              {settings.isHiringOpen
+                ? 'Students can currently submit applications on the Join page.'
+                : 'Public application form is currently closed.'}
+            </p>
+          </div>
+          {isSuperAdmin && (
+            <button
+              type="button"
+              disabled={togglingHiring}
+              onClick={handleToggleRecruitments}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition disabled:opacity-60 ${
+                settings.isHiringOpen
+                  ? 'bg-red-600 hover:bg-red-700'
+                  : 'bg-emerald-600 hover:bg-emerald-700'
+              }`}
+            >
+              <Power className="w-3.5 h-3.5" />
+              <span>
+                {togglingHiring
+                  ? 'Updating...'
+                  : settings.isHiringOpen
+                    ? 'Turn Off Recruitments'
+                    : 'Start Recruitments'}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <input
