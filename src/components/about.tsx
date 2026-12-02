@@ -142,7 +142,6 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 justify-items-center">
                 {[
-                 
   {
     img: getImageUrl("shreyansh.png"),
     name: "Shreyansh Uttam",
@@ -168,6 +167,9 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     desc: "Contributing to the leadership and direction of the team.",
   },
 ].map((member, i) => (
+                
+  
+ 
                   <div key={i} className="bg-white border border-[#D8E3F2] p-6 rounded-xl text-center w-full max-w-xs flex flex-col items-center hover:border-[#2B5797] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 transform hover:-translate-y-1">
                     <div className="w-32 h-32 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 shadow-sm">
                       <img src={member.img} alt={member.name} className="object-cover w-full h-full" />
