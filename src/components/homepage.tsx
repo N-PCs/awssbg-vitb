@@ -973,7 +973,7 @@ const Homepage: React.FC<HomepageProps> = ({
               <div className="mt-8 sm:mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-3.5">
                 <button
                   type="button"
-                  onClick={() => onNavigate("events")}
+                  onClick={() => onNavigate("community-day")}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#1B2C4E] hover:bg-[#2B5797] border border-[#1B2C4E] hover:border-[#2B5797] text-[#F8FAFD] text-xs font-semibold uppercase tracking-[0.08em] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
                 >
                   <span>Explore Events</span>
