@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
+  CloudUpload,
   CreditCard,
   Download,
   MapPin,
+  QrCode,
   Search,
+  ShieldCheck,
   Ticket,
   Users,
   X,
@@ -21,11 +24,25 @@ import type {
   SystemSettings,
 } from '../shared/types';
 
+type EventModalTab = 'details' | 'register' | 'lookup';
+type PassId = 'free' | 'premium';
+
+interface PassOption {
+  id: PassId;
+  label: string;
+  amountInr: number;
+  description: string;
+}
+
 interface EventModalProps {
   event: EventRecord;
   settings: SystemSettings;
   onClose: () => void;
   onRegistered: () => void;
+  initialTab?: EventModalTab;
+  passOptions?: PassOption[];
+  initialPass?: PassId;
+  registrationPreview?: boolean;
 }
 
 const emptyParticipant = (): ParticipantDetails => ({
@@ -39,8 +56,18 @@ const emptyParticipant = (): ParticipantDetails => ({
   residenceType: 'Hosteller',
 });
 
-const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onRegistered }) => {
-  const [tab, setTab] = useState<'details' | 'register' | 'lookup'>('details');
+const EventModal: React.FC<EventModalProps> = ({
+  event,
+  settings,
+  onClose,
+  onRegistered,
+  initialTab = 'details',
+  passOptions,
+  initialPass = 'free',
+  registrationPreview = false,
+}) => {
+  const [tab, setTab] = useState<EventModalTab>(initialTab);
+  const [selectedPass, setSelectedPass] = useState<PassId>(initialPass);
   const [mode, setMode] = useState<RegistrationMode>('individual');
   const [teamName, setTeamName] = useState('');
   const [teamSize, setTeamSize] = useState(2);
@@ -61,6 +88,12 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
   const [lookupQuery, setLookupQuery] = useState('');
   const [lookupResult, setLookupResult] = useState<RegistrationRecord | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [registrationNotice, setRegistrationNotice] = useState<string | null>(null);
+  const [paymentScreenshotName, setPaymentScreenshotName] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const selectedPassOption = passOptions?.find((pass) => pass.id === selectedPass);
+  const selectedPassAmount = selectedPassOption?.amountInr ?? null;
 
   const handleTeamSizeChange = (nextSize: number) => {
     setTeamSize(nextSize);
@@ -81,6 +114,12 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (registrationPreview) {
+      setRegistrationNotice(
+        'This static page does not send or save registration details. Your information has not been submitted.',
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await apiClient.registerForEvent({
@@ -103,6 +142,19 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handlePaymentScreenshot = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.currentTarget.files?.[0];
+    setUploadError(null);
+    setPaymentScreenshotName('');
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      e.currentTarget.value = '';
+      setUploadError('Choose an image smaller than 5 MB.');
+      return;
+    }
+    setPaymentScreenshotName(file.name);
   };
 
   const handleCompleteSandboxPayment = async () => {
@@ -202,14 +254,23 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                 </div>
                 <div className="bg-white border border-[#D8E3F2] p-3.5 rounded-xl">
                   <div className="flex items-center gap-1.5 text-xs text-[#2B5797] font-bold mb-1">
-                    <Users className="w-3.5 h-3.5" /> Availability & Fee
+                    <Users className="w-3.5 h-3.5" /> {passOptions ? 'Passes' : 'Availability & Fee'}
                   </div>
-                  <p className="text-xs text-[#1B2C4E] font-semibold">
-                    {seatsRemaining} seats left ({event.currentRegistrations} registered)
-                  </p>
-                  <p className="text-[11px] text-[#2B5797] font-bold">
-                    {event.registrationFee === 0 ? 'FREE ENTRY' : `INR ${event.registrationFee}`}
-                  </p>
+                  {passOptions ? (
+                    <>
+                      <p className="text-xs text-[#1B2C4E] font-semibold">Free Pass ₹0 • Premium Pass ₹200</p>
+                      <p className="text-[11px] text-[#2B5797] font-bold">Select a pass when registering</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs text-[#1B2C4E] font-semibold">
+                        {seatsRemaining} seats left ({event.currentRegistrations} registered)
+                      </p>
+                      <p className="text-[11px] text-[#2B5797] font-bold">
+                        {event.registrationFee === 0 ? 'FREE ENTRY' : `INR ${event.registrationFee}`}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -307,6 +368,39 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                   {error && (
                     <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-700 text-xs">
                       {error}
+                    </div>
+                  )}
+                  {passOptions && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">
+                        Select your pass
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {passOptions.map((pass) => (
+                          <button
+                            key={pass.id}
+                            type="button"
+                            aria-pressed={selectedPass === pass.id}
+                            onClick={() => {
+                              setSelectedPass(pass.id);
+                              setRegistrationNotice(null);
+                              setPaymentScreenshotName('');
+                              setUploadError(null);
+                            }}
+                            className={`p-3 rounded-xl border text-left transition ${
+                              selectedPass === pass.id
+                                ? 'border-[#2B5797] bg-[#2B5797]/10'
+                                : 'border-[#D8E3F2] bg-white hover:border-[#8A9EBC]'
+                            }`}
+                          >
+                            <span className="flex items-center justify-between gap-2 text-xs font-bold text-[#1B2C4E]">
+                              {pass.label}
+                              <span className="text-[#2B5797]">₹{pass.amountInr}</span>
+                            </span>
+                            <span className="block mt-1 text-[11px] text-[#232F3E]/75">{pass.description}</span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
 
@@ -475,6 +569,49 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                       </div>
                     ))}
 
+                  {registrationPreview && selectedPassAmount !== null && selectedPassAmount > 0 && (
+                    <div className="space-y-3 rounded-xl border border-[#D8E3F2] bg-white p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">
+                          Payment screenshot preview
+                        </h4>
+                        <span className="text-xs font-bold text-[#2B5797]">Amount: ₹{selectedPassAmount}</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-4 text-center">
+                          <QrCode className="w-8 h-8 text-[#2B5797]" aria-hidden="true" />
+                          <strong className="text-xs text-[#1B2C4E]">Payment QR code placeholder</strong>
+                          <span className="text-[11px] text-[#475569]">Official UPI QR will be added by the organizers.</span>
+                        </div>
+                        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-4 text-center text-[#1B2C4E]">
+                          <CloudUpload className="w-6 h-6 text-[#2B5797]" aria-hidden="true" />
+                          <strong className="text-xs">{paymentScreenshotName || 'Choose payment screenshot *'}</strong>
+                          <span className="text-[11px] text-[#475569]">PNG, JPG, or WEBP up to 5 MB. Preview only; file is not uploaded.</span>
+                          <input
+                            required
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={handlePaymentScreenshot}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+                      {uploadError && <p className="text-xs text-red-600" role="alert">{uploadError}</p>}
+                    </div>
+                  )}
+
+                  {registrationPreview && (
+                    <p className="flex items-start gap-2 rounded-lg border border-[#D8E3F2] bg-[#D8E3F2]/50 p-3 text-xs text-[#1B2C4E]">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2B5797]" aria-hidden="true" />
+                      Static form preview only. Your details and any selected file are not sent or saved.
+                    </p>
+                  )}
+                  {registrationNotice && (
+                    <p className="rounded-lg border border-emerald-700/20 bg-emerald-50 p-3 text-xs text-emerald-900" role="status">
+                      {registrationNotice}
+                    </p>
+                  )}
+
                   <div className="flex justify-end pt-2">
                     <button
                       type="submit"
@@ -483,6 +620,10 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                     >
                       {submitting
                         ? 'Processing...'
+                        : registrationPreview && selectedPassAmount !== null
+                          ? selectedPassAmount === 0
+                            ? 'Preview Free Pass Registration'
+                            : `Preview Premium Pass (₹${selectedPassAmount})`
                         : event.registrationFee > 0
                           ? `Proceed to Pay INR ${event.registrationFee}`
                           : 'Confirm Free Registration'}
