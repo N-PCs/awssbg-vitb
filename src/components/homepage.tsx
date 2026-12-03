@@ -1054,7 +1054,7 @@ const Homepage: React.FC<HomepageProps> = ({
                   {settings.isHiringOpen ? "Core Team Hiring Open →" : "Explore Core Team →"}
                 </button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className={`grid ${events.length === 2 || events.length === 4 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 md:grid-cols-3"} gap-6`}>
                 {events.map((ev) => (
                   <div
                     key={ev.id}
