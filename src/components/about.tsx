@@ -72,11 +72,10 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
   };
 
   const teamSections = [
-    { title: "Content Team", image: getImageUrl("content.png"), members: [0, 1, 2, 3] },
-    { title: "Technical Team", image: getImageUrl("tech-team.png"), members: [4, 5, 6, 7, 8, 9] },
-    { title: "Design Team", image: getImageUrl("design.png"), members: [10, 11, 12, 13, 14, 15, 16, 17, 18] },
-    { title: "Event Management Team", image: getImageUrl("event.png"), members: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] },
-    { title: "PR and Outreach Team", image: getImageUrl("pr.png"), members: [30, 31, 32, 33] },
+  { title: "Technical Team", image: getImageUrl("techteam.png"), members: [4, 5, 6, 7, 8, 9] },
+  { title: "Design Team", image: getImageUrl("designteam.png"), members: [10, 11, 12, 13, 14, 15, 16, 17, 18] },
+  { title: "Event Management Team", image: getImageUrl("event team .png"), members: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] },
+  { title: "PR and Outreach Team", image: getImageUrl("pr team.png"), members: [30, 31, 32, 33] },
   ];
 
   const hotspotPositions: Record<string, { left: string; top: string; width: string; height: string }[]> = {
@@ -149,11 +148,30 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 sm:gap-6 justify-items-center">
               {[
-                { img: getImageUrl("akash.jpeg"), name: "Akash Kharabe", role: "President", desc: "AWS Cloud Club Captain" },
-                { img: getImageUrl("shreyansh.jpeg"), name: "Shreyansh Uttam", role: "Vice President", desc: "Fostering collaboration and supporting bold club goals." },
-                { img: getImageUrl("lakshya.jpeg"), name: "Lakshay Khtour", role: "General Secretary", desc: "Ensuring seamless execution behind the scenes for every initiative." },
-                { img: getImageUrl("navya.jpeg"), name: "Navya Srivastava", role: "Operational Lead", desc: "Orchestrating events and keeping the club running smoothly." },
-                { img: getImageUrl("yash.jpg"), name: "Yash Dhanraj Thakare", role: "Treasurer", desc: "Managing resources with integrity and fostering transparency." },
+                {
+                  img: getImageUrl("shreyansh.png"),
+                  name: "Shreyansh Uttam",
+                  role: "Team Leader",
+                  desc: "Leading the AWS Student Builder Group.",
+                },
+                {
+                  img: getImageUrl("aditya-naganathan.png"),
+                  name: "Aditya Naganathan",
+                  role: "General Secretary",
+                  desc: "Coordinating the team's initiatives and operations.",
+                },
+                {
+                  img: getImageUrl("arsh.png"),
+                  name: "Arsh Bakshi",
+                  role: "Joint Secretary",
+                  desc: "Supporting coordination and team activities.",
+                },
+                {
+                  img: getImageUrl("navya-shrivastava.png"),
+                  name: "Navya Shrivastava",
+                  role: "Board Member",
+                  desc: "Contributing to the leadership and direction of the team.",
+                },
               ].map((member, i) => (
                 <div
                   key={i}

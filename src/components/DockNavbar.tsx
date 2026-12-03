@@ -132,17 +132,23 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
           >
             <div
               data-brand-logo-target="true"
-              className={`w-9 h-9 sm:w-10 sm:h-10 flex-none rounded-full overflow-hidden bg-[#1B2C4E] border border-[#2B5797]/40 shadow-[0_4px_12px_rgba(27,44,78,0.18)] group-hover:border-[#2B5797] transition-[border-color,box-shadow] duration-300 ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 flex-none rounded-full overflow-hidden bg-[#1B2C4E] border border-[#2B5797]/40 shadow-[0_4px_12px_rgba(27,44,78,0.18)] group-hover:border-[#2B5797] group-hover:shadow-[0_6px_16px_rgba(43,87,151,0.28)] transition-[border-color,box-shadow] duration-300 ${
                 isLogoDocked ? "opacity-100" : "opacity-0"
               }`}
             >
               <BrandLogo className="w-full h-full" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-[#1B2C4E] dark:text-[#E6EEF9] font-semibold text-[12px] sm:text-[14px] tracking-[-0.01em] leading-tight truncate">
+              <span
+                className="text-[#1B2C4E] dark:text-[#E6EEF9] font-semibold text-[11.5px] sm:text-[14px] tracking-[-0.01em] leading-tight whitespace-nowrap truncate"
+                style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+              >
                 AWS Student Builder Group
               </span>
-              <span className="text-[#2B5797] dark:text-[#60A5FA] font-medium text-[9.5px] sm:text-[11px] tracking-[0.14em] uppercase leading-tight mt-0.5">
+              <span
+                className="text-[#2B5797] dark:text-[#60A5FA] font-medium text-[9px] sm:text-[11px] tracking-[0.14em] uppercase leading-tight mt-0.5 whitespace-nowrap"
+                style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+              >
                 VIT BHOPAL
               </span>
             </div>

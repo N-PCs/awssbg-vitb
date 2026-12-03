@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import DockNavbar from "./DockNavbar";
 import SiteFooter from "./SiteFooter";
 import SponsorSection from "./SponsorSection";
 import AnnouncementBanner from "./AnnouncementBanner";
+import LakeWaterRipple from "./LakeWaterRipple";
 import { useIntroPhase } from "./IntroSplash";
 import { apiClient } from "../lib/apiClient";
 import type { AnnouncementRecord, EventRecord, SystemSettings } from "../shared/types";
@@ -43,6 +44,30 @@ const Homepage: React.FC<HomepageProps> = ({
   const [contactBody, setContactBody] = useState("");
   const [contactSent, setContactSent] = useState(false);
   const [contactErr, setContactErr] = useState<string | null>(null);
+  const promoVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") return;
+    const videoEl = promoVideoRef.current;
+    if (!videoEl) return;
+
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          if (videoEl.preload !== "auto") {
+            videoEl.preload = "auto";
+          }
+          videoEl.play().catch(() => {});
+        } else {
+          videoEl.pause();
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    obs.observe(videoEl);
+    return () => obs.disconnect();
+  }, []);
 
   const domainCards1 = [
     {
@@ -311,49 +336,15 @@ const Homepage: React.FC<HomepageProps> = ({
           ══════════════════════════════════════════════════════════════ */}
           <section
             id="home"
-            className="relative w-full overflow-hidden pt-20 bg-[#F8FAFD] dark:bg-[#0B1220]"
+            className="relative w-full overflow-hidden pt-20 bg-[#F8FAFD] dark:bg-[#0B1220] min-h-[100svh] flex flex-col sm:block sm:min-h-0"
           >
-            {/* Static Optical Water Ripple Filter (no 60fps CPU noise re-evaluation) */}
+            {/* Top-Left Soft Glacial Corner Swoosh with Masked Mughal Jali Lattice (proportional aspect prevents mobile stretch) */}
             <svg
-              width="1"
-              height="1"
-              className="absolute opacity-0 pointer-events-none overflow-hidden"
+              viewBox="0 0 430 320"
               aria-hidden="true"
-            >
-              <defs>
-                <filter
-                  id="lakeWaterRipples"
-                  x="-10%"
-                  y="-10%"
-                  width="120%"
-                  height="120%"
-                  colorInterpolationFilters="sRGB"
-                >
-                  <feTurbulence
-                    type="fractalNoise"
-                    baseFrequency="0.010 0.065"
-                    numOctaves="2"
-                    seed="5"
-                    result="noise"
-                  />
-                  <feDisplacementMap
-                    in="SourceGraphic"
-                    in2="noise"
-                    scale="10"
-                    xChannelSelector="R"
-                    yChannelSelector="G"
-                  />
-                </filter>
-              </defs>
-            </svg>
-
-            {/* Full-Bleed Soft Glacial Corner Swooshes with Masked Mughal Jali Lattice */}
-            <svg
-              viewBox="0 0 1440 900"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              className={`absolute inset-0 w-full h-full pointer-events-none z-10 transition-opacity duration-700 ${isHeroRevealed ? "opacity-100" : "opacity-0"
-                }`}
+              className={`absolute top-0 left-0 w-40 sm:w-80 lg:w-[27rem] h-auto pointer-events-none z-10 transition-opacity duration-700 ${
+                isHeroRevealed ? "opacity-100" : "opacity-0"
+              }`}
             >
               <defs>
                 {/* Delicate Nawabi / Mughal Geometric Jali Lattice */}
@@ -406,8 +397,8 @@ const Homepage: React.FC<HomepageProps> = ({
               <rect
                 x="0"
                 y="0"
-                width="1440"
-                height="900"
+                width="430"
+                height="320"
                 fill="url(#mughalJaliPattern)"
                 clipPath="url(#cornerSwooshClip)"
                 opacity="0.05"
@@ -416,22 +407,26 @@ const Homepage: React.FC<HomepageProps> = ({
 
             {/* Top-Right VIT Bhopal Emblem */}
             <div
-              className={`absolute top-[5.25rem] sm:top-24 right-4 sm:right-10 lg:right-12 z-30 pointer-events-none select-none transition-all duration-700 delay-200 ${isHeroRevealed ? "opacity-90 translate-y-0" : "opacity-0 -translate-y-1"
-                }`}
+              className={`absolute top-[5.25rem] sm:top-24 right-4 sm:right-10 lg:right-12 z-30 pointer-events-none select-none transition-all duration-700 delay-200 ${
+                isHeroRevealed ? "opacity-90 translate-y-0" : "opacity-0 -translate-y-1"
+              }`}
             >
               <img
                 src={getImageUrl("vit-bhopal-logo.png")}
                 alt="VIT Bhopal University"
-                className="h-6 sm:h-9 lg:h-10 w-auto object-contain dark:bg-white/90 dark:px-2 dark:py-0.5 dark:rounded-md"
+                decoding="async"
+                {...({ fetchpriority: "high" } as Record<string, string>)}
+                className="h-5 sm:h-9 lg:h-10 w-auto object-contain dark:bg-white/90 dark:px-2 dark:py-0.5 dark:rounded-md"
               />
             </div>
 
-            {/* Delicate Upper-Right Minimalist Bird Silhouettes (in-place wing-flap & hover) */}
+            {/* Delicate Upper-Right Minimalist Bird Silhouettes (over mosque sky on mobile; upper-right on desktop) */}
             <svg
               viewBox="0 0 180 76"
               aria-hidden="true"
-              className={`absolute top-36 sm:top-40 right-4 sm:right-16 lg:right-24 w-20 sm:w-32 h-auto text-[#1B2C4E] dark:text-[#93C5FD] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 translate-x-3"
-                }`}
+              className={`absolute bottom-[11.5rem] right-4 sm:bottom-auto sm:top-40 sm:right-16 lg:right-24 w-16 sm:w-32 h-auto text-[#1B2C4E] dark:text-[#93C5FD] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
+                isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 translate-x-3"
+              }`}
             >
               <g className="bird-hover-1">
                 <path
@@ -569,12 +564,13 @@ const Homepage: React.FC<HomepageProps> = ({
               </g>
             </svg>
 
-            {/* Delicate Upper-Left Minimalist Bird Silhouettes (in-place wing-flap & hover) */}
+            {/* Delicate Upper-Left Minimalist Bird Silhouettes (over hills sky on mobile; upper-left on desktop) */}
             <svg
               viewBox="0 0 180 76"
               aria-hidden="true"
-              className={`absolute top-44 sm:top-48 left-4 sm:left-16 lg:left-24 w-16 sm:w-28 h-auto text-[#1B2C4E] dark:text-[#93C5FD] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 -translate-x-3"
-                }`}
+              className={`absolute bottom-[10rem] left-4 sm:bottom-auto sm:top-48 sm:left-16 lg:left-24 w-16 sm:w-28 h-auto text-[#1B2C4E] dark:text-[#93C5FD] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
+                isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 -translate-x-3"
+              }`}
             >
               <g className="bird-hover-2">
                 <path
@@ -686,103 +682,12 @@ const Homepage: React.FC<HomepageProps> = ({
               </g>
             </svg>
 
-            {/* Full-Bleed Bhopal Skyline & Extended Natural Rippling Lake */}
-            <div className="absolute inset-x-0 bottom-[3.75rem] sm:bottom-[5.25rem] lg:bottom-[6.5rem] w-full aspect-[978/562] pointer-events-none z-20 select-none">
-              {/* 1. Seamless True-Axis Extended Water Reflection BEHIND crisp skyline & boat (anchored right at shoreline y=90.6%) */}
-              <div
-                className={`absolute inset-x-0 top-[90.6%] bottom-[-3.75rem] sm:bottom-[-5.25rem] lg:bottom-[-6.5rem] z-0 overflow-hidden transition-opacity duration-1000 delay-200 ${isHeroRevealed ? "opacity-100" : "opacity-0"
-                  }`}
-              >
-                {/* Soft base lake tint right at shoreline so semi-transparent PNG water edge never exposes bright gap */}
-                <div
-                  className="absolute inset-x-0 top-0 h-10 pointer-events-none"
-                  style={{
-                    background:
-                      "linear-gradient(to bottom, rgba(43,87,151,0.16) 0%, rgba(138,158,188,0.08) 55%, transparent 100%)",
-                  }}
-                />
+            {/* Full-Bleed Bhopal Skyline & 60fps Hardware-Composited Water Ripples */}
+            <div className="relative order-2 -mt-10 sm:mt-0 sm:order-none sm:absolute sm:inset-x-0 sm:bottom-[5.25rem] lg:bottom-[6.5rem] w-full aspect-[978/562] pointer-events-none z-20 select-none">
+              {/* 1. Smooth 60fps Scanline Water Ripple Canvas (replaces heavy CPU SVG feTurbulence) */}
+              <LakeWaterRipple isRevealed={isHeroRevealed} />
 
-                {/* Offset mirror so dark treeline & mosque base (orig y=89.0%) meet waterline y=90.8% seamlessly with zero pale gap */}
-                <div
-                  className="lake-ripple-surface relative w-full aspect-[978/562]"
-                  style={{
-                    transform: "translateY(-10.8%)",
-                    WebkitMaskImage:
-                      "linear-gradient(to bottom, black 0%, black 46%, transparent 98%)",
-                    maskImage:
-                      "linear-gradient(to bottom, black 0%, black 46%, transparent 98%)",
-                  }}
-                >
-                  <img
-                    src={getImageUrl("hero/hero-lake-hills.png")}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover object-bottom scale-y-[-1] blur-[0.7px] opacity-85"
-                  />
-                  <img
-                    src={getImageUrl("hero/hero-taj-ul-masajid.png")}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover object-bottom scale-y-[-1] blur-[0.7px] opacity-80"
-                  />
-                </div>
-
-                {/* Natural soft sunlit shimmer warped lightly through lake optics (strictly on lower water) */}
-                <div
-                  className="lake-ripple-surface lake-sheen-drift absolute inset-x-[-6%] top-[38%] h-12 mix-blend-soft-light pointer-events-none"
-                  style={{
-                    background:
-                      "radial-gradient(ellipse 65% 45% at 50% 50%, rgba(248,250,253,0.6) 0%, rgba(216,227,242,0.25) 45%, transparent 100%)",
-                  }}
-                  aria-hidden="true"
-                />
-
-                {/* Smooth natural lake fade into page background strictly below boat */}
-                <div
-                  className="absolute inset-x-0 top-[42%] bottom-0 dark:hidden"
-                  style={{
-                    background:
-                      "linear-gradient(to bottom, rgba(216,227,242,0) 0%, rgba(216,227,242,0.42) 48%, #F8FAFD 98%)",
-                  }}
-                />
-                <div
-                  className="hidden dark:block absolute inset-x-0 top-[42%] bottom-0"
-                  style={{
-                    background:
-                      "linear-gradient(to bottom, rgba(11,18,32,0) 0%, rgba(11,18,32,0.58) 48%, #0B1220 98%)",
-                  }}
-                />
-              </div>
-
-              {/* 2. Rippled Upper-Lake Water Surface (100% open water below y=90.8% ripples freely with zero static overlay muting it) */}
-              <div
-                className={`absolute inset-0 z-[6] pointer-events-none transition-opacity duration-1000 delay-200 ${isHeroRevealed ? "opacity-100" : "opacity-0"
-                  }`}
-                style={{
-                  clipPath: "inset(90.8% 0 0 0)",
-                }}
-              >
-                <div className="lake-ripple-surface absolute inset-0">
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      WebkitMaskImage:
-                        "linear-gradient(to bottom, transparent 89.2%, black 90.2%, black 96%, transparent 100%)",
-                      maskImage:
-                        "linear-gradient(to bottom, transparent 89.2%, black 90.2%, black 96%, transparent 100%)",
-                    }}
-                  >
-                    <img
-                      src={getImageUrl("hero/hero-lake-hills.png")}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover object-bottom"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Crisp Static Skyline Above Waterline (<=90.9%) + Razor-Sharp Boat Island */}
+              {/* 2. Crisp Static Skyline Above Waterline (<=90.9%) */}
               <div
                 className="absolute inset-0 z-10"
                 style={{
@@ -793,23 +698,30 @@ const Homepage: React.FC<HomepageProps> = ({
                 }}
               >
                 <img
-                  src={getImageUrl("hero/hero-lake-hills.png")}
+                  src={getImageUrl("hero/hero-lake-hills.webp")}
                   alt="Bhopal Upper Lake and Hills"
-                  className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[950ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
-                    }`}
+                  decoding="async"
+                  {...({ fetchpriority: "high" } as Record<string, string>)}
+                  className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[750ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+                  }`}
                 />
                 <img
-                  src={getImageUrl("hero/hero-taj-ul-masajid.png")}
+                  src={getImageUrl("hero/hero-taj-ul-masajid.webp")}
                   alt="Taj-ul-Masajid Bhopal"
-                  className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[950ms] delay-100 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-                    }`}
+                  decoding="async"
+                  {...({ fetchpriority: "high" } as Record<string, string>)}
+                  className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[750ms] delay-75 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                  }`}
                 />
               </div>
 
-              {/* Crisp Static Boat Island (stays sharp while surrounding lake water ripples) */}
+              {/* 3. Crisp Static Boat Island (stays sharp while surrounding lake water ripples) */}
               <div
-                className={`absolute inset-0 z-10 pointer-events-none transition-opacity duration-[950ms] ${isHeroRevealed ? "opacity-100" : "opacity-0"
-                  }`}
+                className={`absolute inset-0 z-10 pointer-events-none transition-opacity duration-700 ${
+                  isHeroRevealed ? "opacity-100" : "opacity-0"
+                }`}
                 style={{
                   clipPath: "inset(90.9% 0 0 0)",
                   WebkitMaskImage:
@@ -819,9 +731,11 @@ const Homepage: React.FC<HomepageProps> = ({
                 }}
               >
                 <img
-                  src={getImageUrl("hero/hero-lake-hills.png")}
+                  src={getImageUrl("hero/hero-lake-hills.webp")}
                   alt=""
                   aria-hidden="true"
+                  decoding="async"
+                  {...({ fetchpriority: "high" } as Record<string, string>)}
                   className="absolute inset-0 w-full h-full object-cover object-bottom"
                 />
               </div>
@@ -829,7 +743,7 @@ const Homepage: React.FC<HomepageProps> = ({
               {/*
                 Ready-to-enable split skyline & floating boat layer (z-20, above water & gradients):
                 1. Place /skyline-no-boat.png and /boat.png in /public
-                2. Swap hero-lake-hills.png above with /skyline-no-boat.png
+                2. Swap hero-lake-hills.webp above with /skyline-no-boat.png
                 3. Uncomment the animated boat block below:
                 <div className="absolute left-[27.5%] bottom-[4.5%] w-[8.5%] z-20 pointer-events-none">
                   <div className="boat-drift-x">
@@ -849,20 +763,21 @@ const Homepage: React.FC<HomepageProps> = ({
               <div className="absolute inset-x-0 top-0 z-10 h-14 bg-gradient-to-b from-[#F8FAFD] dark:from-[#0B1220] to-transparent" />
             </div>
 
-            {/* Airy Centerpiece Typography Composition (preserves exact vertical position) */}
+            {/* Airy Centerpiece Typography Composition (fills upper mobile viewport cleanly; centered overlay on sm+) */}
             <div
-              className={`relative z-30 min-h-[calc(100dvh-5rem)] flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-8 sm:pt-12 pb-36 sm:pb-52 lg:pb-60 transition-all duration-[750ms] delay-100 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
-                }`}
+              className={`relative z-30 order-1 sm:order-none flex-1 sm:flex-none sm:min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-9 sm:pt-12 pb-2 sm:pb-52 lg:pb-60 transition-all duration-[850ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+              }`}
             >
               {/* Heritage Coordinates Kicker */}
-              <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.22em] text-[#8A9EBC] dark:text-[#94A3B8] mb-3 sm:mb-4">
+              <p className="text-[9.5px] sm:text-[11px] font-mono uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[#8A9EBC] dark:text-[#94A3B8] mb-2 sm:mb-4">
                 23.2599° N, 77.4126° E • BHOPAL
               </p>
 
               {/* Crisp AWS Smile Mark */}
               <svg
                 viewBox="0 0 120 52"
-                className="w-14 sm:w-[4.5rem] h-auto mb-3 sm:mb-4 text-[#1B2C4E] dark:text-[#E6EEF9]"
+                className="w-11 sm:w-[4.5rem] h-auto mb-2 sm:mb-4 text-[#1B2C4E] dark:text-[#E6EEF9]"
                 aria-hidden="true"
               >
                 <text
@@ -899,56 +814,56 @@ const Homepage: React.FC<HomepageProps> = ({
                 className="font-semibold tracking-[-0.02em] text-[#2B5797] dark:text-[#60A5FA] leading-[1.05] uppercase"
                 style={{
                   fontFamily: "'Cormorant Garamond', Georgia, serif",
-                  fontSize: "clamp(2.25rem, 1.5rem + 4vw, 5rem)",
+                  fontSize: "clamp(1.95rem, 1.5rem + 4vw, 5rem)",
                 }}
               >
                 AWS Student <br />
-                <span>Builder Groups</span>
+                <span className="whitespace-nowrap">Builder Groups</span>
               </h1>
 
               {/* Ornamental Diamond-Capped Dividers Flanking Bhopal Wordmark */}
-              <div className="mt-5 sm:mt-6 w-full max-w-xl flex items-center justify-center gap-3 sm:gap-6 px-2">
-                <div className="flex-1 text-center">
-                  <p className="text-[10.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide">
+              <div className="mt-3.5 sm:mt-6 w-full max-w-[20.5rem] sm:max-w-xl flex items-center justify-center gap-2.5 sm:gap-6 px-1 sm:px-2">
+                <div className="flex-1 text-center min-w-0">
+                  <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide whitespace-nowrap">
                     VIT Bhopal
                   </p>
-                  <div className="flex items-center my-2">
+                  <div className="flex items-center my-1.5 sm:my-2">
                     <span className="h-[1px] flex-1 bg-[#1B2C4E] dark:bg-[#93C5FD]/60" />
                     <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] dark:bg-[#93C5FD] flex-none" />
                   </div>
-                  <p className="text-[10.5px] sm:text-xs font-medium text-[#2B5797] dark:text-[#60A5FA] tracking-wide">
+                  <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] dark:text-[#60A5FA] tracking-wide whitespace-nowrap">
                     AWS Cloud Club
                   </p>
                 </div>
 
                 <span
-                  className="text-2xl sm:text-4xl md:text-[2.65rem] text-[#1B2C4E] dark:text-[#E6EEF9] leading-none px-1 select-none"
+                  className="text-[1.65rem] sm:text-4xl md:text-[2.65rem] text-[#1B2C4E] dark:text-[#E6EEF9] leading-none px-0.5 sm:px-1 flex-none select-none"
                   style={{ fontFamily: "'Rozha One', Georgia, serif" }}
                   aria-label="Bhopal"
                 >
                   भोपाल
                 </span>
 
-                <div className="flex-1 text-center">
-                  <p className="text-[10.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide">
+                <div className="flex-1 text-center min-w-0">
+                  <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide whitespace-nowrap">
                     Build • Learn
                   </p>
-                  <div className="flex items-center my-2">
+                  <div className="flex items-center my-1.5 sm:my-2">
                     <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] dark:bg-[#93C5FD] flex-none" />
                     <span className="h-[1px] flex-1 bg-[#1B2C4E] dark:bg-[#93C5FD]/60" />
                   </div>
-                  <p className="text-[10.5px] sm:text-xs font-medium text-[#2B5797] dark:text-[#60A5FA] tracking-wide">
+                  <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] dark:text-[#60A5FA] tracking-wide whitespace-nowrap">
                     Innovate Together
                   </p>
                 </div>
               </div>
 
               {/* Refined Actions */}
-              <div className="mt-7 sm:mt-9 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 w-full max-w-lg sm:max-w-none">
+              <div className="mt-5 sm:mt-9 flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 max-w-[21rem] sm:max-w-none">
                 <button
                   type="button"
                   onClick={() => onNavigate("events")}
-                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 rounded-lg bg-[#1B2C4E] dark:bg-[#2B5797] hover:bg-[#2B5797] dark:hover:bg-[#3B82F6] border border-[#1B2C4E] dark:border-[#2B5797] text-[#F8FAFD] text-xs font-semibold uppercase tracking-[0.08em] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#1B2C4E] dark:bg-[#2B5797] hover:bg-[#2B5797] dark:hover:bg-[#3B82F6] border border-[#1B2C4E] dark:border-[#2B5797] text-[#F8FAFD] text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 whitespace-nowrap"
                 >
                   <span>Explore Events</span>
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -958,14 +873,14 @@ const Homepage: React.FC<HomepageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate("topics")}
-                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 rounded-lg bg-[#D8E3F2]/80 dark:bg-[#162238] hover:bg-[#D8E3F2] dark:hover:bg-[#1E293B] border border-[#8A9EBC]/60 dark:border-[#334A6E] text-[#1B2C4E] dark:text-[#E6EEF9] text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
+                  className="inline-flex items-center justify-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#D8E3F2]/80 dark:bg-[#162238] hover:bg-[#D8E3F2] dark:hover:bg-[#1E293B] border border-[#8A9EBC]/60 dark:border-[#334A6E] text-[#1B2C4E] dark:text-[#E6EEF9] text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 whitespace-nowrap"
                 >
                   <span>Explore Domains</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate(settings.isHiringOpen ? "recruitment" : "about")}
-                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 rounded-lg bg-[#F8FAFD] dark:bg-[#0F172A] hover:bg-[#D8E3F2]/45 dark:hover:bg-[#1E293B] border border-[#8A9EBC]/55 dark:border-[#334A6E] hover:border-[#2B5797] text-[#2B5797] dark:text-[#60A5FA] text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
+                  className="inline-flex items-center justify-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#F8FAFD] dark:bg-[#0F172A] hover:bg-[#D8E3F2]/45 dark:hover:bg-[#1E293B] border border-[#8A9EBC]/55 dark:border-[#334A6E] hover:border-[#2B5797] text-[#2B5797] dark:text-[#60A5FA] text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 whitespace-nowrap"
                 >
                   <span>{settings.isHiringOpen ? "Join Core Team" : "Meet the Builders"}</span>
                 </button>
@@ -973,7 +888,7 @@ const Homepage: React.FC<HomepageProps> = ({
             </div>
 
             {/* Extra bottom space dedicated to expanded lake water & reflection */}
-            <div className="h-[3.75rem] sm:h-[5.25rem] lg:h-[6.5rem] w-full pointer-events-none" aria-hidden="true" />
+            <div className="order-3 sm:order-none h-[2.25rem] sm:h-[5.25rem] lg:h-[6.5rem] w-full pointer-events-none" aria-hidden="true" />
           </section>
 
           <AnnouncementBanner
@@ -1047,7 +962,14 @@ const Homepage: React.FC<HomepageProps> = ({
                 </div>
                 <div className="lg:col-span-1 flex justify-center lg:justify-end">
                   <div className="relative w-full max-w-sm aspect-video bg-[#D8E3F2] dark:bg-[#162238] border border-[#8A9EBC]/50 dark:border-[#243554] rounded-xl overflow-hidden shadow-md">
-                    <video className="w-full h-full object-cover opacity-90" autoPlay muted loop playsInline preload="metadata">
+                    <video
+                      ref={promoVideoRef}
+                      className="w-full h-full object-cover opacity-90"
+                      preload="none"
+                      muted
+                      loop
+                      playsInline
+                    >
                       <source src={getImageUrl("Video-182.mp4")} type="video/mp4" />
                     </video>
                   </div>
@@ -1104,7 +1026,7 @@ const Homepage: React.FC<HomepageProps> = ({
                         const ext = n === 6 ? "jpg" : "JPG";
                         return (
                           <div key={n} className="h-32 rounded-xl overflow-hidden relative flex-none border border-[#D8E3F2] dark:border-[#243554] shadow-sm">
-                            <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" />
+                            <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                             <div className="absolute inset-0 bg-[#1B2C4E]/10"></div>
                           </div>
                         );
@@ -1113,7 +1035,7 @@ const Homepage: React.FC<HomepageProps> = ({
                         const ext = n === 6 ? "jpg" : "JPG";
                         return (
                           <div key={`dup-${n}`} className="h-32 rounded-xl overflow-hidden relative flex-none border border-[#D8E3F2] dark:border-[#243554] shadow-sm">
-                            <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" />
+                            <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                             <div className="absolute inset-0 bg-[#1B2C4E]/10"></div>
                           </div>
                         );
@@ -1223,7 +1145,7 @@ const Homepage: React.FC<HomepageProps> = ({
                 ].map((member, i) => (
                   <div key={i} className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] p-6 rounded-xl text-center flex flex-col items-center hover:border-[#2B5797] dark:hover:border-[#60A5FA] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200">
                     <div className="w-24 h-24 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 dark:border-[#334A6E] shadow-sm">
-                      <img src={member.img} alt={member.name} className="object-cover w-full h-full" loading="lazy" />
+                      <img src={member.img} alt={member.name} className="object-cover w-full h-full" loading="lazy" decoding="async" />
                     </div>
                     <h3 className="text-base font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-0.5">{member.name}</h3>
                     <p className="text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] mb-3">{member.role}</p>

@@ -102,7 +102,7 @@ h4, h5, h6 {
   background-size: 40px 40px;
 }
 
-/* === Hero Lake Gentle Shimmer & Bird Hover Animations (GPU-composited only) === */
+/* === Hero Lake Gentle Shimmer & Boat/Bird Animations (GPU-composited only) === */
 @keyframes lake-sheen-drift {
   0%, 100% {
     transform: translate3d(-4%, 0, 0);
@@ -111,6 +111,33 @@ h4, h5, h6 {
   50% {
     transform: translate3d(4%, 0, 0);
     opacity: 0.45;
+  }
+}
+
+@keyframes boat-bob-y {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes boat-rock {
+  0%, 100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+
+@keyframes boat-drift-x {
+  0%, 100% {
+    transform: translate3d(0px, 0, 0);
+  }
+  50% {
+    transform: translate3d(24px, 0, 0);
   }
 }
 
@@ -150,6 +177,22 @@ h4, h5, h6 {
   .lake-sheen-drift {
     animation: lake-sheen-drift 9s ease-in-out infinite;
     will-change: transform, opacity;
+  }
+
+  .boat-drift-x {
+    animation: boat-drift-x 18s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .boat-bob-y {
+    animation: boat-bob-y 4s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .boat-rock {
+    animation: boat-rock 5.5s ease-in-out infinite;
+    transform-origin: center bottom;
+    will-change: transform;
   }
 
   .bird-hover-1 {
