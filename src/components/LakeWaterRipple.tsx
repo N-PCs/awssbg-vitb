@@ -119,8 +119,8 @@ const LakeWaterRipple: React.FC<LakeWaterRippleProps> = ({ isRevealed }) => {
       if (rect.width <= 0 || rect.height <= 0) return;
 
       const scale = rect.width / SRC_W;
-      const nextH = Math.max(96, Math.min(280, Math.round(rect.height / scale)));
-      if (!bufferCanvas || Math.abs(nextH - bufH) > 4) {
+      const nextH = Math.max(84, Math.min(280, Math.round(rect.height / scale)));
+      if (!bufferCanvas || Math.abs(nextH - bufH) > 2) {
         bufH = nextH;
         canvas.width = SRC_W;
         canvas.height = bufH;
@@ -247,7 +247,7 @@ const LakeWaterRipple: React.FC<LakeWaterRippleProps> = ({ isRevealed }) => {
   return (
     <div
       ref={containerRef}
-      className={`absolute inset-x-0 top-[90.6%] bottom-[-3.75rem] sm:bottom-[-5.25rem] lg:bottom-[-6.5rem] z-[6] overflow-hidden pointer-events-none transition-opacity duration-700 ${
+      className={`absolute inset-x-0 top-[90.6%] bottom-[-2.25rem] sm:bottom-[-5.25rem] lg:bottom-[-6.5rem] z-[6] overflow-hidden pointer-events-none transition-opacity duration-700 ${
         isRevealed ? "opacity-100" : "opacity-0"
       }`}
     >

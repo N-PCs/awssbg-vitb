@@ -125,25 +125,25 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
             : 'opacity-0 pointer-events-none'
         } backdrop-blur-md`}
       >
-        <div className="flex items-center justify-between h-14 px-5">
-          <div className="flex items-center gap-3 cursor-pointer group" onClick={handleBrandClick}>
+        <div className="flex items-center justify-between h-14 px-3.5 sm:px-5">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer group" onClick={handleBrandClick}>
             <div
               data-brand-logo-target="true"
-              className={`w-10 h-10 flex-none rounded-full overflow-hidden bg-[#1B2C4E] border border-[#2B5797]/40 shadow-[0_4px_12px_rgba(27,44,78,0.18)] group-hover:border-[#2B5797] group-hover:shadow-[0_6px_16px_rgba(43,87,151,0.28)] transition-[border-color,box-shadow] duration-300 ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 flex-none rounded-full overflow-hidden bg-[#1B2C4E] border border-[#2B5797]/40 shadow-[0_4px_12px_rgba(27,44,78,0.18)] group-hover:border-[#2B5797] group-hover:shadow-[0_6px_16px_rgba(43,87,151,0.28)] transition-[border-color,box-shadow] duration-300 ${
                 isLogoDocked ? 'opacity-100' : 'opacity-0'
               }`}
             >
               <BrandLogo className="w-full h-full" />
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <span
-                className="text-[#1B2C4E] font-semibold text-[13px] sm:text-[14px] tracking-[-0.01em] leading-tight"
+                className="text-[#1B2C4E] font-semibold text-[11.5px] sm:text-[14px] tracking-[-0.01em] leading-tight whitespace-nowrap truncate"
                 style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
               >
                 AWS Student Builder Group
               </span>
               <span
-                className="text-[#2B5797] font-medium text-[10px] sm:text-[11px] tracking-[0.14em] uppercase leading-tight mt-0.5"
+                className="text-[#2B5797] font-medium text-[9px] sm:text-[11px] tracking-[0.14em] uppercase leading-tight mt-0.5 whitespace-nowrap"
                 style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
               >
                 VIT BHOPAL

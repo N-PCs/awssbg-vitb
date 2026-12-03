@@ -335,14 +335,13 @@ const Homepage: React.FC<HomepageProps> = ({
           ══════════════════════════════════════════════════════════════ */}
           <section
             id="home"
-            className="relative w-full overflow-hidden pt-20 bg-[#F8FAFD]"
+            className="relative w-full overflow-hidden pt-20 bg-[#F8FAFD] min-h-[100svh] flex flex-col sm:block sm:min-h-0"
           >
-            {/* Full-Bleed Soft Glacial Corner Swooshes with Masked Mughal Jali Lattice */}
+            {/* Top-Left Soft Glacial Corner Swoosh with Masked Mughal Jali Lattice (proportional aspect prevents mobile stretch) */}
             <svg
-              viewBox="0 0 1440 900"
-              preserveAspectRatio="none"
+              viewBox="0 0 430 320"
               aria-hidden="true"
-              className={`absolute inset-0 w-full h-full pointer-events-none z-10 transition-opacity duration-700 ${
+              className={`absolute top-0 left-0 w-40 sm:w-80 lg:w-[27rem] h-auto pointer-events-none z-10 transition-opacity duration-700 ${
                 isHeroRevealed ? "opacity-100" : "opacity-0"
               }`}
             >
@@ -397,8 +396,8 @@ const Homepage: React.FC<HomepageProps> = ({
               <rect
                 x="0"
                 y="0"
-                width="1440"
-                height="900"
+                width="430"
+                height="320"
                 fill="url(#mughalJaliPattern)"
                 clipPath="url(#cornerSwooshClip)"
                 opacity="0.05"
@@ -407,7 +406,7 @@ const Homepage: React.FC<HomepageProps> = ({
 
             {/* Top-Right VIT Bhopal Emblem */}
             <div
-              className={`absolute top-[5.25rem] sm:top-24 right-5 sm:right-10 lg:right-12 z-30 pointer-events-none select-none transition-all duration-700 delay-200 ${
+              className={`absolute top-[5.25rem] sm:top-24 right-4 sm:right-10 lg:right-12 z-30 pointer-events-none select-none transition-all duration-700 delay-200 ${
                 isHeroRevealed ? "opacity-90 translate-y-0" : "opacity-0 -translate-y-1"
               }`}
             >
@@ -416,15 +415,15 @@ const Homepage: React.FC<HomepageProps> = ({
                 alt="VIT Bhopal University"
                 decoding="async"
                 {...({ fetchpriority: "high" } as Record<string, string>)}
-                className="h-7 sm:h-9 lg:h-10 w-auto object-contain"
+                className="h-5 sm:h-9 lg:h-10 w-auto object-contain"
               />
             </div>
 
-            {/* Delicate Upper-Right Minimalist Bird Silhouettes (in-place wing-flap & hover) */}
+            {/* Delicate Upper-Right Minimalist Bird Silhouettes (over mosque sky on mobile; upper-right on desktop) */}
             <svg
               viewBox="0 0 180 76"
               aria-hidden="true"
-              className={`absolute top-36 sm:top-40 right-6 sm:right-16 lg:right-24 w-24 sm:w-32 h-auto text-[#1B2C4E] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
+              className={`absolute bottom-[11.5rem] right-4 sm:bottom-auto sm:top-40 sm:right-16 lg:right-24 w-16 sm:w-32 h-auto text-[#1B2C4E] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
                 isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 translate-x-3"
               }`}
             >
@@ -564,11 +563,11 @@ const Homepage: React.FC<HomepageProps> = ({
               </g>
             </svg>
 
-            {/* Delicate Upper-Left Minimalist Bird Silhouettes (in-place wing-flap & hover) */}
+            {/* Delicate Upper-Left Minimalist Bird Silhouettes (over hills sky on mobile; upper-left on desktop) */}
             <svg
               viewBox="0 0 180 76"
               aria-hidden="true"
-              className={`absolute top-44 sm:top-48 left-6 sm:left-16 lg:left-24 w-20 sm:w-28 h-auto text-[#1B2C4E] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
+              className={`absolute bottom-[10rem] left-4 sm:bottom-auto sm:top-48 sm:left-16 lg:left-24 w-16 sm:w-28 h-auto text-[#1B2C4E] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
                 isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 -translate-x-3"
               }`}
             >
@@ -683,7 +682,7 @@ const Homepage: React.FC<HomepageProps> = ({
             </svg>
 
             {/* Full-Bleed Bhopal Skyline & 60fps Hardware-Composited Water Ripples */}
-            <div className="absolute inset-x-0 bottom-[3.75rem] sm:bottom-[5.25rem] lg:bottom-[6.5rem] w-full aspect-[978/562] pointer-events-none z-20 select-none">
+            <div className="relative order-2 -mt-10 sm:mt-0 sm:order-none sm:absolute sm:inset-x-0 sm:bottom-[5.25rem] lg:bottom-[6.5rem] w-full aspect-[978/562] pointer-events-none z-20 select-none">
               {/* 1. Smooth 60fps Scanline Water Ripple Canvas (replaces heavy CPU SVG feTurbulence) */}
               <LakeWaterRipple isRevealed={isHeroRevealed} />
 
@@ -763,21 +762,21 @@ const Homepage: React.FC<HomepageProps> = ({
               <div className="absolute inset-x-0 top-0 z-10 h-14 bg-gradient-to-b from-[#F8FAFD] to-transparent" />
             </div>
 
-            {/* Airy Centerpiece Typography Composition (preserves exact vertical position) */}
+            {/* Airy Centerpiece Typography Composition (fills upper mobile viewport cleanly; centered overlay on sm+) */}
             <div
-              className={`relative z-30 min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center text-center px-6 pt-10 sm:pt-12 pb-44 sm:pb-52 lg:pb-60 transition-all duration-[850ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`relative z-30 order-1 sm:order-none flex-1 sm:flex-none sm:min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-9 sm:pt-12 pb-2 sm:pb-52 lg:pb-60 transition-all duration-[850ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
               }`}
             >
               {/* Heritage Coordinates Kicker */}
-              <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#8A9EBC] mb-3 sm:mb-4">
+              <p className="text-[9.5px] sm:text-[11px] font-mono uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[#8A9EBC] mb-2 sm:mb-4">
                 23.2599° N, 77.4126° E • BHOPAL
               </p>
 
               {/* Crisp AWS Smile Mark */}
               <svg
                 viewBox="0 0 120 52"
-                className="w-14 sm:w-[4.5rem] h-auto mb-3 sm:mb-4 text-[#1B2C4E]"
+                className="w-11 sm:w-[4.5rem] h-auto mb-2 sm:mb-4 text-[#1B2C4E]"
                 aria-hidden="true"
               >
                 <text
@@ -811,56 +810,56 @@ const Homepage: React.FC<HomepageProps> = ({
 
               {/* Editorial Serif Display Title */}
               <h1
-                className="text-4xl sm:text-6xl md:text-7xl lg:text-[5rem] font-semibold tracking-[-0.02em] text-[#2B5797] leading-[1.05] uppercase"
+                className="text-[1.95rem] sm:text-6xl md:text-7xl lg:text-[5rem] font-semibold tracking-[-0.02em] text-[#2B5797] leading-[1.05] uppercase"
                 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
               >
                 AWS Student <br />
-                <span>Builder Groups</span>
+                <span className="whitespace-nowrap">Builder Groups</span>
               </h1>
 
               {/* Ornamental Diamond-Capped Dividers Flanking Bhopal Wordmark */}
-              <div className="mt-5 sm:mt-6 w-full max-w-xl flex items-center justify-center gap-4 sm:gap-6 px-2">
-                <div className="flex-1 text-center">
-                  <p className="text-[11px] sm:text-xs font-semibold text-[#1B2C4E] tracking-wide">
+              <div className="mt-3.5 sm:mt-6 w-full max-w-[20.5rem] sm:max-w-xl flex items-center justify-center gap-2.5 sm:gap-6 px-1 sm:px-2">
+                <div className="flex-1 text-center min-w-0">
+                  <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] tracking-wide whitespace-nowrap">
                     VIT Bhopal
                   </p>
-                  <div className="flex items-center my-2">
+                  <div className="flex items-center my-1.5 sm:my-2">
                     <span className="h-[1px] flex-1 bg-[#1B2C4E]" />
                     <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] flex-none" />
                   </div>
-                  <p className="text-[11px] sm:text-xs font-medium text-[#2B5797] tracking-wide">
+                  <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] tracking-wide whitespace-nowrap">
                     AWS Cloud Club
                   </p>
                 </div>
 
                 <span
-                  className="text-3xl sm:text-4xl md:text-[2.65rem] text-[#1B2C4E] leading-none px-1 select-none"
+                  className="text-[1.65rem] sm:text-4xl md:text-[2.65rem] text-[#1B2C4E] leading-none px-0.5 sm:px-1 flex-none select-none"
                   style={{ fontFamily: "'Rozha One', Georgia, serif" }}
                   aria-label="Bhopal"
                 >
                   भोपाल
                 </span>
 
-                <div className="flex-1 text-center">
-                  <p className="text-[11px] sm:text-xs font-semibold text-[#1B2C4E] tracking-wide">
+                <div className="flex-1 text-center min-w-0">
+                  <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] tracking-wide whitespace-nowrap">
                     Build • Learn
                   </p>
-                  <div className="flex items-center my-2">
+                  <div className="flex items-center my-1.5 sm:my-2">
                     <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] flex-none" />
                     <span className="h-[1px] flex-1 bg-[#1B2C4E]" />
                   </div>
-                  <p className="text-[11px] sm:text-xs font-medium text-[#2B5797] tracking-wide">
+                  <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] tracking-wide whitespace-nowrap">
                     Innovate Together
                   </p>
                 </div>
               </div>
 
               {/* Refined Actions */}
-              <div className="mt-8 sm:mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-3.5">
+              <div className="mt-5 sm:mt-9 flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 max-w-[21rem] sm:max-w-none">
                 <button
                   type="button"
                   onClick={() => onNavigate("events")}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#1B2C4E] hover:bg-[#2B5797] border border-[#1B2C4E] hover:border-[#2B5797] text-[#F8FAFD] text-xs font-semibold uppercase tracking-[0.08em] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+                  className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#1B2C4E] hover:bg-[#2B5797] border border-[#1B2C4E] hover:border-[#2B5797] text-[#F8FAFD] text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 whitespace-nowrap"
                 >
                   <span>Explore Events</span>
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -870,14 +869,14 @@ const Homepage: React.FC<HomepageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate("topics")}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#D8E3F2]/80 hover:bg-[#D8E3F2] border border-[#8A9EBC]/60 text-[#1B2C4E] text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
+                  className="inline-flex items-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#D8E3F2]/80 hover:bg-[#D8E3F2] border border-[#8A9EBC]/60 text-[#1B2C4E] text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 whitespace-nowrap"
                 >
                   <span>Explore Domains</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate(settings.isHiringOpen ? "recruitment" : "about")}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#F8FAFD] hover:bg-[#D8E3F2]/45 border border-[#8A9EBC]/55 hover:border-[#2B5797] text-[#2B5797] text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
+                  className="inline-flex items-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#F8FAFD] hover:bg-[#D8E3F2]/45 border border-[#8A9EBC]/55 hover:border-[#2B5797] text-[#2B5797] text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 whitespace-nowrap"
                 >
                   <span>{settings.isHiringOpen ? "Join Core Team" : "Meet the Builders"}</span>
                 </button>
@@ -885,7 +884,7 @@ const Homepage: React.FC<HomepageProps> = ({
             </div>
 
             {/* Extra bottom space dedicated to expanded lake water & reflection */}
-            <div className="h-[3.75rem] sm:h-[5.25rem] lg:h-[6.5rem] w-full pointer-events-none" aria-hidden="true" />
+            <div className="order-3 sm:order-none h-[2.25rem] sm:h-[5.25rem] lg:h-[6.5rem] w-full pointer-events-none" aria-hidden="true" />
           </section>
 
           <AnnouncementBanner
