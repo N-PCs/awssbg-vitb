@@ -12,10 +12,10 @@ interface IntroSplashProps {
 
 type InternalStage = 'entering' | 'holding' | 'flying' | 'settling' | 'done';
 
-const MIN_SHOWCASE_MS = 1150;
-const MAX_WAIT_MS = 2200;
-const FLIGHT_DURATION_MS = 860;
-const HANDOFF_DURATION_MS = 140;
+const MIN_SHOWCASE_MS = 450;
+const MAX_WAIT_MS = 950;
+const FLIGHT_DURATION_MS = 600;
+const HANDOFF_DURATION_MS = 120;
 
 const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
   const [stage, setStage] = useState<InternalStage>('entering');
@@ -42,7 +42,9 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
     });
 
     let minElapsed = false;
-    let docReady = document.readyState === 'complete';
+    // Do not block splash reveal on heavy below-the-fold images/videos (`window.load`);
+    // reveal as soon as DOM is interactive/complete and showcase minimum elapses.
+    let docReady = document.readyState !== 'loading';
     const timers: number[] = [];
 
     const startReveal = () => {
@@ -119,18 +121,18 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
       }, isReduced ? 500 : MAX_WAIT_MS)
     );
 
-    const handleLoad = () => {
+    const handleDomReady = () => {
       docReady = true;
       tryStart();
     };
 
     if (!docReady) {
-      window.addEventListener('load', handleLoad, { once: true });
+      document.addEventListener('DOMContentLoaded', handleDomReady, { once: true });
     }
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('load', handleLoad);
+      document.removeEventListener('DOMContentLoaded', handleDomReady);
       timers.forEach((t) => window.clearTimeout(t));
       document.body.style.overflow = prevOverflow;
     };

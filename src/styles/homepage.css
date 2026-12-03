@@ -134,18 +134,7 @@ h4, h5, h6 {
   background-size: 40px 40px;
 }
 
-/* === Hero Lake Natural Water Ripples & Floating Boat Animations === */
-@keyframes lake-sheen-drift {
-  0%, 100% {
-    transform: translate3d(-4%, 0, 0);
-    opacity: 0.28;
-  }
-  50% {
-    transform: translate3d(4%, 0, 0);
-    opacity: 0.48;
-  }
-}
-
+/* === Hero Boat & In-Place Bird Animations === */
 @keyframes boat-bob-y {
   0%, 100% {
     transform: translate3d(0, 0px, 0);
@@ -191,23 +180,7 @@ h4, h5, h6 {
   }
 }
 
-.lake-ripple-surface {
-  filter: url(#lakeWaterRipples);
-  will-change: filter;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lake-ripple-surface {
-    filter: none;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .lake-sheen-drift {
-    animation: lake-sheen-drift 9s ease-in-out infinite;
-    will-change: transform, opacity;
-  }
-
   .boat-drift-x {
     animation: boat-drift-x 18s ease-in-out infinite;
     will-change: transform;
