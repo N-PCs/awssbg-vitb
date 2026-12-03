@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import DockNavbar from "./DockNavbar";
 import SponsorSection from "./SponsorSection";
 import AnnouncementBanner from "./AnnouncementBanner";
+import LakeWaterRipple from "./LakeWaterRipple";
 import { useIntroPhase } from "./IntroSplash";
 import { apiClient } from "../lib/apiClient";
 import type { AnnouncementRecord, EventRecord, SystemSettings } from "../shared/types";
@@ -42,6 +43,30 @@ const Homepage: React.FC<HomepageProps> = ({
   const [contactBody, setContactBody] = useState("");
   const [contactSent, setContactSent] = useState(false);
   const [contactErr, setContactErr] = useState<string | null>(null);
+  const promoVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") return;
+    const videoEl = promoVideoRef.current;
+    if (!videoEl) return;
+
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          if (videoEl.preload !== "auto") {
+            videoEl.preload = "auto";
+          }
+          videoEl.play().catch(() => {});
+        } else {
+          videoEl.pause();
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    obs.observe(videoEl);
+    return () => obs.disconnect();
+  }, []);
 
   const domainCards1 = [
     {
@@ -312,67 +337,6 @@ const Homepage: React.FC<HomepageProps> = ({
             id="home"
             className="relative w-full overflow-hidden pt-20 bg-[#F8FAFD]"
           >
-            {/* Natural Optical Water Ripple Filter (horizontal lake refraction via traveling Perlin offset) */}
-            <svg
-              width="1"
-              height="1"
-              className="absolute opacity-0 pointer-events-none overflow-hidden"
-              aria-hidden="true"
-            >
-              <defs>
-                <filter
-                  id="lakeWaterRipples"
-                  x="-15%"
-                  y="-15%"
-                  width="130%"
-                  height="130%"
-                  colorInterpolationFilters="sRGB"
-                >
-                  <feTurbulence
-                    type="fractalNoise"
-                    baseFrequency="0.009 0.068"
-                    numOctaves="2"
-                    seed="5"
-                    result="noise"
-                  >
-                    <animate
-                      attributeName="baseFrequency"
-                      dur="5.5s"
-                      values="0.008 0.058; 0.013 0.088; 0.008 0.058"
-                      repeatCount="indefinite"
-                    />
-                  </feTurbulence>
-                  <feOffset in="noise" dx="0" dy="0" result="driftingNoise">
-                    <animate
-                      attributeName="dy"
-                      dur="4.2s"
-                      values="-38; 38; -38"
-                      calcMode="spline"
-                      keyTimes="0; 0.5; 1"
-                      keySplines="0.45 0.05 0.55 0.95; 0.45 0.05 0.55 0.95"
-                      repeatCount="indefinite"
-                    />
-                    <animate
-                      attributeName="dx"
-                      dur="6.8s"
-                      values="-28; 28; -28"
-                      calcMode="spline"
-                      keyTimes="0; 0.5; 1"
-                      keySplines="0.45 0.05 0.55 0.95; 0.45 0.05 0.55 0.95"
-                      repeatCount="indefinite"
-                    />
-                  </feOffset>
-                  <feDisplacementMap
-                    in="SourceGraphic"
-                    in2="driftingNoise"
-                    scale="14"
-                    xChannelSelector="R"
-                    yChannelSelector="G"
-                  />
-                </filter>
-              </defs>
-            </svg>
-
             {/* Full-Bleed Soft Glacial Corner Swooshes with Masked Mughal Jali Lattice */}
             <svg
               viewBox="0 0 1440 900"
@@ -450,6 +414,8 @@ const Homepage: React.FC<HomepageProps> = ({
               <img
                 src={getImageUrl("vit-bhopal-logo.png")}
                 alt="VIT Bhopal University"
+                decoding="async"
+                {...({ fetchpriority: "high" } as Record<string, string>)}
                 className="h-7 sm:h-9 lg:h-10 w-auto object-contain"
               />
             </div>
@@ -716,98 +682,12 @@ const Homepage: React.FC<HomepageProps> = ({
               </g>
             </svg>
 
-            {/* Full-Bleed Bhopal Skyline & Extended Natural Rippling Lake */}
+            {/* Full-Bleed Bhopal Skyline & 60fps Hardware-Composited Water Ripples */}
             <div className="absolute inset-x-0 bottom-[3.75rem] sm:bottom-[5.25rem] lg:bottom-[6.5rem] w-full aspect-[978/562] pointer-events-none z-20 select-none">
-              {/* 1. Seamless True-Axis Extended Water Reflection BEHIND crisp skyline & boat (anchored right at shoreline y=90.6%) */}
-              <div
-                className={`absolute inset-x-0 top-[90.6%] bottom-[-3.75rem] sm:bottom-[-5.25rem] lg:bottom-[-6.5rem] z-0 overflow-hidden transition-opacity duration-1000 delay-200 ${
-                  isHeroRevealed ? "opacity-100" : "opacity-0"
-                }`}
-              >
-                {/* Soft base lake tint right at shoreline so semi-transparent PNG water edge never exposes bright gap */}
-                <div
-                  className="absolute inset-x-0 top-0 h-10 pointer-events-none"
-                  style={{
-                    background:
-                      "linear-gradient(to bottom, rgba(43,87,151,0.16) 0%, rgba(138,158,188,0.08) 55%, transparent 100%)",
-                  }}
-                />
+              {/* 1. Smooth 60fps Scanline Water Ripple Canvas (replaces heavy CPU SVG feTurbulence) */}
+              <LakeWaterRipple isRevealed={isHeroRevealed} />
 
-                {/* Offset mirror so dark treeline & mosque base (orig y=89.0%) meet waterline y=90.8% seamlessly with zero pale gap */}
-                <div
-                  className="lake-ripple-surface relative w-full aspect-[978/562]"
-                  style={{
-                    transform: "translateY(-10.8%)",
-                    WebkitMaskImage:
-                      "linear-gradient(to bottom, black 0%, black 46%, transparent 98%)",
-                    maskImage:
-                      "linear-gradient(to bottom, black 0%, black 46%, transparent 98%)",
-                  }}
-                >
-                  <img
-                    src={getImageUrl("hero/hero-lake-hills.png")}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover object-bottom scale-y-[-1] blur-[0.7px] opacity-85"
-                  />
-                  <img
-                    src={getImageUrl("hero/hero-taj-ul-masajid.png")}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover object-bottom scale-y-[-1] blur-[0.7px] opacity-80"
-                  />
-                </div>
-
-                {/* Natural soft sunlit shimmer warped lightly through lake optics (strictly on lower water) */}
-                <div
-                  className="lake-ripple-surface lake-sheen-drift absolute inset-x-[-6%] top-[38%] h-12 mix-blend-soft-light pointer-events-none"
-                  style={{
-                    background:
-                      "radial-gradient(ellipse 65% 45% at 50% 50%, rgba(248,250,253,0.6) 0%, rgba(216,227,242,0.25) 45%, transparent 100%)",
-                  }}
-                  aria-hidden="true"
-                />
-
-                {/* Smooth natural lake fade into #F8FAFD strictly below boat */}
-                <div
-                  className="absolute inset-x-0 top-[42%] bottom-0"
-                  style={{
-                    background:
-                      "linear-gradient(to bottom, rgba(216,227,242,0) 0%, rgba(216,227,242,0.42) 48%, #F8FAFD 98%)",
-                  }}
-                />
-              </div>
-
-              {/* 2. Rippled Upper-Lake Water Surface (100% open water below y=90.8% ripples freely with zero static overlay muting it) */}
-              <div
-                className={`absolute inset-0 z-[6] pointer-events-none transition-opacity duration-1000 delay-200 ${
-                  isHeroRevealed ? "opacity-100" : "opacity-0"
-                }`}
-                style={{
-                  clipPath: "inset(90.8% 0 0 0)",
-                }}
-              >
-                <div className="lake-ripple-surface absolute inset-0">
-                  <div
-                    className="absolute inset-0"
-                    style={{
-                      WebkitMaskImage:
-                        "linear-gradient(to bottom, transparent 89.2%, black 90.2%, black 96%, transparent 100%)",
-                      maskImage:
-                        "linear-gradient(to bottom, transparent 89.2%, black 90.2%, black 96%, transparent 100%)",
-                    }}
-                  >
-                    <img
-                      src={getImageUrl("hero/hero-lake-hills.png")}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover object-bottom"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Crisp Static Skyline Above Waterline (<=90.9%) + Razor-Sharp Boat Island */}
+              {/* 2. Crisp Static Skyline Above Waterline (<=90.9%) */}
               <div
                 className="absolute inset-0 z-10"
                 style={{
@@ -818,24 +698,28 @@ const Homepage: React.FC<HomepageProps> = ({
                 }}
               >
                 <img
-                  src={getImageUrl("hero/hero-lake-hills.png")}
+                  src={getImageUrl("hero/hero-lake-hills.webp")}
                   alt="Bhopal Upper Lake and Hills"
-                  className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[950ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  decoding="async"
+                  {...({ fetchpriority: "high" } as Record<string, string>)}
+                  className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[750ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
                   }`}
                 />
                 <img
-                  src={getImageUrl("hero/hero-taj-ul-masajid.png")}
+                  src={getImageUrl("hero/hero-taj-ul-masajid.webp")}
                   alt="Taj-ul-Masajid Bhopal"
-                  className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[950ms] delay-100 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  decoding="async"
+                  {...({ fetchpriority: "high" } as Record<string, string>)}
+                  className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[750ms] delay-75 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
                   }`}
                 />
               </div>
 
-              {/* Crisp Static Boat Island (stays sharp while surrounding lake water ripples) */}
+              {/* 3. Crisp Static Boat Island (stays sharp while surrounding lake water ripples) */}
               <div
-                className={`absolute inset-0 z-10 pointer-events-none transition-opacity duration-[950ms] ${
+                className={`absolute inset-0 z-10 pointer-events-none transition-opacity duration-700 ${
                   isHeroRevealed ? "opacity-100" : "opacity-0"
                 }`}
                 style={{
@@ -847,9 +731,11 @@ const Homepage: React.FC<HomepageProps> = ({
                 }}
               >
                 <img
-                  src={getImageUrl("hero/hero-lake-hills.png")}
+                  src={getImageUrl("hero/hero-lake-hills.webp")}
                   alt=""
                   aria-hidden="true"
+                  decoding="async"
+                  {...({ fetchpriority: "high" } as Record<string, string>)}
                   className="absolute inset-0 w-full h-full object-cover object-bottom"
                 />
               </div>
@@ -857,7 +743,7 @@ const Homepage: React.FC<HomepageProps> = ({
               {/*
                 Ready-to-enable split skyline & floating boat layer (z-20, above water & gradients):
                 1. Place /skyline-no-boat.png and /boat.png in /public
-                2. Swap hero-lake-hills.png above with /skyline-no-boat.png
+                2. Swap hero-lake-hills.webp above with /skyline-no-boat.png
                 3. Uncomment the animated boat block below:
                 <div className="absolute left-[27.5%] bottom-[4.5%] w-[8.5%] z-20 pointer-events-none">
                   <div className="boat-drift-x">
@@ -1073,7 +959,14 @@ const Homepage: React.FC<HomepageProps> = ({
                 </div>
                 <div className="lg:col-span-1 flex justify-center lg:justify-end">
                   <div className="relative w-full max-w-sm aspect-video bg-[#D8E3F2] border border-[#8A9EBC]/50 rounded-xl overflow-hidden shadow-md">
-                    <video className="w-full h-full object-cover opacity-90" autoPlay muted loop playsInline>
+                    <video
+                      ref={promoVideoRef}
+                      className="w-full h-full object-cover opacity-90"
+                      preload="none"
+                      muted
+                      loop
+                      playsInline
+                    >
                       <source src={getImageUrl("Video-182.mp4")} type="video/mp4" />
                     </video>
                   </div>
@@ -1122,7 +1015,7 @@ const Homepage: React.FC<HomepageProps> = ({
                         const ext = n === 6 ? "jpg" : "JPG";
                         return (
                           <div key={n} className="h-32 rounded-xl overflow-hidden relative flex-none border border-[#D8E3F2] shadow-sm">
-                            <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" />
+                            <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                             <div className="absolute inset-0 bg-[#1B2C4E]/10"></div>
                           </div>
                         );
@@ -1131,7 +1024,7 @@ const Homepage: React.FC<HomepageProps> = ({
                         const ext = n === 6 ? "jpg" : "JPG";
                         return (
                           <div key={`dup-${n}`} className="h-32 rounded-xl overflow-hidden relative flex-none border border-[#D8E3F2] shadow-sm">
-                            <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" />
+                            <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                             <div className="absolute inset-0 bg-[#1B2C4E]/10"></div>
                           </div>
                         );
@@ -1231,7 +1124,7 @@ const Homepage: React.FC<HomepageProps> = ({
                 ].map((member, i) => (
                   <div key={i} className="bg-[#F8FAFD] border border-[#8A9EBC]/45 p-6 rounded-xl text-center flex flex-col items-center hover:border-[#2B5797] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200">
                     <div className="w-24 h-24 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 shadow-sm">
-                      <img src={member.img} alt={member.name} className="object-cover w-full h-full" />
+                      <img src={member.img} alt={member.name} className="object-cover w-full h-full" loading="lazy" decoding="async" />
                     </div>
                     <h3 className="text-base font-bold text-[#1B2C4E] mb-0.5">{member.name}</h3>
                     <p className="text-xs font-bold text-[#2B5797] mb-3">{member.role}</p>
