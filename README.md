@@ -15,7 +15,7 @@
 
 A production-grade, full-stack community portal and operational management engine for the **AWS Student Builder Group (SBG) — VIT Bhopal University**. Unifies a high-contrast public showcase (events, two-pass registrations, recruitment, sponsors, and interactive team maps) with a **4-tier role-gated management panel**, **PostgreSQL RLS**, **atomic RPCs**, and **edge-cached hydration**.
 
-**Official Contact → [aws@vitbhopal.ac.in](mailto:aws@vitbhopal.ac.in)** &nbsp;|&nbsp; **Instagram → [@awscloudclub.vitb](https://www.instagram.com/awscloudclub.vitb)** &nbsp;|&nbsp; **LinkedIn → [AWS Cloud Club VITB](https://www.linkedin.com/company/aws-cloud-club-vitbhopaluniveristy/)**
+**Official Contact → [aws@vitbhopal.ac.in](mailto:aws@vitbhopal.ac.in)** &nbsp;|&nbsp; **Instagram → [@awscloudclub.vitb](https://www.instagram.com/awscloudclub.vitb)** &nbsp;|&nbsp; **LinkedIn → [AWS SBG VITB](https://www.linkedin.com/company/aws-cloud-club-vitbhopaluniveristy/)**
 
 </div>
 
@@ -431,7 +431,7 @@ npx vercel --prod
 
 - **Email**: [aws@vitbhopal.ac.in](mailto:aws@vitbhopal.ac.in)
 - **Instagram**: [@awscloudclub.vitb](https://www.instagram.com/awscloudclub.vitb)
-- **LinkedIn**: [AWS Cloud Club - VIT Bhopal University](https://www.linkedin.com/company/aws-cloud-club-vitbhopaluniveristy/)
+- **LinkedIn**: [AWS SBG - VIT Bhopal University](https://www.linkedin.com/company/aws-cloud-club-vitbhopaluniveristy/)
 
 ---
 

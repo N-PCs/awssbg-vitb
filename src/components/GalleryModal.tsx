@@ -18,7 +18,7 @@ const GALLERY_ITEMS = [
   { file: '9.JPG', caption: 'Closing Ceremony & Swag Distribution' },
   { file: 'IMG_0861.JPG', caption: 'Behind the Scenes — Event Operations & Logistics' },
   { file: 'IMG_0880.JPG', caption: 'Developer Community Showcase' },
-  { file: 'IMG_0920.JPG', caption: 'AWS Cloud Club VIT Bhopal Summit Moment' },
+  { file: 'IMG_0920.JPG', caption: 'AWS SBG VIT Bhopal Summit Moment' },
 ];
 
 const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
@@ -106,11 +106,10 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
               key={item.file}
               type="button"
               onClick={() => setSelectedIdx(idx)}
-              className={`flex-none w-16 h-12 sm:w-20 sm:h-14 rounded-lg overflow-hidden border-2 transition ${
-                idx === selectedIdx
+              className={`flex-none w-16 h-12 sm:w-20 sm:h-14 rounded-lg overflow-hidden border-2 transition ${idx === selectedIdx
                   ? 'border-[#2B5797] dark:border-[#60A5FA] scale-105'
                   : 'border-[#8A9EBC]/40 opacity-65 hover:opacity-100'
-              }`}
+                }`}
             >
               <img src={getImageUrl(item.file)} alt={item.caption} className="w-full h-full object-cover" loading="lazy" />
             </button>

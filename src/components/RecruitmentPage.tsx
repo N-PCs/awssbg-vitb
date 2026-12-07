@@ -136,53 +136,76 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({
           </div>
         </div>
 
-        {/* Interactive Domain Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {domains.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => setPrimaryTeam(d.id)}
-              className={`text-left p-5 rounded-xl border transition ${
-                primaryTeam === d.id
-                  ? 'bg-[#D8E3F2] dark:bg-[#1E293B] border-[#2B5797] dark:border-[#60A5FA] shadow-md shadow-[#2B5797]/10'
-                  : 'bg-white dark:bg-[#111B2E] border-[#D8E3F2] dark:border-[#243554] hover:border-[#8A9EBC]'
-              }`}
+        {!settings.isHiringOpen ? (
+          <div className="bg-white dark:bg-[#111B2E] border border-red-500/30 dark:border-red-500/30 rounded-2xl p-8 sm:p-10 text-center space-y-4 shadow-sm max-w-2xl mx-auto">
+            <h2
+              className="text-2xl sm:text-3xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider"
+              style={{ fontFamily: "'Bebas Neue', sans-serif" }}
             >
-              <div className="flex items-center justify-between mb-2">
-                <Briefcase className="w-4 h-4 text-[#2B5797] dark:text-[#60A5FA]" />
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
-                    d.isOpen
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-red-500/15 text-red-600 dark:text-red-300'
+              Applications Closed
+            </h2>
+            <p className="text-sm text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">
+              Core team recruitment is currently closed. No applications are being accepted right now—check back for the next recruitment cycle.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#1B2C4E] dark:bg-[#2B5797] hover:bg-[#2B5797] text-[#F8FAFD] text-xs font-bold uppercase tracking-wider transition"
+            >
+              Back to AWS SCD Bhopal
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Interactive Domain Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {domains.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  disabled={!d.isOpen}
+                  onClick={() => d.isOpen && setPrimaryTeam(d.id)}
+                  className={`text-left p-5 rounded-xl border transition ${
+                    !d.isOpen
+                      ? 'opacity-60 cursor-not-allowed bg-white dark:bg-[#111B2E] border-[#D8E3F2] dark:border-[#243554]'
+                      : primaryTeam === d.id
+                        ? 'bg-[#D8E3F2] dark:bg-[#1E293B] border-[#2B5797] dark:border-[#60A5FA] shadow-md shadow-[#2B5797]/10'
+                        : 'bg-white dark:bg-[#111B2E] border-[#D8E3F2] dark:border-[#243554] hover:border-[#8A9EBC]'
                   }`}
                 >
-                  {d.isOpen ? 'Open' : 'Closed'}
-                </span>
-              </div>
-              <h3 className="text-xl text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-                {d.name}
-              </h3>
-              <p className="text-[11px] text-[#2B5797] dark:text-[#60A5FA] font-semibold mb-2">{d.tagline}</p>
-              <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed mb-3">{d.description}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {d.requiredSkills.map((sk) => (
-                  <span
-                    key={sk}
-                    className="text-[10px] px-2 py-0.5 rounded bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#8A9EBC]/40 dark:border-[#334A6E] text-[#1B2C4E] dark:text-[#CBD5E1]"
-                  >
-                    {sk}
-                  </span>
-                ))}
-              </div>
-            </button>
-          ))}
-        </div>
+                  <div className="flex items-center justify-between mb-2">
+                    <Briefcase className="w-4 h-4 text-[#2B5797] dark:text-[#60A5FA]" />
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                        d.isOpen
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-red-500/15 text-red-600 dark:text-red-300'
+                      }`}
+                    >
+                      {d.isOpen ? 'Open' : 'Closed'}
+                    </span>
+                  </div>
+                  <h3 className="text-xl text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                    {d.name}
+                  </h3>
+                  <p className="text-[11px] text-[#2B5797] dark:text-[#60A5FA] font-semibold mb-2">{d.tagline}</p>
+                  <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed mb-3">{d.description}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {d.requiredSkills.map((sk) => (
+                      <span
+                        key={sk}
+                        className="text-[10px] px-2 py-0.5 rounded bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#8A9EBC]/40 dark:border-[#334A6E] text-[#1B2C4E] dark:text-[#CBD5E1]"
+                      >
+                        {sk}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              ))}
+            </div>
 
-        {/* Application Form */}
-        {settings.isHiringOpen && (
-          <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-5 sm:p-8 shadow-sm">
+            {/* Application Form */}
+            <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-5 sm:p-8 shadow-sm">
             {submitted ? (
               <div className="text-center py-8 space-y-3">
                 <CheckCircle2 className="w-12 h-12 text-emerald-600 dark:text-emerald-400 mx-auto" />
@@ -327,6 +350,7 @@ const RecruitmentPage: React.FC<RecruitmentPageProps> = ({
               </form>
             )}
           </div>
+          </>
         )}
       </main>
       <SiteFooter onNavigate={onNavigate} />

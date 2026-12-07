@@ -76,7 +76,7 @@ const faqs = [
     answer: 'Free Pass (₹0) covers community entry, keynotes, demos, and booths with a standard ticket. Premium Pass (₹200) adds a swag kit, priority seating, workshop access, and a designed Premium Ticket.',
   },
   {
-    question: 'What should I bring to VIT Bhopal on 24 Dec 2026?',
+    question: 'What should I bring to VIT Bhopal on 28 Dec 2026?',
     answer: 'Bring your valid university ID card and your Verified Digital Ticket or PDF pass. A laptop is recommended for hands-on workshops.',
   },
 ];
@@ -437,7 +437,7 @@ function CommunityDayPage({
         <section className="cd-hero" aria-labelledby="event-title">
           <div className="cd-hero-inner">
             <div className="cd-hero-copy">
-              <span className="cd-eyebrow"><span className="cd-live-dot" /> 24 Dec 2026 <span aria-hidden="true">•</span> VIT Bhopal</span>
+              <span className="cd-eyebrow"><span className="cd-live-dot" /> 28 Dec 2026 <span aria-hidden="true">•</span> Auditorium AB-1, VIT Bhopal</span>
               <h1 id="event-title">AWS Student<br /><span>Community Day</span></h1>
               <p className="cd-hero-subtitle">Flagship Campus Cloud Summit — Free Pass &amp; Premium Pass (₹{premiumPrice})</p>
               <p className="cd-hero-description">Keynotes, hands-on AWS workshops, and builder networking at VIT Bhopal.</p>
@@ -469,11 +469,11 @@ function CommunityDayPage({
           <div className="cd-summary-grid" aria-label="Event details">
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><CalendarDays aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Date</p><h2>24 Dec 2026</h2><p>10:00 AM – 5:00 PM IST</p></div>
+              <div><p className="cd-card-label">Date</p><h2>28 Dec 2026</h2><p>10:00 AM – 5:30 PM IST</p></div>
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><MapPin aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Venue</p><h2>VIT Bhopal Auditorium &amp; Cloud Labs</h2><p>{seatsRemaining === null ? 'In-Person Summit' : `${seatsRemaining} seats left`}</p></div>
+              <div><p className="cd-card-label">Venue</p><h2>Auditorium AB-1, VIT Bhopal</h2><p>{seatsRemaining === null ? '500+ Attendees' : `${seatsRemaining} seats left`}</p></div>
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><Ticket aria-hidden="true" size={19} /></span>
@@ -483,11 +483,11 @@ function CommunityDayPage({
         </section>
 
         <div className="cd-heritage-divider">
-          <div className="cd-hero-heritage" aria-label="AWS Cloud Club, VIT Bhopal; build, learn, innovate together" data-reveal>
+          <div className="cd-hero-heritage" aria-label="AWS SBG, VIT Bhopal; build, learn, innovate together" data-reveal>
             <div>
               <strong>VIT Bhopal</strong>
               <span className="cd-heritage-rule"><i /></span>
-              <span>AWS Cloud Club</span>
+              <span>AWS SBG</span>
             </div>
             <span className="cd-heritage-bhopal" lang="hi">भोपाल</span>
             <div>
@@ -505,7 +505,7 @@ function CommunityDayPage({
               <h2>AWS Student<br /><span>Community Day</span></h2>
             </div>
             <div className="cd-overview-copy" data-reveal>
-              <p className="cd-lead">One full day of keynotes, labs, and community sessions on 24 Dec 2026.</p>
+              <p className="cd-lead">One full day of keynotes, workshops, and community sessions on 28 Dec 2026.</p>
               <p>Join student developers, AWS Community Builders, and cloud architects at VIT Bhopal for sessions covering Serverless, Amazon Bedrock GenAI, DevOps, and Cloud Security.</p>
               <a className="cd-text-link" href="#focus-areas">View tracks <ArrowRight aria-hidden="true" size={16} /></a>
             </div>
@@ -747,11 +747,10 @@ function CommunityDayPage({
                       type="button"
                       aria-pressed={selectedPass === 'free'}
                       onClick={() => setSelectedPass('free')}
-                      className={`p-4 rounded-xl border-2 text-left transition ${
-                        selectedPass === 'free'
+                      className={`p-4 rounded-xl border-2 text-left transition ${selectedPass === 'free'
                           ? 'border-[#2B5797] bg-[#D8E3F2]/55'
                           : 'border-[#D8E3F2] bg-white hover:border-[#8A9EBC]'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between text-xs font-extrabold text-[#1B2C4E]">
                         <span className="inline-flex items-center gap-1.5"><Ticket className="w-4 h-4 text-[#2B5797]" /> Free Pass</span>
@@ -764,11 +763,10 @@ function CommunityDayPage({
                       type="button"
                       aria-pressed={selectedPass === 'premium'}
                       onClick={() => setSelectedPass('premium')}
-                      className={`p-4 rounded-xl border-2 text-left transition ${
-                        selectedPass === 'premium'
+                      className={`p-4 rounded-xl border-2 text-left transition ${selectedPass === 'premium'
                           ? 'border-amber-500 bg-amber-50'
                           : 'border-[#D8E3F2] bg-white hover:border-[#8A9EBC]'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between text-xs font-extrabold text-[#1B2C4E]">
                         <span className="inline-flex items-center gap-1.5"><Sparkles className="w-4 h-4 text-amber-600" /> Premium Pass</span>
@@ -786,9 +784,8 @@ function CommunityDayPage({
                       key={m}
                       type="button"
                       onClick={() => setMode(m)}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition ${
-                        mode === m ? 'bg-[#2B5797] text-white' : 'text-[#1B2C4E]/80 hover:text-[#1B2C4E]'
-                      }`}
+                      className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition ${mode === m ? 'bg-[#2B5797] text-white' : 'text-[#1B2C4E]/80 hover:text-[#1B2C4E]'
+                        }`}
                     >
                       {m}
                     </button>
@@ -1176,7 +1173,7 @@ function CommunityDayPage({
       <footer className="cd-footer">
         <div className="cd-footer-inner">
           <div className="cd-footer-brand"><span className="cd-footer-monogram">AWS</span><div><strong>AWS Student Builder Group</strong><span>VIT Bhopal</span></div></div>
-          <p>24 Dec 2026 <span aria-hidden="true">·</span> VIT Bhopal</p>
+          <p>28 Dec 2026 <span aria-hidden="true">·</span> Auditorium AB-1, VIT Bhopal</p>
           <a href="/" onClick={(e) => goHome(e, 'home')}>AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
         </div>
       </footer>

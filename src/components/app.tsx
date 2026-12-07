@@ -1,10 +1,11 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import Homepage from './homepage';
 import ErrorBoundary from './ErrorBoundary';
 import IntroSplash, { IntroPhaseContext, type IntroSplashPhase } from './IntroSplash';
 import { apiClient, readCachedPublicBootstrap } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
-import { ThemeProvider } from '../lib/theme';
 import type {
   AnnouncementRecord,
   EventRecord,
@@ -22,9 +23,6 @@ const EventModal = lazy(() => import('./EventModal'));
 type PageRoute = 'home' | 'about' | 'recruitment' | 'admin' | 'community-day';
 
 const SCROLL_TARGETS: Record<string, string> = {
-  overview: 'about',
-  'about-section': 'about',
-  topics: 'explore-cloud',
   connect: 'contact',
   contact: 'contact',
   sponsors: 'sponsors',
@@ -65,6 +63,7 @@ function AppContent() {
   const [showGallery, setShowGallery] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
   const [introPhase, setIntroPhase] = useState<IntroSplashPhase>('loading');
+  const lenisRef = useRef<Lenis | null>(null);
   const activeCommunityDayEvent =
     events.find((e) => e.category === 'Community Day' || e.slug.includes('community-day')) ||
     events[0] ||
@@ -92,6 +91,33 @@ function AppContent() {
     loadPublicData();
   }, [loadPublicData]);
 
+  // Initialize smooth Lenis scrolling & ensure light mode
+  useEffect(() => {
+    document.documentElement.classList.remove('dark');
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = window.requestAnimationFrame(raf);
+    };
+    rafId = window.requestAnimationFrame(raf);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
   // Keep browser Back/Forward buttons synchronized with SPA routes
   useEffect(() => {
     const onPopState = () => {
@@ -108,7 +134,14 @@ function AppContent() {
     let raf2 = 0;
     raf1 = window.requestAnimationFrame(() => {
       raf2 = window.requestAnimationFrame(() => {
-        document.getElementById(pendingScrollId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const targetEl = document.getElementById(pendingScrollId);
+        if (targetEl) {
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(targetEl);
+          } else {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
         setPendingScrollId(null);
       });
     });
@@ -133,7 +166,14 @@ function AppContent() {
           window.history.pushState({}, '', '/');
         }
         if (currentPage === 'home') {
-          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const targetEl = document.getElementById(sectionId);
+          if (targetEl) {
+            if (lenisRef.current) {
+              lenisRef.current.scrollTo(targetEl);
+            } else {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }
         } else {
           setCurrentPage('home');
           setPendingScrollId(sectionId);
@@ -142,7 +182,7 @@ function AppContent() {
       }
 
       const nextPage: PageRoute =
-        normalized === 'about' || normalized === 'team'
+        normalized === 'about' || normalized === 'team' || normalized === 'overview' || normalized === 'about-section'
           ? 'about'
           : normalized === 'recruitment' || normalized === 'join'
             ? 'recruitment'
@@ -157,7 +197,11 @@ function AppContent() {
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(0);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     },
     [currentPage]
   );
@@ -226,9 +270,7 @@ function AppContent() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider>
-        <AppContent />
-      </ThemeProvider>
+      <AppContent />
     </ErrorBoundary>
   );
 }

@@ -16,21 +16,6 @@
   accent-color: #2B5797;
 }
 
-:root.dark,
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
-  color-scheme: dark;
-  --bg-primary: #0B1220;
-  --bg-secondary: #121C2E;
-  --bg-surface: #162238;
-  --accent-muted: #647CA1;
-  --accent-primary: #60A5FA;
-  --text-strong: #E6EEF9;
-  --text-ink: #CBD5E1;
-  --scrollbar-track: #0B1220;
-  --scrollbar-thumb: #334A6E;
-  accent-color: #60A5FA;
-}
-
 * {
   margin: 0;
   padding: 0;

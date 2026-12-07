@@ -111,10 +111,10 @@ const TicketPassCard: React.FC<TicketPassCardProps> = ({
               </h3>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1">
-                  <CalendarDays className="w-3.5 h-3.5 text-amber-300" /> 24 Dec 2026
+                  <CalendarDays className="w-3.5 h-3.5 text-amber-300" /> 28 Dec 2026
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-amber-300" /> VIT Bhopal Auditorium
+                  <MapPin className="w-3.5 h-3.5 text-amber-300" /> Auditorium AB-1, VIT Bhopal
                 </span>
               </div>
             </div>
@@ -204,7 +204,7 @@ const TicketPassCard: React.FC<TicketPassCardProps> = ({
             {source.eventTitle}
           </h3>
           <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-            24 Dec 2026 • VIT Bhopal Auditorium
+            28 Dec 2026 • Auditorium AB-1, VIT Bhopal
           </p>
         </div>
 

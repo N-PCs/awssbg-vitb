@@ -38,19 +38,23 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     );
     expect(html).toContain('AWS Student');
     expect(html).toContain('Community Day');
+    expect(html).toContain('Register for Event');
     expect(html).toContain('Book Ticket &amp; Verify');
     expect(html).toContain('Sponsor');
     expect(html).toContain('Submit Sponsorship Inquiry');
     expect(html).toContain('Send Message');
     expect(html).toContain('Management Portal');
     expect(html).toContain('Tiro Devanagari Hindi');
+    expect(html).not.toContain('Explore Domains');
+    expect(html).not.toContain('Join Core Team');
   });
 
-  it('renders the dedicated Community Day page with auth gate, booking, verification, and 24 Dec 2026', () => {
+  it('renders the dedicated Community Day page with auth gate, booking, verification, and 28 Dec 2026', () => {
     const html = renderToString(<CommunityDayPage />);
     expect(html).toContain('AWS Student');
     expect(html).toContain('Community Day');
-    expect(html).toContain('24 Dec 2026');
+    expect(html).toContain('28 Dec 2026');
+    expect(html).toContain('Auditorium AB-1');
     expect(html).toContain('Generative AI on Amazon Bedrock');
     expect(html).toContain('@vitbhopal.ac.in');
     expect(html).toContain('Book Your Community Day Pass');
@@ -125,6 +129,14 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(recruitHtml).toContain('Submit Application');
     expect(recruitHtml).toContain('Management Portal');
 
+    const closedRecruitHtml = renderToString(
+      <RecruitmentPage settings={{ ...settings, isHiringOpen: false }} onNavigate={() => {}} />
+    );
+    expect(closedRecruitHtml).toContain('RECRUITMENT CURRENTLY CLOSED');
+    expect(closedRecruitHtml).toContain('Applications Closed');
+    expect(closedRecruitHtml).not.toContain('>Open<');
+    expect(closedRecruitHtml).not.toContain('HIRING OPEN');
+
     const galleryHtml = renderToString(<GalleryModal onClose={() => {}} />);
     expect(galleryHtml).toContain('AWS SBG VITB Gallery');
 
@@ -134,7 +146,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(dockHtml).toContain('Sponsors');
     expect(dockHtml).not.toContain('>Learn<');
     expect(dockHtml).not.toContain('>Portal<');
-    expect(dockHtml).toContain('Switch to dark theme');
+    expect(dockHtml).not.toContain('Switch to dark theme');
     const orderedLabels = ['Home', 'About', 'Gallery', 'Join', 'Team', 'Sponsors', 'Connect'];
     const positions = orderedLabels.map((l) => dockHtml.indexOf(`>${l}<`));
     for (let i = 1; i < positions.length; i++) {

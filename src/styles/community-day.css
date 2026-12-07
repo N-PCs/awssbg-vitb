@@ -1545,7 +1545,3 @@
     scroll-behavior: auto !important;
   }
 }
-
-html:has(.community-day) {
-  scroll-behavior: smooth;
-}

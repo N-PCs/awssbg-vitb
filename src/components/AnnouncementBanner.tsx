@@ -38,11 +38,19 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
   }, [settings.hiringDeadline]);
 
   const activeList = announcements.filter(
-    (a) => a.isActive && (!a.expiresAt || new Date(a.expiresAt).getTime() > Date.now())
+    (a) =>
+      a.isActive &&
+      (!a.expiresAt || new Date(a.expiresAt).getTime() > Date.now()) &&
+      (settings.isHiringOpen || a.ctaTarget !== 'recruitment')
   );
 
   if (dismissed) return null;
-  if (activeList.length === 0 && (!settings.showAnnouncement || !settings.announcementHeadline)) {
+  if (
+    activeList.length === 0 &&
+    (!settings.showAnnouncement ||
+      !settings.announcementHeadline ||
+      (!settings.isHiringOpen && settings.announcementCtaTarget === 'recruitment'))
+  ) {
     return null;
   }
 
