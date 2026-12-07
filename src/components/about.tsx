@@ -161,9 +161,9 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     desc: "Supporting coordination and team activities.",
   },
   {
-    img: getImageUrl("navya-shrivastava.png"),
-    name: "Navya Shrivastava",
-    role: "Board Member",
+    img: getImageUrl("navya-gupta.jpg"),
+    name: "Navya Gupta",
+    role: "Operatinal Lead ",
     desc: "Contributing to the leadership and direction of the team.",
   },
 ].map((member, i) => (
