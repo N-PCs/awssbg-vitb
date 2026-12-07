@@ -92,48 +92,40 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     },
 ];
 
-  const hotspotPositions: Record<string, { left: string; top: string; width: string; height: string }[]> = {
-    
-    "Technical Team": [
-      { left: "20%", top: "48%", width: "5%", height: "18%" },
-      { left: "18%", top: "62%", width: "10%", height: "25%" },
-      { left: "35%", top: "58%", width: "15%", height: "25%" },
-      { left: "60%", top: "60%", width: "15%", height: "20%" },
-      { left: "70%", top: "80%", width: "15%", height: "25%" },
-      { left: "72%", top: "55%", width: "15%", height: "20%" },
-    ],
-    "Design Team": [
-      { left: "8%", top: "43%", width: "14%", height: "22%" },
-      { left: "30%", top: "40%", width: "10%", height: "20%" },
-      { left: "18%", top: "58%", width: "18%", height: "20%" },
-      { left: "25%", top: "80%", width: "6%", height: "10%" },
-      { left: "25%", top: "50%", width: "15%", height: "25%" },
-      { left: "50%", top: "45%", width: "15%", height: "25%" },
-      { left: "62%", top: "72%", width: "20%", height: "28%" },
-      { left: "75%", top: "60%", width: "15%", height: "20%" },
-      { left: "70%", top: "40%", width: "10%", height: "20%" },
-    ],
-    "Event Management Team": [
-      { left: "20%", top: "40%", width: "10%", height: "15%" },
-      { left: "30%", top: "42%", width: "10%", height: "25%" },
-      { left: "15%", top: "50%", width: "15%", height: "15%" },
-      { left: "15%", top: "60%", width: "8%", height: "10%" },
-      { left: "14%", top: "80%", width: "15%", height: "25%" },
-      { left: "40%", top: "60%", width: "10%", height: "10%" },
-      { left: "50%", top: "50%", width: "20%", height: "35%" },
-      { left: "70%", top: "80%", width: "10%", height: "15%" },
-      { left: "75%", top: "65%", width: "15%", height: "25%" },
-      { left: "65%", top: "40%", width: "10%", height: "18%" },
-      { left: "72%", top: "40%", width: "15%", height: "10%" },
-    ],
-    "PR and Outreach Team": [
-      { left: "12%", top: "44%", width: "15%", height: "25%" },
-      { left: "32%", top: "60%", width: "15%", height: "25%" },
-      { left: "55%", top: "58%", width: "15%", height: "20%" },
-      { left: "70%", top: "40%", width: "15%", height: "25%" },
-    ],
-  };
+ const hotspotPositions: Record<string, { left: string; top: string; width: string; height: string }[]> = {
+  "Technical Team": [
+    { left: "20%", top: "48%", width: "5%", height: "18%" },
+    { left: "18%", top: "62%", width: "10%", height: "25%" },
+    { left: "35%", top: "58%", width: "15%", height: "25%" },
+    { left: "60%", top: "60%", width: "15%", height: "20%" },
+    { left: "70%", top: "80%", width: "15%", height: "25%" },
+    { left: "72%", top: "55%", width: "15%", height: "20%" },
+  ],
 
+  "Design Team": [
+    { left: "8%", top: "43%", width: "14%", height: "22%" },
+    { left: "30%", top: "40%", width: "10%", height: "20%" },
+  ],
+
+  "Event Management Team": [
+    { left: "20%", top: "40%", width: "10%", height: "15%" },
+    { left: "30%", top: "42%", width: "10%", height: "25%" },
+    { left: "15%", top: "50%", width: "15%", height: "15%" },
+    { left: "15%", top: "60%", width: "8%", height: "10%" },
+    { left: "14%", top: "80%", width: "15%", height: "25%" },
+    { left: "40%", top: "60%", width: "10%", height: "10%" },
+    { left: "50%", top: "50%", width: "20%", height: "35%" },
+    { left: "70%", top: "80%", width: "10%", height: "15%" },
+    { left: "75%", top: "65%", width: "15%", height: "25%" },
+  ],
+
+  "PR and Outreach Team": [
+    { left: "12%", top: "44%", width: "15%", height: "25%" },
+    { left: "32%", top: "60%", width: "15%", height: "25%" },
+    { left: "55%", top: "58%", width: "15%", height: "20%" },
+    { left: "70%", top: "40%", width: "15%", height: "25%" },
+  ],
+};
   return (
     <>
       <div className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex flex-col" style={{ fontFamily: "'Montserrat', system-ui, sans-serif" }}>
