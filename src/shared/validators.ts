@@ -27,6 +27,43 @@ export function isValidEmail(email: string): boolean {
   return EMAIL_RE.test(normalizeEmail(email));
 }
 
+export function isVitBhopalEmail(email: string): boolean {
+  const norm = normalizeEmail(email);
+  return EMAIL_RE.test(norm) && norm.endsWith('@vitbhopal.ac.in');
+}
+
+export function isSafeHttpUrl(url: string): boolean {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') return true;
+    if (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function maskName(name: string): string {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'Attendee';
+  return parts
+    .map((part) => (part.length <= 2 ? `${part[0]}*` : `${part.slice(0, 2)}${'*'.repeat(Math.min(4, part.length - 2))}`))
+    .join(' ');
+}
+
+export function maskRegNumber(regNumber: string): string {
+  const clean = (regNumber || '').trim().toUpperCase();
+  if (clean.length <= 4) return '****';
+  return `${clean.slice(0, 5)}${'*'.repeat(Math.max(2, clean.length - 5))}`;
+}
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()
@@ -149,6 +186,12 @@ export function validateEventForPublish(event: Partial<EventRecord>): { ok: true
   if (!Number.isInteger(cap) || cap < 0) {
     return { ok: false, error: 'maxCapacity must be a non-negative integer (0 = unlimited).' };
   }
+  if (event.externalRegistrationUrl && !isSafeHttpUrl(event.externalRegistrationUrl)) {
+    return { ok: false, error: 'externalRegistrationUrl must be a valid HTTPS URL.' };
+  }
+  if (event.posterUrl && !isSafeHttpUrl(event.posterUrl)) {
+    return { ok: false, error: 'posterUrl must be a valid HTTPS URL.' };
+  }
   return { ok: true };
 }
 
@@ -163,14 +206,44 @@ export function isValidCloudinaryProofUrl(url: string): boolean {
   }
 }
 
-export function validateParticipant(p: Partial<ParticipantDetails>, label = 'Participant'): string | null {
-  if (!p.fullName || p.fullName.trim().length < 2) return `${label} full name is required.`;
-  if (!p.regNumber || p.regNumber.trim().length < 4) return `${label} registration/ID number is required.`;
-  if (!p.email || !isValidEmail(p.email)) return `${label} valid official email is required.`;
-  if (!p.phone || p.phone.replace(/\D/g, '').length < 10) return `${label} valid 10-digit phone number is required.`;
-  if (!p.branch || p.branch.trim().length < 2) return `${label} branch/major is required.`;
-  if (!p.yearSemester || p.yearSemester.trim().length < 1) return `${label} year/semester is required.`;
-  if (!p.department || p.department.trim().length < 2) return `${label} department is required.`;
+export function validateParticipant(
+  p: Partial<ParticipantDetails>,
+  label = 'Participant',
+  options?: { requireVitBhopal?: boolean }
+): string | null {
+  const fullName = (p.fullName || '').trim();
+  const regNumber = (p.regNumber || '').trim();
+  const email = normalizeEmail(p.email || '');
+  const phone = (p.phone || '').trim();
+  const branch = (p.branch || '').trim();
+  const yearSemester = (p.yearSemester || '').trim();
+  const department = (p.department || '').trim();
+
+  if (fullName.length < 2 || fullName.length > 120) {
+    return `${label} full name must be between 2 and 120 characters.`;
+  }
+  if (regNumber.length < 4 || regNumber.length > 32) {
+    return `${label} registration/ID number must be between 4 and 32 characters.`;
+  }
+  if (!isValidEmail(email) || email.length > 160) {
+    return `${label} valid official email is required.`;
+  }
+  if (options?.requireVitBhopal && !isVitBhopalEmail(email)) {
+    return `${label} email must end with @vitbhopal.ac.in.`;
+  }
+  const phoneDigits = phone.replace(/\D/g, '');
+  if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+    return `${label} valid 10-digit phone number is required.`;
+  }
+  if (branch.length < 2 || branch.length > 80) {
+    return `${label} branch/major is required.`;
+  }
+  if (yearSemester.length < 1 || yearSemester.length > 60) {
+    return `${label} year/semester is required.`;
+  }
+  if (department.length < 2 || department.length > 80) {
+    return `${label} department is required.`;
+  }
   if (p.residenceType !== 'Hosteller' && p.residenceType !== 'Day Scholar') {
     return `${label} residence type must be Hosteller or Day Scholar.`;
   }
@@ -218,8 +291,15 @@ export function validateApplicationSubmission(payload: Record<string, unknown>):
   if (payload.secondaryTeam && payload.secondaryTeam === payload.primaryTeam) {
     return { ok: false, error: 'Secondary team must differ from primary team.' };
   }
-  if (String(payload.statementOfPurpose || '').trim().length < 20) {
-    return { ok: false, error: 'Statement of purpose must be at least 20 characters.' };
+  const sop = String(payload.statementOfPurpose || '').trim();
+  if (sop.length < 20 || sop.length > 4000) {
+    return { ok: false, error: 'Statement of purpose must be between 20 and 4000 characters.' };
+  }
+  for (const urlField of ['portfolioUrl', 'githubUrl', 'linkedinUrl', 'resumeUrl'] as const) {
+    const val = String(payload[urlField] || '').trim();
+    if (val && !isSafeHttpUrl(val)) {
+      return { ok: false, error: `${urlField} must be a valid HTTPS URL.` };
+    }
   }
   return { ok: true };
 }
@@ -304,8 +384,9 @@ export function validateSponsorInquiry(input: {
   if (!SPONSOR_TIERS.includes(input.tier as SponsorTier)) {
     return 'Invalid sponsorship tier.';
   }
-  if (!input.message || input.message.trim().length < 15) {
-    return 'Please share at least 15 characters about how you would like to partner with us.';
+  const msg = (input.message || '').trim();
+  if (msg.length < 15 || msg.length > 4000) {
+    return 'Please share between 15 and 4000 characters about how you would like to partner with us.';
   }
   return null;
 }

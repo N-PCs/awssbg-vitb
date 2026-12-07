@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { checkRateLimit } from './_lib/rateLimit.js';
 import { mapApplicationRow, mapRecruitmentDomainRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import type { ActiveDomain, ApplicationStatus } from '../src/shared/types.js';
@@ -54,6 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // POST: Public application submission OR signed resume upload URL request
   if (req.method === 'POST') {
+    if (!checkRateLimit(req, res, 'recruitment_post', 15, 60_000)) return;
     const body = parseJsonBody<Record<string, any>>(req);
 
     if (body.action === 'resume_upload_url') {

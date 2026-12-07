@@ -7,6 +7,7 @@ import About from '../src/components/about';
 import DockNavbar from '../src/components/DockNavbar';
 import SponsorSection from '../src/components/SponsorSection';
 import EventModal from '../src/components/EventModal';
+import TicketPassCard from '../src/components/TicketPassCard';
 import GalleryModal from '../src/components/GalleryModal';
 import RecruitmentPage from '../src/components/RecruitmentPage';
 import ManagementPanel from '../src/components/ManagementPanel';
@@ -36,29 +37,76 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       />
     );
     expect(html).toContain('AWS Student');
-    expect(html).toContain('Learn More &amp; Register');
+    expect(html).toContain('Community Day');
+    expect(html).toContain('Book Ticket &amp; Verify');
     expect(html).toContain('Sponsor');
     expect(html).toContain('Submit Sponsorship Inquiry');
     expect(html).toContain('Send Message');
     expect(html).toContain('Management Portal');
+    expect(html).toContain('Tiro Devanagari Hindi');
   });
 
-  it('renders the Community Day landing page with sections and editable registration links', () => {
+  it('renders the dedicated Community Day page with auth gate, booking, verification, and 24 Dec 2026', () => {
     const html = renderToString(<CommunityDayPage />);
-    expect(html).toContain('AWS Cloud');
-    expect(html).toContain('24 December 2026');
+    expect(html).toContain('AWS Student');
+    expect(html).toContain('Community Day');
+    expect(html).toContain('24 Dec 2026');
     expect(html).toContain('Generative AI on Amazon Bedrock');
-    expect(html).toContain('Verified Digital Ticket and PDF Pass');
-    expect(html).not.toContain('[PASTE_');
+    expect(html).toContain('@vitbhopal.ac.in');
+    expect(html).toContain('Book Your Community Day Pass');
+    expect(html).toContain('Ticket Verification &amp; Live Status');
     expect(html).toContain('Register Free Pass');
     expect(html).toContain('Get Premium Pass');
     expect(html).toContain('Contact the organizing team');
     expect(html).toContain('href="/"');
-    expect(html).not.toContain('23.2599° N');
-    expect(html).not.toContain('cd-aws-mark');
     expect(html).toContain('class="cd-heritage-divider"');
     expect(html).toContain('Upper Lake in Bhopal separates the overview from the focus areas');
     expect(html.match(/cd-art-person-(?:one|two)/g)).toHaveLength(2);
+  });
+
+  it('renders distinct ordinary Free Pass and designed Premium Pass tickets', () => {
+    const settings = fallbackStore.getSettings();
+    const events = fallbackStore.getEvents(null);
+    const freeReg = fallbackStore.registerForEvent({
+      eventId: events[0].id,
+      registrationMode: 'individual',
+      passType: 'free',
+      fullName: 'Free Attendee',
+      regNumber: '24BCE10001',
+      email: 'free.attendee@vitbhopal.ac.in',
+      phone: '9876543210',
+      branch: 'CSE',
+      yearSemester: '2nd',
+      department: 'SCSE',
+      residenceType: 'Hosteller',
+    }).registration;
+    const paidReg = fallbackStore.registerForEvent({
+      eventId: events[0].id,
+      registrationMode: 'individual',
+      passType: 'paid',
+      paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/proof.png',
+      fullName: 'Premium Attendee',
+      regNumber: '24BCE10002',
+      email: 'premium.attendee@vitbhopal.ac.in',
+      phone: '9876543211',
+      branch: 'CSE',
+      yearSemester: '2nd',
+      department: 'SCSE',
+      residenceType: 'Day Scholar',
+    }).registration;
+
+    const freeHtml = renderToString(<TicketPassCard registration={freeReg} settings={settings} />);
+    const paidHtml = renderToString(<TicketPassCard registration={paidReg} settings={settings} />);
+
+    expect(freeHtml).toContain('Free Pass (Standard)');
+    expect(freeHtml).toContain('ON HOLD');
+    expect(freeHtml).toContain('Download Pass PDF');
+
+    expect(paidHtml).toContain('Premium All-Access Pass');
+    expect(paidHtml).toContain('Priority Seating');
+    expect(paidHtml).toContain('Swag Kit');
+    expect(paidHtml).toContain('ON HOLD');
+    expect(paidHtml).toContain('Download Premium Ticket');
   });
 
   it('renders About, RecruitmentPage, GalleryModal, EventModal, and AnnouncementBanner', () => {

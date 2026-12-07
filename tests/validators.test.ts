@@ -3,10 +3,15 @@ import crypto from 'node:crypto';
 import {
   canRoleTransitionApplication,
   generateRegistrationCode,
+  isSafeHttpUrl,
   isValidCloudinaryProofUrl,
+  isVitBhopalEmail,
+  maskName,
+  maskRegNumber,
   validateApplicationSubmission,
   validateEventForPublish,
   validateFinanceTransactionInput,
+  validateParticipant,
   validateRoleAssignmentInput,
   validateSponsorInquiry,
 } from '../src/shared/validators';
@@ -189,5 +194,34 @@ describe('Recruitment, Finance & Sponsor Validators', () => {
         message: 'We would love to sponsor AWS Student Community Day.',
       })
     ).toBeNull();
+  });
+
+  it('enforces @vitbhopal.ac.in emails, safe HTTPS URLs, and PII masking', () => {
+    expect(isVitBhopalEmail('neel.24bce10303@vitbhopal.ac.in')).toBe(true);
+    expect(isVitBhopalEmail('user@gmail.com')).toBe(false);
+    expect(isVitBhopalEmail('spoof@vitbhopal.ac.in.evil.com')).toBe(false);
+
+    expect(isSafeHttpUrl('https://res.cloudinary.com/demo/image/upload/test.png')).toBe(true);
+    expect(isSafeHttpUrl('javascript:alert(1)')).toBe(false);
+    expect(isSafeHttpUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+
+    expect(maskName('Akash Kharabe')).toBe('Ak*** Kh****');
+    expect(maskRegNumber('24BCE10303')).toBe('24BCE*****');
+
+    const nonVitErr = validateParticipant(
+      {
+        fullName: 'Outside User',
+        regNumber: '24BCE10001',
+        email: 'outside@gmail.com',
+        phone: '9876543210',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Hosteller',
+      },
+      'Participant',
+      { requireVitBhopal: true }
+    );
+    expect(nonVitErr).toContain('@vitbhopal.ac.in');
   });
 });

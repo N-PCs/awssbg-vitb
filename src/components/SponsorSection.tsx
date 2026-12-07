@@ -95,7 +95,7 @@ const SponsorSection: React.FC<SponsorSectionProps> = ({ events }) => {
             </span>
           </h2>
           <p className="text-sm sm:text-base text-[#232F3E]/85 dark:text-[#CBD5E1]">
-            Partner with 500+ passionate cloud builders, AI engineers, and student developers at VIT Bhopal through flagship summits, hackathons, and technical bootcamps.
+            Partner with VIT Bhopal student cloud builders through summits, hackathons, and technical workshops.
           </p>
         </div>
 

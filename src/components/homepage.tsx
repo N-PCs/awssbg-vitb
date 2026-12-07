@@ -818,7 +818,7 @@ const Homepage: React.FC<HomepageProps> = ({
                 }}
               >
                 AWS Student <br />
-                <span className="whitespace-nowrap">Builder Groups</span>
+                <span className="whitespace-nowrap">Community Day</span>
               </h1>
 
               {/* Ornamental Diamond-Capped Dividers Flanking Bhopal Wordmark */}
@@ -837,8 +837,8 @@ const Homepage: React.FC<HomepageProps> = ({
                 </div>
 
                 <span
-                  className="text-[1.65rem] sm:text-4xl md:text-[2.65rem] text-[#1B2C4E] dark:text-[#E6EEF9] leading-none px-0.5 sm:px-1 flex-none select-none"
-                  style={{ fontFamily: "'Rozha One', Georgia, serif" }}
+                  className="text-[1.65rem] sm:text-4xl md:text-[2.65rem] font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] leading-none px-0.5 sm:px-1 flex-none select-none"
+                  style={{ fontFamily: "'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif" }}
                   aria-label="Bhopal"
                 >
                   भोपाल
@@ -904,12 +904,12 @@ const Homepage: React.FC<HomepageProps> = ({
             <div className="max-w-7xl mx-auto relative z-10">
               <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] mb-8 sm:mb-10 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>About Our Club</h2>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-start">
-                <div className="lg:col-span-2 space-y-5">
+                <div className="lg:col-span-2 space-y-4">
                   <p className="text-sm sm:text-base text-[#232F3E]/90 dark:text-[#CBD5E1] leading-relaxed">
-                    The AWS Cloud Club is a vibrant community dedicated to exploring, learning, and mastering Amazon Web Services. Whether you're a beginner curious about cloud computing or an experienced developer looking to deepen your expertise, our club provides a supportive environment for growth.
+                    AWS Student Builder Group VIT Bhopal is a student-led cloud community focused on hands-on AWS learning, architecture, and peer collaboration.
                   </p>
                   <p className="text-sm sm:text-base text-[#232F3E]/90 dark:text-[#CBD5E1] leading-relaxed">
-                    We organize workshops, hackathons, guest lectures, and collaborative projects to help members gain hands-on experience and prepare for industry certifications. Our goal is to foster innovation and build a strong network of cloud professionals.
+                    We run practical workshops, hackathons, certification study jams, and Community Day summits.
                   </p>
                 </div>
                 <div className="lg:col-span-1 space-y-5">
@@ -919,21 +919,21 @@ const Homepage: React.FC<HomepageProps> = ({
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
                       </svg>
                     </div>
-                    <h3 className="text-xl text-[#1B2C4E] dark:text-[#E6EEF9] mb-2 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Cloud Innovation</h3>
-                    <p className="text-sm text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">Building tomorrow's solutions with today's technology.</p>
+                    <h3 className="text-xl text-[#1B2C4E] dark:text-[#E6EEF9] mb-1.5 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Cloud Innovation</h3>
+                    <p className="text-sm text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">Hands-on cloud skills built on campus.</p>
                   </div>
 
                   {/* FAQs */}
                   <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] rounded-xl p-6 shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] transition-colors">
                     <h4 className="text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider mb-4 pb-2 border-b border-[#D8E3F2] dark:border-[#243554]">FAQs</h4>
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       <div>
-                        <h5 className="text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Who can join an AWS Student Builder Group?</h5>
-                        <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">Open to any student enrolled in a post-secondary institution aged 18+ who is ready to build their tech future.</p>
+                        <h5 className="text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Who can join?</h5>
+                        <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">Any VIT Bhopal student ready to learn and build on AWS.</p>
                       </div>
                       <div>
-                        <h5 className="text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Why should I join?</h5>
-                        <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">To work on real-world projects, prepare for AWS certifications, and gain mentorship from cloud experts.</p>
+                        <h5 className="text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Why join?</h5>
+                        <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">Build real projects, prepare for AWS certifications, and connect with mentors.</p>
                       </div>
                     </div>
                   </div>
@@ -956,8 +956,7 @@ const Homepage: React.FC<HomepageProps> = ({
                     Explore the Domains We Focus On.
                   </h2>
                   <p className="text-sm sm:text-base text-[#232F3E]/85 dark:text-[#CBD5E1] leading-relaxed">
-                    Dive into the key areas our <span className="text-[#2B5797] dark:text-[#60A5FA] font-semibold">AWS Club</span> specializes in —
-                    from cloud infrastructure to cutting-edge AI and IoT solutions.
+                    Core domains across cloud infrastructure, DevOps, AI, and security.
                   </p>
                 </div>
                 <div className="lg:col-span-1 flex justify-center lg:justify-end">
@@ -995,7 +994,7 @@ const Homepage: React.FC<HomepageProps> = ({
                 <div className="lg:col-span-2 space-y-6">
                   <span className="section-tag">Why Join?</span>
                   <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Why AWS Builder Group?</h2>
-                  <p className="text-sm sm:text-base text-[#232F3E]/85 dark:text-[#CBD5E1] leading-relaxed">AWS Cloud Club is the best place to get a complete overview of recent insights and future trends in modern cloud development.</p>
+                  <p className="text-sm sm:text-base text-[#232F3E]/85 dark:text-[#CBD5E1] leading-relaxed">Learn modern cloud development through projects, workshops, and peer mentorship.</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {whyJoinItems.map((item, i) => (
                       <div key={i} className="flex items-start gap-3 bg-[#F8FAFD] dark:bg-[#162238] p-4 border border-[#8A9EBC]/45 dark:border-[#243554] rounded-xl shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] hover:shadow transition-all duration-150">
@@ -1086,7 +1085,7 @@ const Homepage: React.FC<HomepageProps> = ({
                         </div>
                         <h3 className="text-2xl font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">{ev.title}</h3>
                         <p className="text-xs text-[#2B5797] dark:text-[#93C5FD] font-bold mb-4">
-                          {new Date(ev.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} | {ev.timeDisplay} • {seatsLeft} seats left
+                          {new Date(ev.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} | {ev.timeDisplay} • {seatsLeft} seats left
                         </p>
                         <p className="text-sm text-[#232F3E]/85 dark:text-[#CBD5E1] leading-relaxed mb-4">{ev.description}</p>
                         {ev.highlights.length > 0 ? (
@@ -1108,10 +1107,20 @@ const Homepage: React.FC<HomepageProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => onSelectEvent(ev)}
+                        onClick={() => {
+                          if (ev.category === "Community Day" || ev.slug.includes("community-day")) {
+                            onNavigate("community-day");
+                          } else {
+                            onSelectEvent(ev);
+                          }
+                        }}
                         className="w-full sm:w-fit px-5 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 mt-2 transition"
                       >
-                        <span>Learn More &amp; Register</span>
+                        <span>
+                          {ev.category === "Community Day" || ev.slug.includes("community-day")
+                            ? "Book Ticket & Verify"
+                            : "Learn More & Register"}
+                        </span>
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
                       </button>
                     </div>
@@ -1173,7 +1182,7 @@ const Homepage: React.FC<HomepageProps> = ({
               <div>
                 <span className="section-tag mb-3 block mx-auto">Contact</span>
                 <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Get in Touch</h2>
-                <p className="text-sm text-[#232F3E]/80 dark:text-[#CBD5E1]/80 mt-2">Have questions or want to learn more? Reach out to us!</p>
+                <p className="text-sm text-[#232F3E]/80 dark:text-[#CBD5E1]/80 mt-2">Questions or partnership inquiries? Reach out below.</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] p-6 rounded-xl shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] transition duration-150">

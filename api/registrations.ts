@@ -1,34 +1,133 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import {
+  authenticateRequest,
+  authenticateStudentRequest,
+  writeAuditLog,
+} from './_lib/auth.js';
+import {
+  parseJsonBody,
+  safeInternalError,
+  sendError,
+  sendJson,
+  setCorsHeaders,
+} from './_lib/http.js';
 import { mapRegistrationRow } from './_lib/mappers.js';
+import { checkRateLimit } from './_lib/rateLimit.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
-import type { ParticipantDetails, PassType, RegistrationMode } from '../src/shared/types.js';
+import type {
+  ParticipantDetails,
+  PassType,
+  PublicTicketVerification,
+  RegistrationMode,
+} from '../src/shared/types.js';
 import {
   generateRegistrationCode,
   isValidCloudinaryProofUrl,
   isValidEmail,
+  maskName,
+  maskRegNumber,
   normalizeEmail,
   validateParticipant,
 } from '../src/shared/validators.js';
+
+function toPublicVerification(row: Record<string, any>): PublicTicketVerification {
+  return {
+    registrationCode: row.registration_code,
+    eventTitle: row.event_title,
+    passType: row.pass_type === 'paid' ? 'paid' : 'free',
+    passLabel: row.pass_label ?? (row.pass_type === 'paid' ? 'Premium Pass' : 'Free Pass'),
+    registrationMode: row.registration_mode,
+    registrationStatus: row.registration_status,
+    paymentStatus: row.payment_status,
+    maskedName: maskName(row.full_name || ''),
+    maskedRegNumber: maskRegNumber(row.reg_number || ''),
+    checkedIn: Boolean(row.checked_in),
+    confirmedAt: row.confirmed_at ?? null,
+    createdAt: row.created_at,
+  };
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;
 
   const supabase = getSupabaseAdmin();
 
-  // GET: public lookup (?id=UUID | ?code=AWSSBG-... | ?email=...) OR admin/faculty roster
+  // GET:
+  //   - ?mine=1 -> authenticated @vitbhopal.ac.in student's own registrations
+  //   - ?code=AWSSBG-... -> public masked verification OR full record for admin / owner
+  //   - ?id=... | ?email=... -> admin / faculty_coordinator only (never unauthenticated)
+  //   - (no params) -> admin / faculty_coordinator roster
   if (req.method === 'GET') {
+    const mine = String(req.query.mine || '') === '1';
     const id = String(req.query.id || '').trim();
     const code = String(req.query.code || '').trim().toUpperCase();
     const email = normalizeEmail(String(req.query.email || ''));
 
-    if (id || code || email) {
+    if (mine) {
+      const studentAuth = await authenticateStudentRequest(req);
+      if (!studentAuth.ok) {
+        return sendError(res, studentAuth.status, studentAuth.error);
+      }
+      const { data, error } = await supabase
+        .from('registrations')
+        .select('*')
+        .eq('email', studentAuth.email)
+        .order('created_at', { ascending: false });
+      if (error) return sendError(res, 500, safeInternalError(error));
+      return sendJson(res, 200, {
+        ok: true,
+        registrations: (data || []).map(mapRegistrationRow),
+      });
+    }
+
+    if (code) {
+      if (!checkRateLimit(req, res, 'reg_verify_code', 30, 60_000)) return;
+      if (!/^[A-Z0-9-]{6,40}$/.test(code)) {
+        return sendError(res, 400, 'Invalid pass code format.');
+      }
+
+      const { data, error } = await supabase
+        .from('registrations')
+        .select('*')
+        .eq('registration_code', code)
+        .maybeSingle();
+      if (error) return sendError(res, 500, safeInternalError(error));
+      if (!data) return sendError(res, 404, 'Ticket not found.');
+
+      const actor = await authenticateRequest(req);
+      if (
+        actor &&
+        (actor.role === 'super_admin' ||
+          actor.role === 'faculty_coordinator' ||
+          actor.email === normalizeEmail(data.email || ''))
+      ) {
+        return sendJson(res, 200, {
+          ok: true,
+          registration: mapRegistrationRow(data),
+          verification: toPublicVerification(data),
+        });
+      }
+
+      return sendJson(res, 200, {
+        ok: true,
+        verification: toPublicVerification(data),
+      });
+    }
+
+    const actor = await authenticateRequest(req);
+    if (!actor) return sendError(res, 401, 'Authentication required.');
+    if (actor.role !== 'super_admin' && actor.role !== 'faculty_coordinator') {
+      return sendError(
+        res,
+        403,
+        'Forbidden: registrations management requires super_admin or faculty_coordinator.'
+      );
+    }
+
+    if (id || email) {
       let query = supabase.from('registrations').select('*');
       if (id) {
         query = query.eq('id', id);
-      } else if (code) {
-        query = query.eq('registration_code', code);
       } else {
         if (!isValidEmail(email)) return sendError(res, 400, 'Valid email is required for lookup.');
         query = query.eq('email', email).order('created_at', { ascending: false }).limit(1);
@@ -37,12 +136,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (error) return sendError(res, 400, error.message);
       if (!data) return sendError(res, 404, 'Registration not found.');
       return sendJson(res, 200, { ok: true, registration: mapRegistrationRow(data) });
-    }
-
-    const actor = await authenticateRequest(req);
-    if (!actor) return sendError(res, 401, 'Authentication required.');
-    if (actor.role !== 'super_admin' && actor.role !== 'faculty_coordinator') {
-      return sendError(res, 403, 'Forbidden: registrations management requires super_admin or faculty_coordinator.');
     }
 
     let listQuery = supabase.from('registrations').select('*').order('created_at', { ascending: false });
@@ -58,19 +151,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const { data, error } = await listQuery;
-    if (error) return sendError(res, 500, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error));
     return sendJson(res, 200, { ok: true, registrations: (data || []).map(mapRegistrationRow) });
   }
 
-  // POST: Public Event Registration Intake (Free Pass OR Paid QR + Cloudinary Proof)
+  // POST: Authenticated @vitbhopal.ac.in Student Event Registration (Manual Verification Only -> on_hold)
   if (req.method === 'POST') {
+    if (!checkRateLimit(req, res, 'reg_create', 15, 60_000)) return;
+
+    const studentAuth = await authenticateStudentRequest(req);
+    if (!studentAuth.ok) {
+      return sendError(res, studentAuth.status, studentAuth.error);
+    }
+
     const body = parseJsonBody<Record<string, any>>(req);
     const eventId = String(body.eventId || '').trim();
     const mode: RegistrationMode = body.registrationMode === 'team' ? 'team' : 'individual';
     const passType: PassType = body.passType === 'paid' ? 'paid' : 'free';
     if (!eventId) return sendError(res, 400, 'eventId is required.');
 
-    const leaderErr = validateParticipant(body as Partial<ParticipantDetails>, 'Participant');
+    // Lock primary participant email to authenticated @vitbhopal.ac.in identity
+    const requestedEmail = normalizeEmail(String(body.email || studentAuth.email));
+    if (requestedEmail !== studentAuth.email) {
+      return sendError(
+        res,
+        403,
+        'Registration email must match your signed-in @vitbhopal.ac.in account.'
+      );
+    }
+
+    const leaderPayload: Partial<ParticipantDetails> = {
+      ...(body as Partial<ParticipantDetails>),
+      email: studentAuth.email,
+    };
+    const leaderErr = validateParticipant(leaderPayload, 'Participant', { requireVitBhopal: true });
     if (leaderErr) return sendError(res, 400, leaderErr);
 
     let teamName: string | null = null;
@@ -79,7 +193,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (mode === 'team') {
       teamName = String(body.teamName || '').trim();
-      if (teamName.length < 2) return sendError(res, 400, 'Team name is required for team registrations.');
+      if (teamName.length < 2 || teamName.length > 80) {
+        return sendError(res, 400, 'Team name must be between 2 and 80 characters.');
+      }
       teamSize = Number.parseInt(String(body.teamSize ?? 2), 10);
       if (Number.isNaN(teamSize) || teamSize < 2 || teamSize > 5) {
         return sendError(res, 400, 'Team size must be between 2 and 5.');
@@ -89,7 +205,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return sendError(res, 400, `Expected exactly ${teamSize - 1} teammate record(s).`);
       }
       for (let i = 0; i < rawMates.length; i++) {
-        const errMsg = validateParticipant(rawMates[i], `Teammate ${i + 1}`);
+        const errMsg = validateParticipant(rawMates[i], `Teammate ${i + 1}`, {
+          requireVitBhopal: true,
+        });
         if (errMsg) return sendError(res, 400, errMsg);
         teammates.push({
           ...rawMates[i],
@@ -98,9 +216,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    const paymentProofUrl = String(body.paymentProofUrl || '').trim();
-    const paymentProofPublicId = String(body.paymentProofPublicId || '').trim();
-    const transactionRef = String(body.transactionRef || '').trim();
+    const paymentProofUrl = String(body.paymentProofUrl || '').trim().slice(0, 500);
+    const paymentProofPublicId = String(body.paymentProofPublicId || '').trim().slice(0, 200);
+    const transactionRef = String(body.transactionRef || '').trim().slice(0, 80);
 
     if (passType === 'paid') {
       if (!isValidCloudinaryProofUrl(paymentProofUrl)) {
@@ -120,7 +238,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const orgShort = settingsRow?.organization_short || 'AWSSBG';
 
     const registrationCode = generateRegistrationCode(orgShort, eventRow.category, mode);
-    const leaderEmail = normalizeEmail(body.email);
+    const leaderEmail = studentAuth.email;
 
     const { data: regData, error: rpcErr } = await supabase.rpc('rpc_create_event_registration', {
       p_event_id: eventId,
@@ -204,7 +322,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (actor.role !== 'super_admin') {
-      return sendError(res, 403, 'Forbidden: only super_admin can verify, hold, revoke, or override registrations.');
+      return sendError(
+        res,
+        403,
+        'Forbidden: only super_admin can verify, hold, revoke, or override registrations.'
+      );
     }
 
     if (body.action === 'verify' || body.action === 'hold' || body.action === 'revoke') {
@@ -213,7 +335,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         p_action: body.action,
         p_actor_email: actor.email,
         p_actor_name: actor.name,
-        p_admin_notes: body.adminNotes || body.reason || '',
+        p_admin_notes: String(body.adminNotes || body.reason || '').slice(0, 500),
       });
       if (rpcErr) return sendError(res, 400, rpcErr.message);
       return sendJson(res, 200, {
@@ -228,7 +350,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         p_action: 'revoke',
         p_actor_email: actor.email,
         p_actor_name: actor.name,
-        p_admin_notes: body.reason || 'Admin override cancellation',
+        p_admin_notes: String(body.reason || 'Admin override cancellation').slice(0, 500),
       });
       if (rpcErr) return sendError(res, 400, rpcErr.message);
       return sendJson(res, 200, {
@@ -249,7 +371,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const updates: Record<string, unknown> = { version: Number(existing.version) + 1 };
     if (body.registrationStatus) updates.registration_status = body.registrationStatus;
     if (body.paymentStatus) updates.payment_status = body.paymentStatus;
-    if (typeof body.adminNotes === 'string') updates.admin_notes = body.adminNotes;
+    if (typeof body.adminNotes === 'string') updates.admin_notes = body.adminNotes.slice(0, 500);
     if (body.registrationStatus === 'confirmed' && !existing.confirmed_at) {
       updates.confirmed_at = new Date().toISOString();
     }

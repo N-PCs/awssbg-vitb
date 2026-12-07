@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -6,56 +6,209 @@ import {
   ArrowUpRight,
   CalendarDays,
   Check,
+  CheckCircle2,
+  Clock,
   Cloud,
+  Lock,
+  LogOut,
+  Mail,
   MapPin,
+  QrCode,
+  RefreshCw,
+  Search,
   ShieldCheck,
   Sparkles,
   Ticket,
+  Upload,
   UserRound,
 } from 'lucide-react';
-import lakeHills from '../assets/images/hero/hero-lake-hills.webp';
+import TicketPassCard from './TicketPassCard';
+import { apiClient } from '../lib/apiClient';
+import { fallbackStore } from '../lib/fallbackStore';
+import { getSupabaseClient } from '../lib/supabaseClient';
+import { getImageUrl } from '../utils/assets';
+import type {
+  EventRecord,
+  ParticipantDetails,
+  PassType,
+  PublicTicketVerification,
+  RegistrationMode,
+  RegistrationRecord,
+  ResidenceType,
+  SystemSettings,
+} from '../shared/types';
+import { isVitBhopalEmail, validateParticipant } from '../shared/validators';
 import '../styles/community-day.css';
 
-type PassType = 'free' | 'premium';
+type UiPassSelection = 'free' | 'premium';
 
 interface CommunityDayPageProps {
-  onSelectPass?: (pass: PassType) => void;
+  event?: EventRecord | null;
+  settings?: SystemSettings;
+  onRegistered?: () => void;
+  onNavigate?: (page: string) => void;
 }
 
 const focusAreas = [
-  { number: '01', title: 'Serverless Engineering', detail: 'Build event-driven systems that scale.' },
-  { number: '02', title: 'Generative AI on Amazon Bedrock', detail: 'Turn foundation models into useful products.' },
-  { number: '03', title: 'DevOps', detail: 'Ship reliable software with modern workflows.' },
-  { number: '04', title: 'Cloud Security', detail: 'Design for trust, resilience, and least privilege.' },
+  { number: '01', title: 'Serverless Engineering', detail: 'Event-driven systems with AWS Lambda and API Gateway.' },
+  { number: '02', title: 'Generative AI on Amazon Bedrock', detail: 'Production foundation model workflows and RAG.' },
+  { number: '03', title: 'DevOps', detail: 'Automated CI/CD pipelines, containers, and observability.' },
+  { number: '04', title: 'Cloud Security', detail: 'Least-privilege IAM, encryption, and workload resilience.' },
 ];
 
 const speakers = [
-  { category: 'AWS Developer Advocates & Community Builders', name: 'Speaker reveal coming soon', session: 'Session title coming soon' },
-  { category: 'Industry Cloud Architects & GenAI Practitioners', name: 'Speaker reveal coming soon', session: 'Session title coming soon' },
-  { category: 'VIT Bhopal AWS SBG Core Mentors', name: 'Mentor names coming soon', session: 'Session title coming soon' },
+  { category: 'AWS Developer Advocates & Community Builders', name: 'Speaker lineup coming soon', session: 'Keynote & Architecture' },
+  { category: 'Industry Cloud Architects & GenAI Practitioners', name: 'Speaker lineup coming soon', session: 'Bedrock & Serverless Track' },
+  { category: 'VIT Bhopal AWS SBG Core Mentors', name: 'Mentor sessions', session: 'Hands-on Cloud Labs' },
 ];
 
 const faqs = [
   {
-    question: 'What should I bring to VIT Bhopal?',
-    answer: 'Bring your valid campus or government-issued photo ID and the verified digital ticket sent to you by the organizing team. A laptop is useful for hands-on sessions.',
+    question: 'Who can register and what email is required?',
+    answer: 'Registration requires Supabase sign-in with an official @vitbhopal.ac.in student email address.',
   },
   {
-    question: 'What is the difference between the two passes?',
-    answer: 'The Free Pass includes general community entry, keynotes, live demos, and cloud booths. The Premium Pass includes all Free Pass benefits, plus a swag kit, priority seating, and workshop access.',
+    question: 'How does ticket verification work?',
+    answer: 'Every registration—both Free Pass and Premium Pass—starts On Hold. Organizers verify details manually before issuing a Verified Ticket.',
   },
   {
-    question: 'Who can attend the Community Day?',
-    answer: 'Students, developers, cloud enthusiasts, and professionals are welcome. This is an in-person event at VIT Bhopal; attendees must follow campus entry requirements.',
+    question: 'What is included in Free vs Premium Pass?',
+    answer: 'Free Pass (₹0) covers community entry, keynotes, demos, and booths with a standard ticket. Premium Pass (₹200) adds a swag kit, priority seating, workshop access, and a designed Premium Ticket.',
   },
   {
-    question: "I registered, but haven't received my pass. What should I do?",
-    answer: 'Registrations are reviewed manually. Please allow the organizing team time to verify your details, then contact us with your registration name and email if your pass has not arrived.',
+    question: 'What should I bring to VIT Bhopal on 24 Dec 2026?',
+    answer: 'Bring your valid university ID card and your Verified Digital Ticket or PDF pass. A laptop is recommended for hands-on workshops.',
   },
 ];
 
-function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
+const emptyParticipant = (): ParticipantDetails => ({
+  fullName: '',
+  regNumber: '',
+  email: '',
+  phone: '',
+  branch: 'CSE',
+  yearSemester: '2nd Year / Sem 4',
+  department: 'SCSE',
+  residenceType: 'Hosteller',
+});
+
+const fieldInputCls =
+  'w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] placeholder-[#64748B] focus:border-[#2B5797] focus:outline-none';
+
+function CommunityDayPage({
+  event: propEvent,
+  settings: propSettings,
+  onRegistered,
+  onNavigate,
+}: CommunityDayPageProps) {
   const pageRef = React.useRef<HTMLDivElement>(null);
+  const lakeHills = getImageUrl('hero/hero-lake-hills.webp');
+
+  const resolvedSettings = propSettings || fallbackStore.getSettings();
+  const resolvedEvent: EventRecord =
+    propEvent ||
+    fallbackStore.getEvents(null).find((e) => e.category === 'Community Day') ||
+    fallbackStore.getEvents(null)[0];
+
+  const premiumPrice = resolvedEvent?.registrationFee > 0 ? resolvedEvent.registrationFee : 200;
+  const seatsRemaining =
+    !resolvedEvent || resolvedEvent.maxCapacity === 0
+      ? null
+      : Math.max(0, resolvedEvent.maxCapacity - resolvedEvent.currentRegistrations);
+  const isFull = Boolean(
+    resolvedEvent && resolvedEvent.maxCapacity > 0 && resolvedEvent.currentRegistrations >= resolvedEvent.maxCapacity
+  );
+
+  // Student Auth State (@vitbhopal.ac.in only)
+  const [studentUser, setStudentUser] = useState<{ uid: string; email: string; name: string } | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [magicEmail, setMagicEmail] = useState('');
+
+  // Pass & Registration Form State
+  const [selectedPass, setSelectedPass] = useState<UiPassSelection>('free');
+  const [mode, setMode] = useState<RegistrationMode>('individual');
+  const [teamName, setTeamName] = useState('');
+  const [teamSize, setTeamSize] = useState(2);
+  const [leader, setLeader] = useState<ParticipantDetails>(emptyParticipant);
+  const [teammates, setTeammates] = useState<ParticipantDetails[]>([emptyParticipant()]);
+
+  // Premium Payment Proof State
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState('');
+  const [proofUrl, setProofUrl] = useState('');
+  const [proofPublicId, setProofPublicId] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [transactionRef, setTransactionRef] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [bookedReg, setBookedReg] = useState<RegistrationRecord | null>(null);
+
+  // My Passes + Public Verification State
+  const [myRegistrations, setMyRegistrations] = useState<RegistrationRecord[]>([]);
+  const [loadingMine, setLoadingMine] = useState(false);
+  const [verifyCodeInput, setVerifyCodeInput] = useState('');
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyResult, setVerifyResult] = useState<{
+    verification: PublicTicketVerification;
+    registration?: RegistrationRecord;
+  } | null>(null);
+
+  const loadStudentState = useCallback(async () => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      const session = await apiClient.getStudentSession();
+      setStudentUser(session);
+      if (session) {
+        setLeader((prev) => ({
+          ...prev,
+          email: session.email,
+          fullName: prev.fullName || session.name,
+        }));
+        setLoadingMine(true);
+        try {
+          const mine = await apiClient.getMyRegistrations();
+          setMyRegistrations(mine);
+        } catch {
+          setMyRegistrations([]);
+        } finally {
+          setLoadingMine(false);
+        }
+      } else {
+        setMyRegistrations([]);
+      }
+    } catch (err: any) {
+      setStudentUser(null);
+      setMyRegistrations([]);
+      setAuthError(err?.message || 'Unable to verify student session.');
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStudentState();
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    const { data: sub } = supabase.auth.onAuthStateChange(() => {
+      loadStudentState();
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, [loadStudentState]);
+
+  useEffect(() => {
+    return () => {
+      if (proofPreviewUrl && proofPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(proofPreviewUrl);
+      }
+    };
+  }, [proofPreviewUrl]);
 
   React.useEffect(() => {
     const page = pageRef.current;
@@ -87,20 +240,195 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
     };
   }, []);
 
+  const choosePassAndScroll = (pass: UiPassSelection) => {
+    setSelectedPass(pass);
+    setFormError(null);
+    if (typeof document !== 'undefined') {
+      document.getElementById('book-ticket')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleTeamSizeChange = (nextSize: number) => {
+    setTeamSize(nextSize);
+    const needed = Math.max(0, nextSize - 1);
+    setTeammates((prev) => {
+      const copy = [...prev];
+      while (copy.length < needed) copy.push(emptyParticipant());
+      return copy.slice(0, needed);
+    });
+  };
+
+  const updateTeammate = (idx: number, field: keyof ParticipantDetails, val: string) => {
+    setTeammates((prev) => prev.map((m, i) => (i === idx ? { ...m, [field]: val } : m)));
+  };
+
+  const handleProofFileChange = async (file: File | null) => {
+    if (!file) return;
+    setFormError(null);
+    setProofFile(file);
+    if (proofPreviewUrl && proofPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(proofPreviewUrl);
+    }
+    setProofPreviewUrl(URL.createObjectURL(file));
+    setUploadingProof(true);
+    try {
+      const uploaded = await apiClient.uploadToCloudinary(file, 'aws-scd-payments');
+      setProofUrl(uploaded.url);
+      setProofPublicId(uploaded.publicId);
+    } catch (err: any) {
+      setProofUrl('');
+      setProofPublicId('');
+      setFormError(err?.message || 'Screenshot upload failed. Please try again.');
+    } finally {
+      setUploadingProof(false);
+    }
+  };
+
+  const handleGoogleStudentSignIn = async () => {
+    setAuthError(null);
+    setAuthNotice(null);
+    try {
+      await apiClient.signInStudentWithGoogle('/community-day');
+    } catch (err: any) {
+      setAuthError(err?.message || 'Google sign-in failed.');
+    }
+  };
+
+  const handleMagicLinkSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthNotice(null);
+    if (!isVitBhopalEmail(magicEmail)) {
+      setAuthError('Only official @vitbhopal.ac.in student emails are allowed.');
+      return;
+    }
+    try {
+      if (!apiClient.isLiveBackend()) {
+        fallbackStore.demoSignIn(magicEmail);
+        await loadStudentState();
+        setAuthNotice(`Signed in locally as ${magicEmail.trim().toLowerCase()}.`);
+        return;
+      }
+      await apiClient.signInStudentWithMagicLink(magicEmail, '/community-day');
+      setAuthNotice('Sign-in link sent to your @vitbhopal.ac.in inbox.');
+    } catch (err: any) {
+      setAuthError(err?.message || 'Could not send sign-in link.');
+    }
+  };
+
+  const handleSignOut = async () => {
+    await apiClient.signOut();
+    setStudentUser(null);
+    setMyRegistrations([]);
+    setBookedReg(null);
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (!studentUser) {
+      setFormError('Sign in with your @vitbhopal.ac.in email before booking.');
+      return;
+    }
+
+    const passType: PassType = selectedPass === 'premium' ? 'paid' : 'free';
+    const leaderData: ParticipantDetails = { ...leader, email: studentUser.email };
+    const leaderErr = validateParticipant(leaderData, 'Participant', { requireVitBhopal: true });
+    if (leaderErr) {
+      setFormError(leaderErr);
+      return;
+    }
+
+    if (mode === 'team') {
+      if (teamName.trim().length < 2) {
+        setFormError('Team name must be at least 2 characters.');
+        return;
+      }
+      for (let i = 0; i < teammates.length; i++) {
+        const err = validateParticipant(teammates[i], `Teammate ${i + 1}`, { requireVitBhopal: true });
+        if (err) {
+          setFormError(err);
+          return;
+        }
+      }
+    }
+
+    if (passType === 'paid' && !proofUrl) {
+      setFormError('Upload your payment screenshot before submitting the Premium Pass.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await apiClient.registerForEvent({
+        eventId: resolvedEvent.id,
+        registrationMode: mode,
+        passType,
+        teamName: mode === 'team' ? teamName.trim() : undefined,
+        teamSize: mode === 'team' ? teamSize : 1,
+        teammates: mode === 'team' ? teammates : [],
+        paymentProofUrl: passType === 'paid' ? proofUrl : '',
+        paymentProofPublicId: passType === 'paid' ? proofPublicId : '',
+        transactionRef: passType === 'paid' ? transactionRef.trim() : '',
+        ...leaderData,
+      });
+      setBookedReg(res.registration);
+      const mine = await apiClient.getMyRegistrations().catch(() => [res.registration]);
+      setMyRegistrations(mine);
+      onRegistered?.();
+    } catch (err: any) {
+      setFormError(err?.message || 'Registration failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setVerifyError(null);
+    setVerifyResult(null);
+    const code = verifyCodeInput.trim().toUpperCase();
+    if (!code) {
+      setVerifyError('Enter a Pass Code (e.g. AWSSBG-COMM-IND-XXXXXX).');
+      return;
+    }
+    setVerifyLoading(true);
+    try {
+      const found = await apiClient.verifyTicketByCode(code);
+      if (!found) {
+        setVerifyError('No ticket found with that Pass Code.');
+      } else {
+        setVerifyResult(found);
+      }
+    } catch (err: any) {
+      setVerifyError(err?.message || 'Ticket verification lookup failed.');
+    } finally {
+      setVerifyLoading(false);
+    }
+  };
+
+  const goHome = (e: React.MouseEvent<HTMLAnchorElement>, target = 'home') => {
+    if (onNavigate) {
+      e.preventDefault();
+      onNavigate(target);
+    }
+  };
+
   return (
     <div className="community-day" ref={pageRef}>
       <header className="cd-header">
         <div className="cd-header-inner">
-          <a className="cd-back-link" href="/">
+          <a className="cd-back-link" href="/" onClick={(e) => goHome(e, 'home')}>
             <ArrowLeft aria-hidden="true" size={16} />
             <span>Back to AWS SBG Bhopal</span>
           </a>
           <nav className="cd-nav" aria-label="Event sections">
             <a href="#overview">Overview</a>
-            <a href="#focus-areas">Focus Areas</a>
-            <a href="#speakers">Speakers</a>
+            <a href="#focus-areas">Tracks</a>
             <a href="#passes">Passes</a>
-            <a href="#faq">Verification &amp; FAQ</a>
+            <a href="#book-ticket">Book Ticket</a>
+            <a href="#verify-ticket">Verify Status</a>
           </nav>
         </div>
       </header>
@@ -109,13 +437,13 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
         <section className="cd-hero" aria-labelledby="event-title">
           <div className="cd-hero-inner">
             <div className="cd-hero-copy">
-              <span className="cd-eyebrow"><span className="cd-live-dot" /> Community Day <span aria-hidden="true">•</span> In-Person</span>
-              <h1 id="event-title">AWS Cloud<br /><span>Community Day</span></h1>
-              <p className="cd-hero-subtitle">Flagship Campus Cloud Summit — Free Pass &amp; Premium Pass (INR 200)</p>
-              <p className="cd-hero-description">A full day to learn, build, and connect with the people shaping what comes next in cloud.</p>
+              <span className="cd-eyebrow"><span className="cd-live-dot" /> 24 Dec 2026 <span aria-hidden="true">•</span> VIT Bhopal</span>
+              <h1 id="event-title">AWS Student<br /><span>Community Day</span></h1>
+              <p className="cd-hero-subtitle">Flagship Campus Cloud Summit — Free Pass &amp; Premium Pass (₹{premiumPrice})</p>
+              <p className="cd-hero-description">Keynotes, hands-on AWS workshops, and builder networking at VIT Bhopal.</p>
               <div className="cd-hero-actions">
-                <a className="cd-button cd-button-primary" href="#passes">Select a Pass <ArrowRight aria-hidden="true" size={17} /></a>
-                <a className="cd-button cd-button-secondary" href="#overview">View Highlights <ArrowDownRight aria-hidden="true" size={17} /></a>
+                <a className="cd-button cd-button-primary" href="#book-ticket">Book Ticket <ArrowRight aria-hidden="true" size={17} /></a>
+                <a className="cd-button cd-button-secondary" href="#verify-ticket">Verify Ticket Status <ArrowDownRight aria-hidden="true" size={17} /></a>
               </div>
             </div>
 
@@ -141,15 +469,15 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
           <div className="cd-summary-grid" aria-label="Event details">
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><CalendarDays aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Schedule</p><h2>24 December 2026</h2><p>10:00 AM – 5:00 PM IST</p></div>
+              <div><p className="cd-card-label">Date</p><h2>24 Dec 2026</h2><p>10:00 AM – 5:00 PM IST</p></div>
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><MapPin aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Venue</p><h2>VIT Bhopal Auditorium &amp; Cloud Labs</h2><p>Technical Domain</p></div>
+              <div><p className="cd-card-label">Venue</p><h2>VIT Bhopal Auditorium &amp; Cloud Labs</h2><p>{seatsRemaining === null ? 'In-Person Summit' : `${seatsRemaining} seats left`}</p></div>
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><Ticket aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Passes</p><h2>Free Pass (₹0) <span className="cd-inline-dot">•</span> Premium Pass (₹200)</h2><p>In-Person Campus Summit</p></div>
+              <div><p className="cd-card-label">Passes</p><h2>Free Pass (₹0) <span className="cd-inline-dot">•</span> Premium Pass (₹{premiumPrice})</h2><p>@vitbhopal.ac.in Auth Required</p></div>
             </article>
           </div>
         </section>
@@ -173,13 +501,13 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
         <section className="cd-section cd-overview" id="overview">
           <div className="cd-section-inner">
             <div className="cd-section-heading" data-reveal>
-              <p className="cd-kicker">01 / The gathering</p>
-              <h2>Cloud is better<br /><span>built together</span></h2>
+              <p className="cd-kicker">01 / Overview</p>
+              <h2>AWS Student<br /><span>Community Day</span></h2>
             </div>
             <div className="cd-overview-copy" data-reveal>
-              <p className="cd-lead">A campus full of ideas & one day to bring them to life.</p>
-              <p>AWS Cloud Community Day at VIT Bhopal on 24th December 2026 brings together student developers, AWS Community Builders, and cloud architects for a full-day summit covering serverless engineering, Generative AI on Amazon Bedrock, DevOps, and cloud security. Choose between our Free Community Pass or the Premium Pass (INR 200).</p>
-              <a className="cd-text-link" href="#focus-areas">Explore the focus areas <ArrowRight aria-hidden="true" size={16} /></a>
+              <p className="cd-lead">One full day of keynotes, labs, and community sessions on 24 Dec 2026.</p>
+              <p>Join student developers, AWS Community Builders, and cloud architects at VIT Bhopal for sessions covering Serverless, Amazon Bedrock GenAI, DevOps, and Cloud Security.</p>
+              <a className="cd-text-link" href="#focus-areas">View tracks <ArrowRight aria-hidden="true" size={16} /></a>
             </div>
           </div>
         </section>
@@ -192,8 +520,8 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
         <section className="cd-section cd-focus-section" id="focus-areas">
           <div className="cd-section-inner">
             <div className="cd-section-topline">
-              <div><p className="cd-kicker">02 / What we’ll explore</p><h2>Four tracks<br /><span>Room to go deep</span></h2></div>
-              <p>Practical ideas and real conversations across the cloud stack.</p>
+              <div><p className="cd-kicker">02 / Tracks</p><h2>Four technical<br /><span>focus areas</span></h2></div>
+              <p>Focused sessions across modern AWS architectures.</p>
             </div>
             <div className="cd-focus-grid">
               {focusAreas.map((area) => (
@@ -211,8 +539,8 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
         <section className="cd-section cd-speakers-section" id="speakers">
           <div className="cd-section-inner">
             <div className="cd-section-topline">
-              <div><p className="cd-kicker">03 / The people</p><h2>Learn from<br /><span>builders</span></h2></div>
-              <p>Meet the practitioners sharing their experience from across the AWS community.</p>
+              <div><p className="cd-kicker">03 / Speakers</p><h2>Learn from<br /><span>builders</span></h2></div>
+              <p>Practitioners from the AWS community and industry.</p>
             </div>
             <div className="cd-speaker-grid">
               {speakers.map((speaker, index) => (
@@ -221,21 +549,8 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
                   <p className="cd-speaker-category">{speaker.category}</p>
                   <h3>{speaker.name}</h3>
                   <p className="cd-speaker-session">{speaker.session}</p>
-                  <span className="cd-speaker-edit">Speaker details to be announced</span>
                 </article>
               ))}
-            </div>
-
-            <div className="cd-highlights" data-reveal>
-              <div className="cd-highlights-heading">
-                <p className="cd-kicker">A day well spent</p>
-                <h3>Made for curious minds.</h3>
-              </div>
-              <ul>
-                <li><Check aria-hidden="true" size={17} /><span><strong>Choose your pass.</strong> Free community entry or Premium with a swag kit, priority seating, and workshop access.</span></li>
-                <li><Check aria-hidden="true" size={17} /><span><strong>See ideas in action.</strong> Keynotes, live serverless &amp; GenAI demos, and hands-on cloud booths.</span></li>
-                <li><Check aria-hidden="true" size={17} /><span><strong>Leave with a verified ticket.</strong> Receive your digital ticket and PDF pass after admin verification.</span></li>
-              </ul>
             </div>
           </div>
         </section>
@@ -243,16 +558,16 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
         <section className="cd-section cd-passes-section" id="passes">
           <div className="cd-section-inner">
             <div className="cd-pass-intro" data-reveal>
-              <p className="cd-kicker">04 / Your invitation</p>
-              <h2>Pick your pass<br /><span>Be part of the day</span></h2>
-              <p>Both passes bring you into the community. Choose the experience that’s right for you.</p>
+              <p className="cd-kicker">04 / Passes</p>
+              <h2>Select your<br /><span>event pass</span></h2>
+              <p>All passes require @vitbhopal.ac.in verification and remain On Hold until manually verified.</p>
             </div>
             <div className="cd-pass-grid">
               <article className="cd-pass-card" data-reveal>
-                <div className="cd-pass-card-top"><span className="cd-pass-label">The community pass</span><span className="cd-pass-icon"><Ticket aria-hidden="true" size={20} /></span></div>
+                <div className="cd-pass-card-top"><span className="cd-pass-label">Standard Entry</span><span className="cd-pass-icon"><Ticket aria-hidden="true" size={20} /></span></div>
                 <h3>Free Pass</h3>
                 <p className="cd-pass-price">₹0 <span> / attendee</span></p>
-                <p className="cd-pass-description">Everything you need to be part of the conversation.</p>
+                <p className="cd-pass-description">General entry with an ordinary digital ticket.</p>
                 <ul className="cd-pass-benefits">
                   <li><Check aria-hidden="true" size={16} /> General Community Entry</li>
                   <li><Check aria-hidden="true" size={16} /> Keynotes &amp; Live Demos</li>
@@ -261,19 +576,18 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
                 <button
                   className="cd-button cd-button-outline"
                   type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => onSelectPass?.('free')}
+                  onClick={() => choosePassAndScroll('free')}
                 >
                   Register Free Pass <ArrowRight aria-hidden="true" size={17} />
                 </button>
               </article>
 
               <article className="cd-pass-card cd-pass-card-featured" data-reveal>
-                <span className="cd-featured-label">More to take away</span>
-                <div className="cd-pass-card-top"><span className="cd-pass-label">The all-access pass</span><span className="cd-pass-icon"><Sparkles aria-hidden="true" size={20} /></span></div>
+                <span className="cd-featured-label">All-Access</span>
+                <div className="cd-pass-card-top"><span className="cd-pass-label">Priority &amp; Swag</span><span className="cd-pass-icon"><Sparkles aria-hidden="true" size={20} /></span></div>
                 <h3>Premium Pass</h3>
-                <p className="cd-pass-price">₹200 <span> / attendee</span></p>
-                <p className="cd-pass-description">A little extra access, and something to take home.</p>
+                <p className="cd-pass-price">₹{premiumPrice} <span> / attendee</span></p>
+                <p className="cd-pass-description">Priority access, swag kit, and a designed Premium Ticket.</p>
                 <ul className="cd-pass-benefits">
                   <li><Check aria-hidden="true" size={16} /> Everything in Free Pass</li>
                   <li><Check aria-hidden="true" size={16} /> Community Swag Kit</li>
@@ -283,29 +597,566 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
                 <button
                   className="cd-button cd-button-primary"
                   type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => onSelectPass?.('premium')}
+                  onClick={() => choosePassAndScroll('premium')}
                 >
-                  Get Premium Pass (₹200) <ArrowRight aria-hidden="true" size={17} />
+                  Get Premium Pass (₹{premiumPrice}) <ArrowRight aria-hidden="true" size={17} />
                 </button>
               </article>
             </div>
-            <p className="cd-registration-note"><ShieldCheck aria-hidden="true" size={16} /> Passes are issued after the organizing team verifies your registration.</p>
+            <p className="cd-registration-note"><ShieldCheck aria-hidden="true" size={16} /> Manual verification only — tickets start On Hold until reviewed by organizers.</p>
+          </div>
+        </section>
+
+        {/* Dedicated On-Page Ticket Booking (replaces modal popup) */}
+        <section className="cd-section bg-white border-y border-[#D8E3F2]" id="book-ticket">
+          <div className="cd-section-inner max-w-4xl mx-auto space-y-6">
+            <div>
+              <p className="cd-kicker">05 / Ticket Booking</p>
+              <h2 className="text-3xl sm:text-4xl font-semibold text-[#1B2C4E]">
+                Book Your Community Day Pass
+              </h2>
+              <p className="text-sm text-[#475569] mt-1">
+                Sign in with your VIT Bhopal student email (@vitbhopal.ac.in), choose Free or Premium Pass, and submit.
+              </p>
+            </div>
+
+            {/* Supabase @vitbhopal.ac.in Student Auth Gate */}
+            <div className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Lock className="w-5 h-5 text-[#2B5797]" aria-hidden="true" />
+                  <div>
+                    <h3 className="text-sm font-bold text-[#1B2C4E]">
+                      Step 1: VIT Bhopal Student Verification
+                    </h3>
+                    <p className="text-xs text-[#475569]">
+                      Restricted to accounts ending in <code className="font-mono font-bold text-[#2B5797]">@vitbhopal.ac.in</code>
+                    </p>
+                  </div>
+                </div>
+                {studentUser && (
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D8E3F2] bg-white text-xs font-bold text-[#1B2C4E] hover:border-[#2B5797] transition"
+                  >
+                    <LogOut className="w-3.5 h-3.5" /> Sign Out
+                  </button>
+                )}
+              </div>
+
+              {authError && (
+                <p role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                  {authError}
+                </p>
+              )}
+              {authNotice && (
+                <p role="status" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+                  {authNotice}
+                </p>
+              )}
+
+              {authLoading ? (
+                <p className="text-xs text-[#64748B]">Checking student session...</p>
+              ) : studentUser ? (
+                <div className="flex items-center gap-2.5 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs text-emerald-900">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    Authenticated as <strong>{studentUser.email}</strong>
+                  </span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                  {apiClient.isLiveBackend() && (
+                    <button
+                      type="button"
+                      onClick={handleGoogleStudentSignIn}
+                      className="w-full py-3 px-4 rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] text-white text-xs font-bold uppercase tracking-wider transition"
+                    >
+                      Continue with VIT Bhopal Google
+                    </button>
+                  )}
+                  <form onSubmit={handleMagicLinkSignIn} className="flex flex-col sm:flex-row gap-2">
+                    <label htmlFor="student-auth-email" className="sr-only">
+                      VIT Bhopal Email
+                    </label>
+                    <input
+                      id="student-auth-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder="name.reg@vitbhopal.ac.in"
+                      value={magicEmail}
+                      onChange={(e) => setMagicEmail(e.target.value)}
+                      className={fieldInputCls}
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] text-white text-xs font-bold whitespace-nowrap transition"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>{apiClient.isLiveBackend() ? 'Send Sign-In Link' : 'Verify Email'}</span>
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+
+            {bookedReg && (
+              <div className="space-y-3" role="status">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                  <Clock className="w-4 h-4 shrink-0" />
+                  <span>
+                    Registration received! Status is <strong>On Hold</strong> pending manual verification by organizers.
+                  </span>
+                </div>
+                <TicketPassCard registration={bookedReg} settings={resolvedSettings} />
+              </div>
+            )}
+
+            {/* Booking Form */}
+            {studentUser && !bookedReg && (
+              <form
+                onSubmit={handleRegisterSubmit}
+                aria-labelledby="book-form-heading"
+                className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-7 space-y-6"
+              >
+                <h3 id="book-form-heading" className="text-base font-bold text-[#1B2C4E]">
+                  Step 2: Registration Details
+                </h3>
+
+                {formError && (
+                  <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                    {formError}
+                  </div>
+                )}
+
+                {isFull && (
+                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">
+                    All {resolvedEvent.maxCapacity} seats are currently filled.
+                  </div>
+                )}
+
+                {/* Pass tier selector */}
+                <fieldset className="space-y-2">
+                  <legend className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">
+                    Pass Tier *
+                  </legend>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      aria-pressed={selectedPass === 'free'}
+                      onClick={() => setSelectedPass('free')}
+                      className={`p-4 rounded-xl border-2 text-left transition ${
+                        selectedPass === 'free'
+                          ? 'border-[#2B5797] bg-[#D8E3F2]/55'
+                          : 'border-[#D8E3F2] bg-white hover:border-[#8A9EBC]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-extrabold text-[#1B2C4E]">
+                        <span className="inline-flex items-center gap-1.5"><Ticket className="w-4 h-4 text-[#2B5797]" /> Free Pass</span>
+                        <span>₹0</span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#475569]">Standard digital pass after manual verification.</p>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-pressed={selectedPass === 'premium'}
+                      onClick={() => setSelectedPass('premium')}
+                      className={`p-4 rounded-xl border-2 text-left transition ${
+                        selectedPass === 'premium'
+                          ? 'border-amber-500 bg-amber-50'
+                          : 'border-[#D8E3F2] bg-white hover:border-[#8A9EBC]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-extrabold text-[#1B2C4E]">
+                        <span className="inline-flex items-center gap-1.5"><Sparkles className="w-4 h-4 text-amber-600" /> Premium Pass</span>
+                        <span className="text-amber-700">₹{premiumPrice}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#475569]">Swag kit, priority seating, workshop access &amp; Premium Ticket.</p>
+                    </button>
+                  </div>
+                </fieldset>
+
+                {/* Individual vs Team */}
+                <div className="flex items-center gap-2 bg-[#D8E3F2]/60 p-1 rounded-xl border border-[#8A9EBC]/40 w-fit">
+                  {(['individual', 'team'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMode(m)}
+                      className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition ${
+                        mode === m ? 'bg-[#2B5797] text-white' : 'text-[#1B2C4E]/80 hover:text-[#1B2C4E]'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+
+                {mode === 'team' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-white border border-[#D8E3F2]">
+                    <div>
+                      <label htmlFor="cd-team-name" className="block text-xs font-bold text-[#1B2C4E] mb-1">
+                        Team Name *
+                      </label>
+                      <input
+                        id="cd-team-name"
+                        required
+                        placeholder="Cloud Builders"
+                        value={teamName}
+                        onChange={(e) => setTeamName(e.target.value)}
+                        className={fieldInputCls}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cd-team-size" className="block text-xs font-bold text-[#1B2C4E] mb-1">
+                        Team Size *
+                      </label>
+                      <select
+                        id="cd-team-size"
+                        value={teamSize}
+                        onChange={(e) => handleTeamSizeChange(Number(e.target.value))}
+                        className={fieldInputCls}
+                      >
+                        {[2, 3, 4, 5].map((n) => (
+                          <option key={n} value={n}>{n} Members</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* Participant Details */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="cd-full-name" className="block text-xs font-bold text-[#1B2C4E] mb-1">Full Name *</label>
+                    <input
+                      id="cd-full-name"
+                      required
+                      autoComplete="name"
+                      value={leader.fullName}
+                      onChange={(e) => setLeader({ ...leader, fullName: e.target.value })}
+                      className={fieldInputCls}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cd-reg-number" className="block text-xs font-bold text-[#1B2C4E] mb-1">Registration Number *</label>
+                    <input
+                      id="cd-reg-number"
+                      required
+                      placeholder="24BCE10001"
+                      value={leader.regNumber}
+                      onChange={(e) => setLeader({ ...leader, regNumber: e.target.value })}
+                      className={fieldInputCls}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cd-email" className="block text-xs font-bold text-[#1B2C4E] mb-1">VIT Bhopal Email (Verified) *</label>
+                    <input
+                      id="cd-email"
+                      type="email"
+                      required
+                      readOnly
+                      value={studentUser.email}
+                      className={`${fieldInputCls} bg-[#E2E8F0]/60 cursor-not-allowed`}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cd-phone" className="block text-xs font-bold text-[#1B2C4E] mb-1">Phone Number *</label>
+                    <input
+                      id="cd-phone"
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      placeholder="9876543210"
+                      value={leader.phone}
+                      onChange={(e) => setLeader({ ...leader, phone: e.target.value })}
+                      className={fieldInputCls}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cd-branch" className="block text-xs font-bold text-[#1B2C4E] mb-1">Branch *</label>
+                    <input
+                      id="cd-branch"
+                      required
+                      value={leader.branch}
+                      onChange={(e) => setLeader({ ...leader, branch: e.target.value })}
+                      className={fieldInputCls}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cd-year" className="block text-xs font-bold text-[#1B2C4E] mb-1">Year / Semester *</label>
+                    <input
+                      id="cd-year"
+                      required
+                      value={leader.yearSemester}
+                      onChange={(e) => setLeader({ ...leader, yearSemester: e.target.value })}
+                      className={fieldInputCls}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cd-dept" className="block text-xs font-bold text-[#1B2C4E] mb-1">School / Department *</label>
+                    <input
+                      id="cd-dept"
+                      required
+                      value={leader.department}
+                      onChange={(e) => setLeader({ ...leader, department: e.target.value })}
+                      className={fieldInputCls}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cd-res" className="block text-xs font-bold text-[#1B2C4E] mb-1">Residence *</label>
+                    <select
+                      id="cd-res"
+                      value={leader.residenceType}
+                      onChange={(e) => setLeader({ ...leader, residenceType: e.target.value as ResidenceType })}
+                      className={fieldInputCls}
+                    >
+                      <option value="Hosteller">Hosteller</option>
+                      <option value="Day Scholar">Day Scholar</option>
+                    </select>
+                  </div>
+                </div>
+
+                {mode === 'team' &&
+                  teammates.map((mate, idx) => (
+                    <div key={idx} className="p-4 rounded-xl bg-white border border-[#D8E3F2] space-y-3">
+                      <h4 className="text-xs font-bold uppercase text-[#2B5797]">Teammate {idx + 2}</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          required
+                          placeholder="Full Name *"
+                          value={mate.fullName}
+                          onChange={(e) => updateTeammate(idx, 'fullName', e.target.value)}
+                          className={fieldInputCls}
+                        />
+                        <input
+                          required
+                          placeholder="Reg Number *"
+                          value={mate.regNumber}
+                          onChange={(e) => updateTeammate(idx, 'regNumber', e.target.value)}
+                          className={fieldInputCls}
+                        />
+                        <input
+                          required
+                          type="email"
+                          placeholder="Teammate @vitbhopal.ac.in Email *"
+                          value={mate.email}
+                          onChange={(e) => updateTeammate(idx, 'email', e.target.value)}
+                          className={fieldInputCls}
+                        />
+                        <input
+                          required
+                          placeholder="Phone *"
+                          value={mate.phone}
+                          onChange={(e) => updateTeammate(idx, 'phone', e.target.value)}
+                          className={fieldInputCls}
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                {/* Premium Pass Payment QR & Cloudinary Upload */}
+                {selectedPass === 'premium' && (
+                  <div className="rounded-xl border border-amber-300 bg-white p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8E3F2] pb-3">
+                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1B2C4E] flex items-center gap-1.5">
+                        <QrCode className="w-4 h-4 text-[#2B5797]" /> Pay ₹{premiumPrice} &amp; Upload Screenshot
+                      </h4>
+                      <span className="text-xs font-bold text-[#2B5797]">Amount: INR {premiumPrice}</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                      <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-[#F8FAFD] border border-dashed border-[#8A9EBC] min-h-[160px] text-center">
+                        {resolvedSettings.paymentQrUrl ? (
+                          <>
+                            <img
+                              src={resolvedSettings.paymentQrUrl}
+                              alt="Event Payment QR Code"
+                              className="w-36 h-36 object-contain rounded-lg bg-white p-1 border border-[#D8E3F2]"
+                            />
+                            {resolvedSettings.paymentUpiId && (
+                              <p className="text-xs font-mono text-[#2B5797] mt-2">
+                                UPI: {resolvedSettings.paymentUpiId}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <div className="space-y-1.5">
+                            <QrCode className="w-10 h-10 text-[#8A9EBC] mx-auto" />
+                            <p className="text-xs font-bold text-[#1B2C4E]">Official UPI QR</p>
+                            <p className="text-[11px] text-[#64748B]">
+                              {resolvedSettings.paymentUpiId
+                                ? `UPI ID: ${resolvedSettings.paymentUpiId}`
+                                : 'UPI QR will appear here once configured by organizers.'}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-3">
+                        <label className="block border-2 border-dashed border-[#8A9EBC]/70 hover:border-[#2B5797] rounded-xl p-4 text-center cursor-pointer bg-[#F8FAFD] transition">
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="sr-only"
+                            onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
+                          />
+                          {uploadingProof ? (
+                            <p className="text-xs font-bold text-[#2B5797]">Uploading screenshot...</p>
+                          ) : proofUrl ? (
+                            <div className="space-y-1.5">
+                              {proofPreviewUrl && (
+                                <img
+                                  src={proofPreviewUrl}
+                                  alt="Payment screenshot"
+                                  className="w-20 h-20 object-cover rounded-lg mx-auto"
+                                />
+                              )}
+                              <p className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Uploaded ({proofFile?.name})
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="space-y-1">
+                              <Upload className="w-5 h-5 text-[#2B5797] mx-auto" />
+                              <p className="text-xs font-bold text-[#1B2C4E]">Upload Payment Screenshot *</p>
+                              <p className="text-[11px] text-[#64748B]">PNG, JPG, WEBP up to 5 MB</p>
+                            </div>
+                          )}
+                        </label>
+                        <div>
+                          <label htmlFor="cd-utr" className="block text-xs font-bold text-[#1B2C4E] mb-1">
+                            UPI Transaction ID / UTR (Optional)
+                          </label>
+                          <input
+                            id="cd-utr"
+                            placeholder="e.g. 432918273645"
+                            value={transactionRef}
+                            onChange={(e) => setTransactionRef(e.target.value)}
+                            className={fieldInputCls}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <p className="text-xs text-[#475569]">
+                    All registrations start <strong>On Hold</strong> until manually verified by organizers.
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={submitting || uploadingProof || isFull}
+                    className="px-6 py-3 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider transition"
+                  >
+                    {submitting
+                      ? 'Submitting...'
+                      : selectedPass === 'premium'
+                        ? `Submit Premium Pass (₹${premiumPrice})`
+                        : 'Submit Free Pass'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
+
+        {/* Integrated Ticket Verification & Status Section */}
+        <section className="cd-section bg-[#F8FAFD]" id="verify-ticket">
+          <div className="cd-section-inner max-w-4xl mx-auto space-y-8">
+            <div>
+              <p className="cd-kicker">06 / Verification &amp; Status</p>
+              <h2 className="text-3xl sm:text-4xl font-semibold text-[#1B2C4E]">
+                Ticket Verification &amp; Live Status
+              </h2>
+              <p className="text-sm text-[#475569] mt-1">
+                Verify any pass code or view your own @vitbhopal.ac.in passes below.
+              </p>
+            </div>
+
+            {studentUser && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#1B2C4E]">
+                    My Registered Passes ({studentUser.email})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={loadStudentState}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B5797] hover:underline"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Refresh Status
+                  </button>
+                </div>
+                {loadingMine ? (
+                  <p className="text-xs text-[#64748B]">Loading your tickets...</p>
+                ) : myRegistrations.length > 0 ? (
+                  <div className="space-y-4">
+                    {myRegistrations.map((reg) => (
+                      <TicketPassCard key={reg.id} registration={reg} settings={resolvedSettings} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#64748B] rounded-xl border border-[#D8E3F2] bg-white p-4">
+                    No passes booked yet for {studentUser.email}.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <search>
+              <form onSubmit={handleVerifyCode} className="rounded-2xl border border-[#D8E3F2] bg-white p-5 space-y-4">
+                <label htmlFor="verify-pass-code" className="block text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">
+                  Verify Ticket by Pass Code
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    id="verify-pass-code"
+                    type="search"
+                    placeholder="Enter Pass Code (e.g. AWSSBG-COMM-IND-XXXXXX)"
+                    value={verifyCodeInput}
+                    onChange={(e) => setVerifyCodeInput(e.target.value)}
+                    className={fieldInputCls}
+                  />
+                  <button
+                    type="submit"
+                    disabled={verifyLoading}
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#1B2C4E] hover:bg-[#2B5797] text-white text-xs font-bold whitespace-nowrap transition"
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span>{verifyLoading ? 'Checking...' : 'Check Status'}</span>
+                  </button>
+                </div>
+                {verifyError && (
+                  <p role="alert" className="text-xs text-red-600 font-medium">{verifyError}</p>
+                )}
+                {verifyResult && (
+                  <TicketPassCard
+                    registration={verifyResult.registration}
+                    verification={verifyResult.verification}
+                    settings={resolvedSettings}
+                  />
+                )}
+              </form>
+            </search>
           </div>
         </section>
 
         <section className="cd-section cd-faq-section" id="faq">
           <div className="cd-section-inner cd-faq-layout">
             <div className="cd-faq-intro">
-              <p className="cd-kicker">05 / Good to know</p>
+              <p className="cd-kicker">07 / FAQs</p>
               <h2>Ticket verification<br /><span>&amp; FAQs.</span></h2>
               <div className="cd-verification-note">
                 <ShieldCheck aria-hidden="true" size={22} />
-                <p><strong>A note on verification</strong>Because this is a static event page, registrations are processed and verified manually by the organizing team. Your Verified Digital Ticket and PDF Pass will be sent after admin verification.</p>
+                <p><strong>Manual Verification</strong>All registrations stay On Hold until reviewed by organizers. Verified Digital Tickets and PDF passes unlock once approved.</p>
               </div>
               <p className="cd-contact-prompt">
-                Still have a question?{' '}
-                <a href="/#contact">
+                Questions?{' '}
+                <a href="/#contact" onClick={(e) => goHome(e, 'contact')}>
                   Contact the organizing team <ArrowRight aria-hidden="true" size={14} />
                 </a>
               </p>
@@ -324,9 +1175,9 @@ function CommunityDayPage({ onSelectPass }: CommunityDayPageProps) {
 
       <footer className="cd-footer">
         <div className="cd-footer-inner">
-          <div className="cd-footer-brand"><span className="cd-footer-monogram">AWS</span><div><strong>AWS Student Builder Groups</strong><span>VIT Bhopal</span></div></div>
-          <p>24 Dec 2026 <span aria-hidden="true">·</span> Built for the cloud community.</p>
-          <a href="/">AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
+          <div className="cd-footer-brand"><span className="cd-footer-monogram">AWS</span><div><strong>AWS Student Builder Group</strong><span>VIT Bhopal</span></div></div>
+          <p>24 Dec 2026 <span aria-hidden="true">·</span> VIT Bhopal</p>
+          <a href="/" onClick={(e) => goHome(e, 'home')}>AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
         </div>
       </footer>
     </div>

@@ -87,7 +87,7 @@ export interface SystemSettings {
   version: number;
 }
 
-export type AnnouncementTarget = 'events' | 'recruitment' | 'sponsors' | 'contact' | 'about' | 'home';
+export type AnnouncementTarget = 'events' | 'community-day' | 'recruitment' | 'sponsors' | 'contact' | 'about' | 'home';
 
 export interface AnnouncementRecord {
   id: string;
@@ -191,6 +191,21 @@ export interface RegistrationRecord extends ParticipantDetails {
   createdAt: string;
   updatedAt: string;
   version: number;
+}
+
+export interface PublicTicketVerification {
+  registrationCode: string;
+  eventTitle: string;
+  passType: PassType;
+  passLabel: string;
+  registrationMode: RegistrationMode;
+  registrationStatus: RegistrationStatus;
+  paymentStatus: PaymentStatus;
+  maskedName: string;
+  maskedRegNumber: string;
+  checkedIn: boolean;
+  confirmedAt: string | null;
+  createdAt: string;
 }
 
 export interface DomainQuestion {

@@ -1,10 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { checkRateLimit } from './_lib/rateLimit.js';
 import { mapSponsorRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import {
   generateSponsorCode,
+  isSafeHttpUrl,
   normalizeEmail,
   SPONSOR_STATUSES,
   validateSponsorInquiry,
@@ -32,11 +34,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // POST: Public Sponsor Reach-Out submission
   if (req.method === 'POST') {
+    if (!checkRateLimit(req, res, 'sponsor_post', 10, 60_000)) return;
     const body = parseJsonBody<Record<string, any>>(req);
 
     // Honeypot anti-spam trap
     if (body.websiteTrap && String(body.websiteTrap).trim() !== '') {
       return sendError(res, 400, 'Spam submission rejected.');
+    }
+    const website = String(body.websiteOrLinkedin || '').trim();
+    if (website && !isSafeHttpUrl(website)) {
+      return sendError(res, 400, 'Website or LinkedIn must be a valid HTTPS URL.');
     }
 
     const err = validateSponsorInquiry({

@@ -198,12 +198,91 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
     expect(res.body.error).toContain('evaluation field');
   });
 
-  it('rejects paid registration without Cloudinary proof URL and allows admin verify action', async () => {
+  it('enforces @vitbhopal.ac.in Supabase auth, prevents registration data leaks, and allows admin verify', async () => {
+    // 1. Unauthenticated POST /api/registrations -> 401
+    const unauthPost = createMockRes();
+    await registrationsHandler(
+      { method: 'POST', headers: {}, query: {}, body: {} } as any,
+      unauthPost
+    );
+    expect(unauthPost.statusCode).toBe(401);
+
+    // 2. Non-@vitbhopal.ac.in user POST -> 403
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-gmail', email: 'outsider@gmail.com', user_metadata: {} } },
+      error: null,
+    });
+    const nonVitRes = createMockRes();
+    await registrationsHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer gmail_tok' },
+        query: {},
+        body: {
+          eventId: '11111111-1111-4111-8111-111111111101',
+          email: 'outsider@gmail.com',
+        },
+      } as any,
+      nonVitRes
+    );
+    expect(nonVitRes.statusCode).toBe(403);
+    expect(nonVitRes.body.error).toContain('@vitbhopal.ac.in');
+
+    // 3. Unauthenticated GET ?email=... -> 401 (no PII data leak)
+    const leakRes = createMockRes();
+    await registrationsHandler(
+      { method: 'GET', headers: {}, query: { email: 'paid.tester@vitbhopal.ac.in' } } as any,
+      leakRes
+    );
+    expect(leakRes.statusCode).toBe(401);
+
+    // 4. Unauthenticated GET ?code=... -> returns masked verification only (no email/phone/proof)
+    mockFrom.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: {
+              id: 'reg-uuid-1',
+              registration_code: 'AWSSBG-COMM-IND-ABCDEF',
+              event_title: 'AWS Student Community Day',
+              pass_type: 'paid',
+              pass_label: 'Premium Pass',
+              registration_mode: 'individual',
+              registration_status: 'on_hold',
+              payment_status: 'pending',
+              full_name: 'Paid Tester',
+              reg_number: '24BCE10303',
+              email: 'paid.tester@vitbhopal.ac.in',
+              phone: '9876543210',
+              payment_proof_url: 'https://res.cloudinary.com/ozobucet/image/upload/v1/secret.png',
+              checked_in: false,
+              confirmed_at: null,
+              created_at: new Date().toISOString(),
+            },
+            error: null,
+          }),
+        }),
+      }),
+    });
+    const publicVerifyRes = createMockRes();
+    await registrationsHandler(
+      { method: 'GET', headers: {}, query: { code: 'AWSSBG-COMM-IND-ABCDEF' } } as any,
+      publicVerifyRes
+    );
+    expect(publicVerifyRes.statusCode).toBe(200);
+    expect(publicVerifyRes.body.verification.maskedName).toBe('Pa** Te****');
+    expect(publicVerifyRes.body.registration).toBeUndefined();
+
+    // 5. Authenticated @vitbhopal.ac.in student submitting paid pass without Cloudinary proof -> 400
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-vitb', email: 'paid.tester@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
     const missingProofRes = createMockRes();
     await registrationsHandler(
       {
         method: 'POST',
-        headers: {},
+        headers: { authorization: 'Bearer vitb_tok' },
         query: {},
         body: {
           eventId: '11111111-1111-4111-8111-111111111101',

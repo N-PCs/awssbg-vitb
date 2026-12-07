@@ -14,6 +14,7 @@ const REFLECT_SHIFT_Y = -0.108 * SRC_H; // -60.7px: aligns treeline & mosque bas
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () => resolve(img);
     img.onerror = reject;

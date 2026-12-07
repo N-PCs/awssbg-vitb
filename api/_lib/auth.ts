@@ -7,7 +7,9 @@ import {
   type AuthenticatedActor,
   type LeadDomain,
 } from '../../src/shared/types.js';
-import { normalizeEmail } from '../../src/shared/validators.js';
+import { isValidEmail, isVitBhopalEmail, normalizeEmail } from '../../src/shared/validators.js';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface JwtPayload {
   sub?: string;
@@ -92,11 +94,23 @@ export async function authenticateRequest(req: VercelRequest): Promise<Authentic
   }
   if (!claimsVerified) return null;
 
+  // Reject unsafe filter characters before querying user_roles
+  const safeUid = UUID_RE.test(user.id) ? user.id : '';
+  const safeEmail = isValidEmail(email) && !/[,()]/.test(email) ? email : '';
+  if (!safeUid && !safeEmail) return null;
+
+  const filterExpr =
+    safeUid && safeEmail
+      ? `user_id.eq.${safeUid},email.eq.${safeEmail}`
+      : safeUid
+        ? `user_id.eq.${safeUid}`
+        : `email.eq.${safeEmail}`;
+
   // Resolve canonical role from user_roles (never trusting client payload)
   const { data: roleRow } = await supabase
     .from('user_roles')
     .select('id, user_id, email, full_name, role, lead_domain, title, is_active')
-    .or(`user_id.eq.${user.id},email.eq.${email}`)
+    .or(filterExpr)
     .limit(1)
     .maybeSingle();
 
@@ -147,6 +161,61 @@ export async function authenticateRequest(req: VercelRequest): Promise<Authentic
   }
 
   return actor;
+}
+
+export type StudentAuthResult =
+  | { ok: true; uid: string; email: string; name: string }
+  | { ok: false; status: 401 | 403; error: string };
+
+/**
+ * Verifies Supabase Auth Bearer token for student actions and strictly enforces
+ * the official @vitbhopal.ac.in email domain.
+ */
+export async function authenticateStudentRequest(req: VercelRequest): Promise<StudentAuthResult> {
+  const token = extractBearerToken(req);
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Authentication required. Please sign in with your @vitbhopal.ac.in Google account.',
+    };
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data?.user || !data.user.email) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Invalid or expired authentication session. Please sign in again.',
+    };
+  }
+
+  const user = data.user;
+  const email = normalizeEmail(user.email || '');
+  if (!isVitBhopalEmail(email)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Access restricted: only official @vitbhopal.ac.in student emails are allowed.',
+    };
+  }
+
+  if (process.env.SUPABASE_JWT_SECRET) {
+    const verifiedPayload = verifyHs256Jwt(token, process.env.SUPABASE_JWT_SECRET);
+    if (verifiedPayload && verifiedPayload.sub !== user.id) {
+      return {
+        ok: false,
+        status: 401,
+        error: 'Session verification mismatch. Please sign in again.',
+      };
+    }
+  }
+
+  const name = String(
+    user.user_metadata?.full_name || user.user_metadata?.name || email.split('@')[0]
+  );
+  return { ok: true, uid: user.id, email, name };
 }
 
 export async function writeAuditLog(params: {

@@ -1,6 +1,43 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://awssbg-vitb.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:5173',
+];
+
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  const extra = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if ([...DEFAULT_ALLOWED_ORIGINS, ...extra].includes(origin)) return true;
+
+  try {
+    const parsed = new URL(origin);
+    if (
+      parsed.protocol === 'https:' &&
+      parsed.hostname.endsWith('.vercel.app') &&
+      parsed.hostname.startsWith('awssbg-vitb')
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+export function setSecurityHeaders(res: VercelResponse): void {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+}
+
 export function sendJson(res: VercelResponse, status: number, body: unknown): void {
+  setSecurityHeaders(res);
   res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.json(body);
@@ -10,9 +47,22 @@ export function sendError(res: VercelResponse, status: number, error: string, de
   sendJson(res, status, { ok: false, error, ...(details ? { details } : {}) });
 }
 
+export function safeInternalError(err: unknown, fallback = 'An unexpected server error occurred.'): string {
+  if (process.env.NODE_ENV !== 'production' && err instanceof Error) {
+    return err.message;
+  }
+  return fallback;
+}
+
 export function setCorsHeaders(req: VercelRequest, res: VercelResponse): boolean {
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
+  setSecurityHeaders(res);
+  res.setHeader('Vary', 'Origin');
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+  if (origin && isAllowedOrigin(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  } else if (!origin) {
+    res.setHeader('Access-Control-Allow-Origin', DEFAULT_ALLOWED_ORIGINS[0]);
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') {

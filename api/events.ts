@@ -3,7 +3,7 @@ import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapEventRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
-import { ORGANIZATIONAL_DOMAINS, type LeadDomain } from '../src/shared/types.js';
+import { ACTIVE_DOMAINS, ORGANIZATIONAL_DOMAINS, type ActiveDomain, type LeadDomain } from '../src/shared/types.js';
 import { slugify, validateEventForPublish } from '../src/shared/validators.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -14,11 +14,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'GET') {
     let query = supabase.from('events').select('*').order('start_date', { ascending: true });
+    const isPrivileged = Boolean(
+      actor && (actor.role === 'super_admin' || actor.role === 'faculty_coordinator' || actor.role === 'team_lead')
+    );
 
     if (!actor || actor.role === 'member') {
       query = query.eq('status', 'published');
     } else if (actor.role === 'team_lead') {
-      if (actor.leadDomain === 'None') {
+      if (actor.leadDomain === 'None' || !ACTIVE_DOMAINS.includes(actor.leadDomain as ActiveDomain)) {
         query = query.eq('status', 'published');
       } else {
         query = query.or(`status.eq.published,domain_scope.eq."${actor.leadDomain}"`);
@@ -28,7 +31,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const { data, error } = await query;
     if (error) return sendError(res, 500, error.message);
-    return sendJson(res, 200, { ok: true, events: (data || []).map(mapEventRow) });
+    return sendJson(res, 200, {
+      ok: true,
+      events: (data || []).map((row) => {
+        const mapped = mapEventRow(row);
+        return isPrivileged ? mapped : { ...mapped, createdByUid: null, createdByEmail: '' };
+      }),
+    });
   }
 
   if (!actor) return sendError(res, 401, 'Authentication required.');

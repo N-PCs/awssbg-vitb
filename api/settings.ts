@@ -3,9 +3,9 @@ import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapAnnouncementRow, mapEventRow, mapRecruitmentDomainRow, mapSystemSettingsRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
-import { isValidEmail } from '../src/shared/validators.js';
+import { isSafeHttpUrl, isValidEmail } from '../src/shared/validators.js';
 
-const VALID_TARGETS = ['events', 'recruitment', 'sponsors', 'contact', 'about', 'home'];
+const VALID_TARGETS = ['events', 'community-day', 'recruitment', 'sponsors', 'contact', 'about', 'home'];
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;
@@ -35,11 +35,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ]);
       if (settingsRes.error) return sendError(res, 500, settingsRes.error.message);
       res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=120');
+      const publicSettings = { ...mapSystemSettingsRow(settingsRes.data), updatedByEmail: null };
+      const publicAnnouncements = (annRes.data || []).map((row) => ({
+        ...mapAnnouncementRow(row),
+        createdByEmail: '',
+      }));
+      const publicEvents = (eventsRes.data || []).map((row) => ({
+        ...mapEventRow(row),
+        createdByUid: null,
+        createdByEmail: '',
+      }));
       return res.status(200).json({
         ok: true,
-        settings: mapSystemSettingsRow(settingsRes.data),
-        announcements: (annRes.data || []).map(mapAnnouncementRow),
-        events: (eventsRes.data || []).map(mapEventRow),
+        settings: publicSettings,
+        announcements: publicAnnouncements,
+        events: publicEvents,
         domains: (domainsRes.data || []).map(mapRecruitmentDomainRow),
       });
     }
@@ -60,6 +70,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 200, { ok: true, announcements: (data || []).map(mapAnnouncementRow) });
     }
 
+    const getActor = await authenticateRequest(req);
+    const isPrivileged = Boolean(
+      getActor && (getActor.role === 'super_admin' || getActor.role === 'faculty_coordinator')
+    );
     const [{ data, error }, { data: annRows }] = await Promise.all([
       supabase.from('system_settings').select('*').eq('id', 'global').single(),
       supabase
@@ -70,10 +84,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .order('created_at', { ascending: false }),
     ]);
     if (error) return sendError(res, 500, error.message);
+    const mappedSettings = mapSystemSettingsRow(data);
     return sendJson(res, 200, {
       ok: true,
-      settings: mapSystemSettingsRow(data),
-      announcements: (annRows || []).map(mapAnnouncementRow),
+      settings: isPrivileged ? mappedSettings : { ...mappedSettings, updatedByEmail: null },
+      announcements: (annRows || []).map((row) => {
+        const m = mapAnnouncementRow(row);
+        return isPrivileged ? m : { ...m, createdByEmail: '' };
+      }),
     });
   }
 
@@ -213,7 +231,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       updates.payment_currency = body.paymentCurrency.trim().toUpperCase();
     }
     if (typeof body.paymentQrUrl === 'string') {
-      updates.payment_qr_url = body.paymentQrUrl.trim();
+      const qr = body.paymentQrUrl.trim();
+      if (qr && !isSafeHttpUrl(qr)) return sendError(res, 400, 'paymentQrUrl must be a valid HTTPS URL.');
+      updates.payment_qr_url = qr;
     }
     if (typeof body.paymentUpiId === 'string') {
       updates.payment_upi_id = body.paymentUpiId.trim();
@@ -222,7 +242,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       updates.payment_upi_name = body.paymentUpiName.trim();
     }
     if (typeof body.sponsorDeckUrl === 'string') {
-      updates.sponsor_deck_url = body.sponsorDeckUrl.trim();
+      const deck = body.sponsorDeckUrl.trim();
+      if (deck && !isSafeHttpUrl(deck)) return sendError(res, 400, 'sponsorDeckUrl must be a valid HTTPS URL.');
+      updates.sponsor_deck_url = deck;
     }
 
     const { data: updated, error: updErr } = await supabase

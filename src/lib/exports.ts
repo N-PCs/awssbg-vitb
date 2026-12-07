@@ -16,61 +16,99 @@ export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: S
   const statusLabel =
     reg.registrationStatus === 'confirmed'
       ? 'VERIFIED TICKET'
-      : reg.registrationStatus === 'pending_verification'
-        ? 'PENDING VERIFICATION'
-        : reg.registrationStatus === 'on_hold'
-          ? 'ON HOLD'
-          : reg.registrationStatus.toUpperCase();
+      : reg.registrationStatus === 'on_hold' || reg.registrationStatus === 'pending_verification'
+        ? 'ON HOLD — PENDING MANUAL VERIFICATION'
+        : reg.registrationStatus.toUpperCase();
 
-  const passTierLabel = isPremium ? 'Premium Pass (INR 200)' : 'Free Pass (INR 0)';
+  const passTierLabel = isPremium ? 'Premium All-Access Pass (INR 200)' : 'Free Pass (INR 0)';
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
-  // Distinct header colors for Premium Pass (Amber/Gold) vs Free Pass (Navy/Sky)
   if (isPremium) {
-    doc.setFillColor(120, 53, 15);
-  } else {
-    doc.setFillColor(27, 44, 78);
-  }
-  doc.rect(0, 0, 595, 118, 'F');
+    // Rich Obsidian & Gold Premium Pass PDF
+    doc.setDrawColor(217, 119, 6);
+    doc.setLineWidth(2);
+    doc.rect(20, 20, 555, 802);
 
-  doc.setTextColor(248, 250, 253);
-  doc.setFontSize(10);
-  doc.text(settings.organizationName.toUpperCase(), 40, 34);
+    doc.setFillColor(11, 18, 32);
+    doc.rect(20, 20, 555, 134, 'F');
+    doc.setFillColor(245, 158, 11);
+    doc.rect(20, 20, 555, 6, 'F');
 
-  doc.setFontSize(22);
-  doc.text(isVerified ? 'OFFICIAL EVENT TICKET' : 'EVENT PASS STATUS', 40, 64);
-
-  doc.setFontSize(11);
-  if (isPremium) {
     doc.setTextColor(253, 224, 71);
-  } else {
-    doc.setTextColor(125, 211, 252);
-  }
-  doc.text(`${passTierLabel.toUpperCase()}  |  ${statusLabel}  |  ${reg.registrationCode}`, 40, 92);
+    doc.setFontSize(10);
+    doc.text(`${settings.organizationName.toUpperCase()}  •  24 DEC 2026`, 42, 52);
 
-  autoTable(doc, {
-    startY: 144,
-    head: [['Ticket Details', 'Value']],
-    body: [
-      ['Name', reg.fullName],
-      ['Reg Number', reg.regNumber],
-      ['Pass Tier', passTierLabel],
-      ['Pass Code', reg.registrationCode],
-      ['Status', statusLabel],
-    ],
-    theme: 'grid',
-    headStyles: { fillColor: isPremium ? [180, 83, 9] : [43, 87, 151] },
-    styles: { fontSize: 11, cellPadding: 10 },
-  });
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(23);
+    doc.text(isVerified ? 'PREMIUM EVENT TICKET' : 'PREMIUM PASS RECEIPT', 42, 84);
+
+    doc.setFontSize(11);
+    doc.setTextColor(253, 224, 71);
+    doc.text(`${passTierLabel.toUpperCase()}   |   ${statusLabel}`, 42, 112);
+
+    doc.setFontSize(10);
+    doc.setTextColor(203, 213, 225);
+    doc.text('Perks: General Entry • Community Swag Kit • Priority Seating • Workshop Access', 42, 136);
+
+    autoTable(doc, {
+      startY: 174,
+      margin: { left: 42, right: 42 },
+      head: [['Premium Pass Credential', 'Details']],
+      body: [
+        ['Event', reg.eventTitle],
+        ['Date & Venue', '24 Dec 2026 | VIT Bhopal Auditorium & Cloud Labs'],
+        ['Attendee Name', reg.fullName],
+        ['Reg Number', reg.regNumber],
+        ['Pass Code', reg.registrationCode],
+        ['Verification Status', statusLabel],
+      ],
+      theme: 'grid',
+      headStyles: { fillColor: [180, 83, 9], textColor: [255, 255, 255] },
+      alternateRowStyles: { fillColor: [255, 251, 235] },
+      styles: { fontSize: 11, cellPadding: 10 },
+    });
+  } else {
+    // Ordinary, simple standard Free Pass PDF
+    doc.setFillColor(226, 232, 240);
+    doc.rect(0, 0, 595, 96, 'F');
+
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(10);
+    doc.text(`${settings.organizationName.toUpperCase()}  |  24 DEC 2026`, 40, 32);
+
+    doc.setFontSize(18);
+    doc.text(isVerified ? 'STANDARD EVENT PASS' : 'STANDARD PASS STATUS', 40, 58);
+
+    doc.setFontSize(10);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`${passTierLabel}  |  ${statusLabel}  |  ${reg.registrationCode}`, 40, 80);
+
+    autoTable(doc, {
+      startY: 120,
+      head: [['Field', 'Value']],
+      body: [
+        ['Event', reg.eventTitle],
+        ['Date', '24 Dec 2026'],
+        ['Name', reg.fullName],
+        ['Reg Number', reg.regNumber],
+        ['Pass Code', reg.registrationCode],
+        ['Status', statusLabel],
+      ],
+      theme: 'grid',
+      headStyles: { fillColor: [71, 85, 105] },
+      styles: { fontSize: 10, cellPadding: 8 },
+    });
+  }
 
   if (reg.teammates.length > 0) {
     const finalY = (doc as any).lastAutoTable?.finalY || 360;
     autoTable(doc, {
       startY: finalY + 20,
+      margin: isPremium ? { left: 42, right: 42 } : undefined,
       head: [['Teammate Name', 'Reg Number']],
       body: reg.teammates.map((m) => [m.fullName, m.regNumber]),
       theme: 'striped',
-      headStyles: { fillColor: isPremium ? [120, 53, 15] : [27, 44, 78] },
+      headStyles: { fillColor: isPremium ? [120, 53, 15] : [71, 85, 105] },
     });
   }
 
@@ -79,7 +117,7 @@ export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: S
   doc.text(
     isVerified
       ? 'Present this Verified Ticket & Pass Code at the check-in desk.'
-      : 'Pending verification — check live status via Ticket Lookup.',
+      : 'On Hold — manual verification in progress. Check live status on /community-day.',
     40,
     790
   );

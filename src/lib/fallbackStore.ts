@@ -15,6 +15,7 @@ import {
   type LeadDomain,
   type ParticipantDetails,
   type PassType,
+  type PublicTicketVerification,
   type RecruitmentDomain,
   type RegistrationMode,
   type RegistrationRecord,
@@ -30,6 +31,9 @@ import {
   generateRegistrationCode,
   generateSponsorCode,
   isValidCloudinaryProofUrl,
+  isVitBhopalEmail,
+  maskName,
+  maskRegNumber,
   normalizeEmail,
   slugify,
   validateApplicationSubmission,
@@ -178,9 +182,9 @@ function createInitialDb(): FallbackDatabase {
   const events: EventRecord[] = [
     {
       id: '11111111-1111-4111-8111-111111111101',
-      slug: 'aws-cloud-community-day-2026',
-      title: 'AWS Cloud Community Day',
-      tagline: 'Flagship Campus Cloud Summit — Free Pass & Premium Pass (INR 200)',
+      slug: 'aws-student-community-day-2026',
+      title: 'AWS Student Community Day',
+      tagline: 'Flagship Campus Cloud Summit — Free & Premium Passes',
       category: 'Community Day',
       status: 'published',
       domainScope: 'Technical',
@@ -189,21 +193,21 @@ function createInitialDb(): FallbackDatabase {
       timeDisplay: '10:00 AM - 5:00 PM IST',
       venue: 'VIT Bhopal Auditorium & Cloud Labs',
       mode: 'In-Person',
-      speaker: 'Global AWS Advocates, Heroes & Community Builders',
+      speaker: 'AWS Advocates, Community Builders & Core Mentors',
       speakersList: [
         'AWS Developer Advocates & Community Builders',
         'Industry Cloud Architects & GenAI Practitioners',
         'VIT Bhopal AWS SBG Core Mentors',
       ],
       highlights: [
-        'Free Pass (General Community Entry) & Premium Pass (INR 200 with Swag Kit, Priority Seating & Workshop Access)',
-        'Keynotes, live serverless & GenAI demos, and hands-on cloud booths',
-        'Verified Digital Ticket & PDF Pass upon admin verification',
+        'Free Pass (General Entry) & Premium Pass (₹200 — Swag Kit, Priority Seating & Workshops)',
+        'Keynotes, live Serverless & Bedrock GenAI demos, and hands-on cloud labs',
+        'Manual admin verification — tickets stay On Hold until verified',
       ],
       description:
-        'Join student builders and cloud professionals on 24th December 2026 for AWS Cloud Community Day at VIT Bhopal with keynotes, hands-on tracks, and networking.',
+        'Full-day campus cloud summit on 24 Dec 2026 at VIT Bhopal with keynotes, hands-on AWS labs, and builder networking.',
       longBio:
-        'AWS Cloud Community Day at VIT Bhopal on 24th December 2026 brings together student developers, AWS Community Builders, and cloud architects for a full-day summit covering serverless engineering, Generative AI on Amazon Bedrock, DevOps, and cloud security. Choose between our Free Community Pass or the Premium Pass (INR 200).',
+        'AWS Student Community Day at VIT Bhopal on 24 Dec 2026 brings together student developers, AWS Community Builders, and cloud architects for keynotes, serverless engineering, Amazon Bedrock GenAI, DevOps, and cloud security.',
       maxCapacity: 400,
       currentRegistrations: 0,
       registrationDeadline: '2026-12-23T23:59:59+05:30',
@@ -415,11 +419,11 @@ function createInitialDb(): FallbackDatabase {
     announcements: [
       {
         id: '22222222-2222-4222-8222-222222222201',
-        title: 'AWS Cloud Community Day — 24th December 2026! Registrations Open Now.',
-        body: 'Free Community Pass & Premium Pass (INR 200) available. Reserve your seat today!',
+        title: 'AWS Student Community Day — 24 Dec 2026! Registrations Open Now.',
+        body: 'Sign in with your @vitbhopal.ac.in email to book your Free or Premium Pass.',
         badge: 'LIVE',
-        ctaLabel: 'Register Now',
-        ctaTarget: 'events',
+        ctaLabel: 'Book Ticket',
+        ctaTarget: 'community-day',
         isActive: true,
         priority: 10,
         expiresAt: null,
@@ -812,10 +816,13 @@ export const fallbackStore = {
       throw new Error('Registration deadline has passed.');
     }
 
-    const err = validateParticipant(payload, 'Participant');
+    const err = validateParticipant(payload, 'Participant', { requireVitBhopal: true });
     if (err) throw new Error(err);
 
     const email = normalizeEmail(payload.email);
+    if (!isVitBhopalEmail(email)) {
+      throw new Error('Only @vitbhopal.ac.in student emails are permitted to register.');
+    }
     const dup = db.registrations.find(
       (r) =>
         r.eventId === ev.id &&
@@ -833,7 +840,9 @@ export const fallbackStore = {
         throw new Error('Team name is required.');
       }
       for (let i = 0; i < teammates.length; i++) {
-        const te = validateParticipant(teammates[i], `Teammate ${i + 1}`);
+        const te = validateParticipant(teammates[i], `Teammate ${i + 1}`, {
+          requireVitBhopal: true,
+        });
         if (te) throw new Error(te);
       }
     }
@@ -878,7 +887,7 @@ export const fallbackStore = {
       department: payload.department.trim(),
       residenceType: payload.residenceType,
       teammates,
-      registrationStatus: passType === 'paid' ? 'pending_verification' : 'confirmed',
+      registrationStatus: 'on_hold',
       paymentStatus: passType === 'paid' ? 'pending' : 'free',
       amountInr: fee,
       paymentProofUrl: passType === 'paid' ? proofUrl : '',
@@ -888,7 +897,7 @@ export const fallbackStore = {
       checkedIn: false,
       checkedInAt: null,
       checkedInBy: null,
-      confirmedAt: passType === 'paid' ? null : now,
+      confirmedAt: null,
       paidAt: null,
       createdAt: now,
       updatedAt: now,
@@ -971,6 +980,33 @@ export const fallbackStore = {
           r.email === lower
       ) || null
     );
+  },
+
+  verifyTicketByCode(code: string): PublicTicketVerification | null {
+    const clean = code.trim().toUpperCase();
+    if (!clean) return null;
+    const reg = loadDb().registrations.find((r) => r.registrationCode.toUpperCase() === clean);
+    if (!reg) return null;
+    return {
+      registrationCode: reg.registrationCode,
+      eventTitle: reg.eventTitle,
+      passType: reg.passType,
+      passLabel: reg.passLabel,
+      registrationMode: reg.registrationMode,
+      registrationStatus: reg.registrationStatus,
+      paymentStatus: reg.paymentStatus,
+      maskedName: maskName(reg.fullName),
+      maskedRegNumber: maskRegNumber(reg.regNumber),
+      checkedIn: reg.checkedIn,
+      confirmedAt: reg.confirmedAt,
+      createdAt: reg.createdAt,
+    };
+  },
+
+  listMyRegistrations(email: string): RegistrationRecord[] {
+    const norm = normalizeEmail(email);
+    if (!isVitBhopalEmail(norm)) return [];
+    return loadDb().registrations.filter((r) => r.email === norm);
   },
 
   listRegistrations(actor: AuthenticatedActor): RegistrationRecord[] {

@@ -91,9 +91,27 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       department: 'SCSE',
       residenceType: 'Hosteller',
     });
-    expect(r1.registration.registrationStatus).toBe('confirmed');
+    expect(r1.registration.registrationStatus).toBe('on_hold');
+    expect(r1.registration.confirmedAt).toBeNull();
     expect(r1.registration.paymentStatus).toBe('free');
     expect(r1.registration.passType).toBe('free');
+
+    // Non-@vitbhopal.ac.in email rejected
+    expect(() =>
+      fallbackStore.registerForEvent({
+        eventId: ev.id,
+        registrationMode: 'individual',
+        passType: 'free',
+        fullName: 'External User',
+        regNumber: '24BCE99999',
+        email: 'external@gmail.com',
+        phone: '9876543210',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Hosteller',
+      })
+    ).toThrow(/@vitbhopal\.ac\.in/);
 
     // Duplicate email rejected
     expect(() =>
@@ -173,9 +191,14 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
         },
       ],
     });
-    expect(intake.registration.registrationStatus).toBe('pending_verification');
+    expect(intake.registration.registrationStatus).toBe('on_hold');
+    expect(intake.registration.confirmedAt).toBeNull();
     expect(intake.registration.passType).toBe('paid');
     expect(intake.registration.paymentProofUrl).toContain('res.cloudinary.com/ozobucet');
+
+    const maskedCheck = fallbackStore.verifyTicketByCode(intake.registration.registrationCode);
+    expect(maskedCheck?.registrationStatus).toBe('on_hold');
+    expect(maskedCheck?.maskedName).toBe('Le**** On*');
 
     // Hold -> Verify -> Lookup by email -> Remove
     const held = fallbackStore.manageRegistration(

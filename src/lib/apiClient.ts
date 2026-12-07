@@ -11,6 +11,7 @@ import type {
   FinanceType,
   ParticipantDetails,
   PassType,
+  PublicTicketVerification,
   RecruitmentDomain,
   RegistrationMode,
   RegistrationRecord,
@@ -20,6 +21,7 @@ import type {
   SystemSettings,
   UserRoleRecord,
 } from '../shared/types';
+import { isVitBhopalEmail, normalizeEmail } from '../shared/validators';
 import { fallbackStore } from './fallbackStore';
 import { getSupabaseClient, isSupabaseClientConfigured } from './supabaseClient';
 
@@ -136,6 +138,57 @@ export const apiClient = {
     if (error) throw error;
   },
 
+  async signInStudentWithGoogle(redirectPath = '/community-day'): Promise<void> {
+    const supabase = getSupabaseClient();
+    if (!supabase) throw new Error('Supabase is not configured.');
+    const safePath = redirectPath.startsWith('/') ? redirectPath : '/community-day';
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}${safePath}`,
+        queryParams: { hd: 'vitbhopal.ac.in', prompt: 'select_account' },
+      },
+    });
+    if (error) throw error;
+  },
+
+  async signInStudentWithMagicLink(email: string, redirectPath = '/community-day'): Promise<void> {
+    const norm = normalizeEmail(email);
+    if (!isVitBhopalEmail(norm)) {
+      throw new Error('Only official @vitbhopal.ac.in student emails are allowed.');
+    }
+    const supabase = getSupabaseClient();
+    if (!supabase) throw new Error('Supabase is not configured.');
+    const safePath = redirectPath.startsWith('/') ? redirectPath : '/community-day';
+    const { error } = await supabase.auth.signInWithOtp({
+      email: norm,
+      options: { emailRedirectTo: `${window.location.origin}${safePath}` },
+    });
+    if (error) throw error;
+  },
+
+  async getStudentSession(): Promise<{ uid: string; email: string; name: string } | null> {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      const localActor = fallbackStore.getCurrentActor();
+      if (localActor && isVitBhopalEmail(localActor.email)) {
+        return { uid: localActor.uid, email: localActor.email, name: localActor.name };
+      }
+      return null;
+    }
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user || !user.email) return null;
+    const email = normalizeEmail(user.email);
+    if (!isVitBhopalEmail(email)) {
+      await supabase.auth.signOut();
+      throw new Error(
+        `Signed-in account (${email}) is not a @vitbhopal.ac.in email. Only @vitbhopal.ac.in student accounts are permitted.`
+      );
+    }
+    const name = String(user.user_metadata?.full_name || user.user_metadata?.name || email.split('@')[0]);
+    return { uid: user.id, email, name };
+  },
   async signInWithMagicLink(email: string, redirectPath = '/admin'): Promise<void> {
     const supabase = getSupabaseClient();
     if (!supabase) throw new Error('Supabase is not configured; use Demo Sign-In below.');
@@ -372,8 +425,9 @@ export const apiClient = {
     } catch (err: any) {
       if (typeof err?.message === 'string' && err.message.toLowerCase().includes('timed out')) {
         try {
-          const recovered = await this.lookupRegistration(payload.email);
-          if (recovered && recovered.eventId === payload.eventId) {
+          const mine = await this.getMyRegistrations();
+          const recovered = mine.find((r) => r.eventId === payload.eventId);
+          if (recovered) {
             return { registration: recovered };
           }
         } catch {
@@ -382,6 +436,48 @@ export const apiClient = {
       }
       throw err;
     }
+  },
+
+  async verifyTicketByCode(code: string): Promise<{
+    verification: PublicTicketVerification;
+    registration?: RegistrationRecord;
+  } | null> {
+    const clean = code.trim().toUpperCase();
+    if (!clean) return null;
+    if (!isSupabaseClientConfigured()) {
+      const verification = fallbackStore.verifyTicketByCode(clean);
+      if (!verification) return null;
+      const actor = fallbackStore.getCurrentActor();
+      const full = fallbackStore.lookupRegistration(clean);
+      const canSeeFull = Boolean(
+        actor &&
+          full &&
+          (actor.role === 'super_admin' ||
+            actor.role === 'faculty_coordinator' ||
+            actor.email === full.email)
+      );
+      return {
+        verification,
+        ...(canSeeFull && full ? { registration: full } : {}),
+      };
+    }
+    const res = await apiFetch<{
+      ok: true;
+      verification: PublicTicketVerification;
+      registration?: RegistrationRecord;
+    }>(`/api/registrations?code=${encodeURIComponent(clean)}`);
+    return { verification: res.verification, registration: res.registration };
+  },
+
+  async getMyRegistrations(): Promise<RegistrationRecord[]> {
+    if (!isSupabaseClientConfigured()) {
+      const actor = fallbackStore.getCurrentActor();
+      return actor ? fallbackStore.listMyRegistrations(actor.email) : [];
+    }
+    const res = await apiFetch<{ ok: true; registrations: RegistrationRecord[] }>(
+      '/api/registrations?mine=1'
+    );
+    return res.registrations;
   },
 
   async lookupRegistration(idOrCodeOrEmail: string): Promise<RegistrationRecord | null> {
@@ -394,8 +490,11 @@ export const apiClient = {
       : isEmail
         ? `email=${encodeURIComponent(q)}`
         : `code=${encodeURIComponent(q)}`;
-    const res = await apiFetch<{ ok: true; registration: RegistrationRecord }>(`/api/registrations?${param}`);
-    return res.registration;
+    const res = await apiFetch<{
+      ok: true;
+      registration?: RegistrationRecord;
+    }>(`/api/registrations?${param}`);
+    return res.registration || null;
   },
 
   async listRegistrations(): Promise<RegistrationRecord[]> {

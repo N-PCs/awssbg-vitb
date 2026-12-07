@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { checkRateLimit } from './_lib/rateLimit.js';
 import { mapContactRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { isValidEmail, normalizeEmail } from '../src/shared/validators.js';
@@ -25,16 +26,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'POST') {
+    if (!checkRateLimit(req, res, 'contact_post', 10, 60_000)) return;
     const body = parseJsonBody<Record<string, any>>(req);
     const fullName = String(body.fullName || '').trim();
     const email = normalizeEmail(String(body.email || ''));
     const subject = String(body.subject || '').trim();
     const message = String(body.message || '').trim();
 
-    if (fullName.length < 2) return sendError(res, 400, 'Full name is required.');
-    if (!isValidEmail(email)) return sendError(res, 400, 'Valid email is required.');
-    if (subject.length < 3) return sendError(res, 400, 'Subject is required.');
-    if (message.length < 10) return sendError(res, 400, 'Message must be at least 10 characters.');
+    if (fullName.length < 2 || fullName.length > 120) return sendError(res, 400, 'Full name is required (2-120 chars).');
+    if (!isValidEmail(email) || email.length > 160) return sendError(res, 400, 'Valid email is required.');
+    if (subject.length < 3 || subject.length > 160) return sendError(res, 400, 'Subject is required (3-160 chars).');
+    if (message.length < 10 || message.length > 4000) return sendError(res, 400, 'Message must be 10-4000 characters.');
 
     const { data, error } = await supabase
       .from('contact_messages')

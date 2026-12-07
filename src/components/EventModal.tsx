@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertCircle,
   Calendar,
   CheckCircle2,
-  Clock,
   CloudUpload,
-  Download,
   Image as ImageIcon,
   MapPin,
   QrCode,
@@ -16,14 +13,14 @@ import {
   Upload,
   Users,
   X,
-  XCircle,
 } from 'lucide-react';
+import TicketPassCard from './TicketPassCard';
 import { apiClient } from '../lib/apiClient';
-import { downloadRegistrationPassPdf } from '../lib/exports';
 import type {
   EventRecord,
   ParticipantDetails,
   PassType,
+  PublicTicketVerification,
   RegistrationMode,
   RegistrationRecord,
   ResidenceType,
@@ -65,49 +62,6 @@ const emptyParticipant = (): ParticipantDetails => ({
 const inputCls =
   'w-full px-3 py-2.5 rounded-lg bg-white dark:bg-[#0F172A] border border-[#8A9EBC]/50 dark:border-[#334A6E] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] placeholder-[#8A9EBC] focus:border-[#2B5797] dark:focus:border-[#60A5FA] focus:outline-none';
 
-function getTicketStatusMeta(reg: RegistrationRecord) {
-  switch (reg.registrationStatus) {
-    case 'confirmed':
-      return {
-        label: 'VERIFIED TICKET',
-        badgeCls:
-          'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-        icon: <ShieldCheck className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto" />,
-        title: 'Verified Event Ticket Ready!',
-        subtitle:
-          'Your registration is verified. Present your Pass Code or exported PDF ticket at check-in.',
-      };
-    case 'pending_verification':
-      return {
-        label: 'PENDING VERIFICATION',
-        badgeCls: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30',
-        icon: <Clock className="w-10 h-10 text-amber-600 dark:text-amber-400 mx-auto" />,
-        title: 'Payment Proof Submitted — Pending Verification',
-        subtitle:
-          'Our team is reviewing your payment screenshot. As soon as it is verified, your Verified Ticket will unlock here.',
-      };
-    case 'on_hold':
-      return {
-        label: 'ON HOLD',
-        badgeCls: 'bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-500/30',
-        icon: <AlertCircle className="w-10 h-10 text-orange-600 dark:text-orange-400 mx-auto" />,
-        title: 'Registration Placed On Hold',
-        subtitle:
-          reg.adminNotes ||
-          'Your registration is currently on hold by an organizer. Please reach out to the club team.',
-      };
-    default:
-      return {
-        label: reg.registrationStatus.toUpperCase(),
-        badgeCls: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30',
-        icon: <XCircle className="w-10 h-10 text-red-600 dark:text-red-400 mx-auto" />,
-        title: `Registration ${reg.registrationStatus.toUpperCase()}`,
-        subtitle:
-          reg.adminNotes || 'This pass is no longer active. Contact the organizing team for details.',
-      };
-  }
-}
-
 const EventModal: React.FC<EventModalProps> = ({
   event,
   settings,
@@ -139,7 +93,10 @@ const EventModal: React.FC<EventModalProps> = ({
   const [resultReg, setResultReg] = useState<RegistrationRecord | null>(null);
 
   const [lookupQuery, setLookupQuery] = useState('');
-  const [lookupResult, setLookupResult] = useState<RegistrationRecord | null>(null);
+  const [lookupResult, setLookupResult] = useState<{
+    verification: PublicTicketVerification;
+    registration?: RegistrationRecord;
+  } | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [registrationNotice, setRegistrationNotice] = useState<string | null>(null);
@@ -262,8 +219,8 @@ const EventModal: React.FC<EventModalProps> = ({
     setLookupResult(null);
     setLookingUp(true);
     try {
-      const res = await apiClient.lookupRegistration(lookupQuery);
-      if (!res) setLookupError('No registration found for that Code, Reference ID, or Email.');
+      const res = await apiClient.verifyTicketByCode(lookupQuery);
+      if (!res) setLookupError('No registration found for that Pass Code.');
       else setLookupResult(res);
     } catch (err: any) {
       setLookupError(err?.message || 'Lookup failed.');
@@ -272,78 +229,9 @@ const EventModal: React.FC<EventModalProps> = ({
     }
   };
 
-  const renderTicketCard = (reg: RegistrationRecord) => {
-    const meta = getTicketStatusMeta(reg);
-    const isVerified = reg.registrationStatus === 'confirmed';
-    const isPremium = reg.passType === 'paid';
-    const passAccentBox = isPremium
-      ? 'bg-amber-500/10 dark:bg-amber-500/15 border-amber-500/45 text-amber-900 dark:text-amber-200'
-      : 'bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/40 text-sky-900 dark:text-sky-200';
-    const passPillCls = isPremium
-      ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-500/45'
-      : 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border border-sky-500/40';
-
-    return (
-      <div
-        className={`bg-white dark:bg-[#162238] border-2 rounded-2xl p-5 sm:p-6 space-y-4 text-center shadow-sm ${
-          isPremium
-            ? 'border-amber-500/45 dark:border-amber-400/40'
-            : 'border-sky-500/35 dark:border-sky-400/35'
-        }`}
-      >
-        {meta.icon}
-        <div>
-          <span
-            className={`inline-block text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full border mb-2 ${meta.badgeCls}`}
-          >
-            {meta.label}
-          </span>
-          <h3
-            className="text-2xl sm:text-3xl text-[#1B2C4E] dark:text-[#E6EEF9]"
-            style={{ fontFamily: "'Bebas Neue', sans-serif" }}
-          >
-            {meta.title}
-          </h3>
-          <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 mt-1 max-w-md mx-auto">
-            {meta.subtitle}
-          </p>
-        </div>
-
-        <div className={`rounded-xl border px-5 py-3 inline-block text-center ${passAccentBox}`}>
-          <p className="text-[10px] uppercase opacity-75 font-bold">Pass Code</p>
-          <p className="text-lg sm:text-xl font-mono font-bold mt-0.5">{reg.registrationCode}</p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left text-xs bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#243554] rounded-xl p-4">
-          <div>
-            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold mb-0.5">Name</span>
-            <span className="font-bold text-sm text-[#1B2C4E] dark:text-[#E6EEF9]">{reg.fullName}</span>
-          </div>
-          <div>
-            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold mb-0.5">Reg Number</span>
-            <span className="font-mono font-bold text-sm text-[#1B2C4E] dark:text-[#E6EEF9]">{reg.regNumber}</span>
-          </div>
-          <div>
-            <span className="text-[#8A9EBC] block text-[10px] uppercase font-bold mb-1">Pass Tier</span>
-            <span className={`inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${passPillCls}`}>
-              {isPremium ? 'Premium Pass (₹200)' : 'Free Pass (₹0)'}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => downloadRegistrationPassPdf(reg, settings)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold transition"
-          >
-            <Download className="w-4 h-4" />
-            {isVerified ? 'Export Verified Ticket (PDF)' : 'Export Status Slip (PDF)'}
-          </button>
-        </div>
-      </div>
-    );
-  };
+  const renderTicketCard = (reg: RegistrationRecord) => (
+    <TicketPassCard registration={reg} settings={settings} />
+  );
 
   return (
     <div
@@ -598,7 +486,7 @@ const EventModal: React.FC<EventModalProps> = ({
                           </span>
                         </div>
                         <p className="text-[11px] text-[#232F3E]/80 dark:text-[#CBD5E1]/80 mt-1.5">
-                          Direct registration with zero payment required. Instant access pass.
+                          Standard Free Pass — stays On Hold until manually verified by organizers.
                         </p>
                       </button>
 
@@ -956,9 +844,7 @@ const EventModal: React.FC<EventModalProps> = ({
                     {!registrationPreview && (
                       <p className="text-[11px] text-[#232F3E]/70 dark:text-[#94A3B8] flex items-center gap-1.5">
                         <ImageIcon className="w-3.5 h-3.5 text-[#2B5797] dark:text-[#60A5FA]" />
-                        {passType === 'free'
-                          ? 'Free Pass registers immediately without payment.'
-                          : 'Admin verifies your screenshot & unlocks your Verified Ticket.'}
+                        All passes start On Hold until verified manually by organizers.
                       </p>
                     )}
                     <button
@@ -989,7 +875,7 @@ const EventModal: React.FC<EventModalProps> = ({
                   required
                   value={lookupQuery}
                   onChange={(e) => setLookupQuery(e.target.value)}
-                  placeholder="Enter Registration Code (AWSSBG-...), Email, or Reference ID"
+                  placeholder="Enter Pass Code (AWSSBG-...)"
                   className="flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0F172A] border border-[#8A9EBC]/50 dark:border-[#334A6E] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                 />
                 <button
@@ -1001,7 +887,13 @@ const EventModal: React.FC<EventModalProps> = ({
                 </button>
               </form>
               {lookupError && <p className="text-xs text-red-600 dark:text-red-400">{lookupError}</p>}
-              {lookupResult && renderTicketCard(lookupResult)}
+              {lookupResult && (
+                <TicketPassCard
+                  registration={lookupResult.registration}
+                  verification={lookupResult.verification}
+                  settings={settings}
+                />
+              )}
             </div>
           )}
         </div>
