@@ -20,7 +20,6 @@ import {
   Sparkles,
   Ticket,
   Upload,
-  UserRound,
 } from 'lucide-react';
 import TicketPassCard from './TicketPassCard';
 import PixelCard from './PixelCard';
@@ -450,22 +449,14 @@ function CommunityDayPage({
               </div>
             </div>
 
-            <div className="cd-hero-art" aria-label="Cloud topics and Bhopal's Upper Lake">
-              <img className="cd-art-lake" src={lakeHills} alt="Upper Lake and hills in Bhopal" />
-              <div className="cd-art-orbit cd-art-orbit-one" />
-              <div className="cd-art-orbit cd-art-orbit-two" />
-              <div className="cd-art-cloud">
-                <Cloud aria-hidden="true" size={53} strokeWidth={1.4} />
-                <span>Build in the cloud</span>
-              </div>
-              <span className="cd-art-node cd-art-node-serverless">Serverless</span>
-              <span className="cd-art-node cd-art-node-ai"><Sparkles aria-hidden="true" size={14} /> GenAI</span>
-              <span className="cd-art-node cd-art-node-devops">DevOps</span>
-              <div className="cd-art-people" aria-hidden="true">
-                <span className="cd-art-person cd-art-person-one"><UserRound size={32} strokeWidth={1.5} /></span>
-                <span className="cd-art-person cd-art-person-two"><UserRound size={32} strokeWidth={1.5} /></span>
-              </div>
-              <span className="cd-art-caption">BHOPAL · CITY OF LAKES</span>
+            <div className="cd-hero-art" aria-label="AWS Student Builder Group VIT Bhopal team">
+              <img
+                className="cd-art-photo"
+                src={getImageUrl('community-day-team.jpg')}
+                alt="AWS Student Builder Group VIT Bhopal team"
+                decoding="async"
+                {...({ fetchpriority: 'high' } as Record<string, string>)}
+              />
             </div>
           </div>
 

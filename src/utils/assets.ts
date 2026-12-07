@@ -21,6 +21,18 @@ export function getImageUrl(pathOrName: string): string {
   return `/src/assets/images/${filename}`;
 }
 
+export function getGalleryMediaUrl(pathOrName: string, variant: 'main' | 'thumb' = 'main'): string {
+  const url = getImageUrl(pathOrName);
+  if (!url.includes('res.cloudinary.com') || url.includes('/video/upload/')) {
+    return url;
+  }
+  const transform =
+    variant === 'thumb'
+      ? '/upload/f_auto,q_auto:eco,w_240,h_168,c_fill/'
+      : '/upload/f_auto,q_auto:good,w_1600,c_limit/';
+  return url.replace('/upload/f_auto,q_auto/', transform);
+}
+
 export function getServiceUrl(pathOrName: string): string {
   const filename = pathOrName.replace(/^\/?(src\/assets\/services\/|services\/)/, '');
   const manifestKey = `services/${filename}`;

@@ -1,5 +1,4 @@
 import React from "react";
-import BrandLogo from "./BrandLogo";
 import { useIntroPhase } from "./IntroSplash";
 import PillNav, { type PillNavItem } from "./PillNav";
 
@@ -130,7 +129,12 @@ const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
                   isLogoDocked ? "opacity-100" : "opacity-0"
                 }`}
               >
-                <BrandLogo className="w-full h-full" />
+                <img
+                  src="/favicon.png"
+                  alt=""
+                  className="w-full h-full object-contain"
+                  draggable={false}
+                />
               </div>
             }
             logoAlt="AWS Student Builder Group — VIT Bhopal"

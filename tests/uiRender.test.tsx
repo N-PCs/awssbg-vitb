@@ -65,7 +65,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('href="/"');
     expect(html).toContain('class="cd-heritage-divider"');
     expect(html).toContain('Upper Lake in Bhopal separates the overview from the focus areas');
-    expect(html.match(/cd-art-person-(?:one|two)/g)).toHaveLength(2);
+    expect(html).toContain('class="cd-art-photo"');
+    expect(html).toContain('community-day-team.jpg');
   });
 
   it('renders distinct ordinary Free Pass and designed Premium Pass tickets', () => {

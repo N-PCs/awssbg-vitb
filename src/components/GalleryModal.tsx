@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Camera, Play } from 'lucide-react';
-import { getImageUrl } from '../utils/assets';
+import { getGalleryMediaUrl } from '../utils/assets';
 
 interface GalleryModalProps {
   onClose: () => void;
@@ -36,10 +36,26 @@ const GALLERY_ITEMS: GalleryItem[] = [
 
 const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [isImageLoading, setIsImageLoading] = useState(true);
 
   const prev = () => setSelectedIdx((i) => (i - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length);
   const next = () => setSelectedIdx((i) => (i + 1) % GALLERY_ITEMS.length);
   const current = GALLERY_ITEMS[selectedIdx];
+
+  useEffect(() => {
+    setIsImageLoading(current.type !== 'video');
+    const neighborIndices = [
+      (selectedIdx + 1) % GALLERY_ITEMS.length,
+      (selectedIdx - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length,
+    ];
+    neighborIndices.forEach((idx) => {
+      const item = GALLERY_ITEMS[idx];
+      if (item && item.type !== 'video') {
+        const img = new Image();
+        img.src = getGalleryMediaUrl(item.file, 'main');
+      }
+    });
+  }, [selectedIdx, current.type]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -90,17 +106,30 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
           {current.type === 'video' ? (
             <video
               key={current.file}
-              src={getImageUrl(current.file)}
+              src={getGalleryMediaUrl(current.file, 'main')}
               controls
               playsInline
               className="max-h-full max-w-full object-contain"
             />
           ) : (
-            <img
-              src={getImageUrl(current.file)}
-              alt={current.caption}
-              className="max-h-full max-w-full object-contain"
-            />
+            <>
+              {isImageLoading && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="w-8 h-8 rounded-full border-2 border-[#60A5FA]/30 border-t-[#60A5FA] animate-spin" />
+                </div>
+              )}
+              <img
+                key={current.file}
+                src={getGalleryMediaUrl(current.file, 'main')}
+                alt={current.caption}
+                decoding="async"
+                onLoad={() => setIsImageLoading(false)}
+                onError={() => setIsImageLoading(false)}
+                className={`max-h-full max-w-full object-contain transition-opacity duration-200 ${
+                  isImageLoading ? 'opacity-0' : 'opacity-100'
+                }`}
+              />
+            </>
           )}
           <button
             type="button"
@@ -137,7 +166,7 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
               {item.type === 'video' ? (
                 <>
                   <video
-                    src={getImageUrl(item.file)}
+                    src={getGalleryMediaUrl(item.file, 'thumb')}
                     muted
                     playsInline
                     preload="metadata"
@@ -148,7 +177,7 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
                   </span>
                 </>
               ) : (
-                <img src={getImageUrl(item.file)} alt={item.caption} className="w-full h-full object-cover" loading="lazy" />
+                <img src={getGalleryMediaUrl(item.file, 'thumb')} alt={item.caption} className="w-full h-full object-cover" loading="lazy" decoding="async" />
               )}
             </button>
           ))}

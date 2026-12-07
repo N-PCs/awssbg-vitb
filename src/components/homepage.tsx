@@ -91,7 +91,7 @@ const Homepage: React.FC<HomepageProps> = ({
         ══════════════════════════════════════════════════════════════ */}
         <section
           id="home"
-          className="relative w-full overflow-hidden pt-20 bg-[#F8FAFD] dark:bg-[#0B1220] min-h-[100svh] flex flex-col sm:block sm:min-h-0"
+          className="relative w-full overflow-hidden pt-[4.25rem] sm:pt-[4.5rem] bg-[#F8FAFD] dark:bg-[#0B1220] min-h-[100svh] flex flex-col sm:block sm:min-h-0"
         >
           {/* Top-Left Soft Glacial Corner Swoosh */}
           <svg
@@ -115,18 +115,95 @@ const Homepage: React.FC<HomepageProps> = ({
             <rect x="0" y="0" width="430" height="320" fill="url(#mughalJaliPattern)" clipPath="url(#cornerSwooshClip)" opacity="0.05" />
           </svg>
 
-          {/* Top-Right VIT Bhopal Emblem */}
+          {/* Top Co-Branding Strip: VIT Bhopal | Student Community Day Bhopal | AWS SBG VIT Bhopal */}
           <div
-            className={`absolute top-[5.25rem] sm:top-24 right-4 sm:right-10 lg:right-12 z-30 pointer-events-none select-none transition-all duration-700 delay-200 ${isHeroRevealed ? "opacity-90 translate-y-0" : "opacity-0 -translate-y-1"
+            className={`relative z-30 max-w-5xl mx-auto px-4 sm:px-8 pt-1 sm:pt-1.5 pb-1 flex items-center justify-between gap-3 sm:gap-6 pointer-events-none select-none transition-all duration-700 delay-200 ${isHeroRevealed ? "opacity-95 translate-y-0" : "opacity-0 -translate-y-1"
               }`}
           >
-            <img
-              src={getImageUrl("vit-bhopal-logo.png")}
-              alt="VIT Bhopal University"
-              decoding="async"
-              {...({ fetchpriority: "high" } as Record<string, string>)}
-              className="h-5 sm:h-9 lg:h-10 w-auto object-contain dark:bg-white/90 dark:px-2 dark:py-0.5 dark:rounded-md"
-            />
+            {/* Left: VIT Bhopal Logo */}
+            <div className="flex items-center justify-start min-w-0">
+              <img
+                src={getImageUrl("vit-bhopal-logo.png")}
+                alt="VIT Bhopal University"
+                decoding="async"
+                {...({ fetchpriority: "high" } as Record<string, string>)}
+                className="h-6 sm:h-9 lg:h-10 w-auto object-contain dark:bg-white/90 dark:px-2 dark:py-0.5 dark:rounded-md"
+              />
+            </div>
+
+            {/* Center: Bhopal Student Community Day Mark */}
+            <div className="flex items-center justify-center gap-2 sm:gap-2.5 shrink-0">
+              <div className="flex flex-col items-center leading-none text-[#2B5797] dark:text-[#60A5FA]">
+                <svg viewBox="0 0 64 36" className="w-8 sm:w-11 h-auto" aria-hidden="true">
+                  <path
+                    d="M8 31 V16 M12 31 V12 L14 8 L16 12 V31 M22 31 V20 C22 14 27 10 32 7 C37 10 42 14 42 20 V31 M48 31 V12 L50 8 L52 12 V31 M56 31 V16 M4 31 H60"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M27 31 V23 C27 20 29.5 18 32 18 C34.5 18 37 20 37 23 V31"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+                <span
+                  className="text-[11px] sm:text-sm font-bold tracking-tight -mt-0.5"
+                  style={{ fontFamily: "'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif" }}
+                >
+                  भोपाल
+                </span>
+              </div>
+              <span className="h-7 sm:h-9 w-[1.5px] bg-[#1B2C4E]/75 dark:bg-[#93C5FD]/60" aria-hidden="true" />
+              <div className="flex flex-col text-left leading-[1.1] text-[#2B5797] dark:text-[#60A5FA]">
+                <span
+                  className="text-[11px] sm:text-sm italic font-semibold tracking-wide"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
+                  Student
+                </span>
+                <span className="text-[8.5px] sm:text-[10.5px] font-bold tracking-tight">
+                  Community
+                </span>
+                <span className="text-[8.5px] sm:text-[10.5px] font-bold tracking-tight">
+                  Day
+                </span>
+              </div>
+            </div>
+
+            {/* Right: AWS Student Builder Group VIT Bhopal */}
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0">
+              <svg viewBox="0 0 48 48" className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 text-[#2B5797] dark:text-[#60A5FA]" aria-hidden="true">
+                <path
+                  fillRule="evenodd"
+                  fill="currentColor"
+                  d="M14 12 H34 V36 H14 Z M19 17 V31 H29 V17 Z"
+                />
+                <rect x="17" y="7" width="3.5" height="5" rx="0.6" fill="currentColor" />
+                <rect x="22.25" y="7" width="3.5" height="5" rx="0.6" fill="currentColor" />
+                <rect x="27.5" y="7" width="3.5" height="5" rx="0.6" fill="currentColor" />
+                <rect x="17" y="36" width="3.5" height="5" rx="0.6" fill="currentColor" />
+                <rect x="22.25" y="36" width="3.5" height="5" rx="0.6" fill="currentColor" />
+                <rect x="27.5" y="36" width="3.5" height="5" rx="0.6" fill="currentColor" />
+                <rect x="9" y="16" width="5" height="3.5" rx="0.6" fill="currentColor" />
+                <rect x="9" y="22.25" width="5" height="3.5" rx="0.6" fill="currentColor" />
+                <rect x="9" y="28.5" width="5" height="3.5" rx="0.6" fill="currentColor" />
+                <rect x="34" y="16" width="5" height="3.5" rx="0.6" fill="currentColor" />
+                <rect x="34" y="22.25" width="5" height="3.5" rx="0.6" fill="currentColor" />
+                <rect x="34" y="28.5" width="5" height="3.5" rx="0.6" fill="currentColor" />
+              </svg>
+              <div className="hidden xs:flex sm:flex flex-col text-left leading-[1.15]">
+                <span className="text-[9px] sm:text-[11px] font-medium text-[#1B2C4E] dark:text-[#E6EEF9] whitespace-nowrap">
+                  AWS Student Builder Group
+                </span>
+                <span className="text-[8.5px] sm:text-[10.5px] font-extrabold tracking-wide text-[#1B2C4E] dark:text-[#93C5FD] uppercase whitespace-nowrap">
+                  VIT BHOPAL
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* Upper-Right Minimalist Bird Silhouettes */}
@@ -203,7 +280,7 @@ const Homepage: React.FC<HomepageProps> = ({
 
           {/* Centerpiece Typography Composition — Clean Single Primary CTA */}
           <div
-            className={`relative z-30 order-1 sm:order-none flex-1 sm:flex-none sm:min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-9 sm:pt-12 pb-2 sm:pb-52 lg:pb-60 transition-all duration-[850ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+            className={`relative z-30 order-1 sm:order-none flex-1 sm:flex-none sm:min-h-[calc(100vh-7.5rem)] flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-6 sm:pt-8 pb-4 sm:pb-36 lg:pb-44 transition-all duration-[850ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
               }`}
           >
             <p className="text-[9.5px] sm:text-[11px] font-mono uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[#8A9EBC] dark:text-[#94A3B8] mb-2 sm:mb-4">
