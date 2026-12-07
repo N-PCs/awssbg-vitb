@@ -4,6 +4,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  CloudUpload,
   Download,
   Image as ImageIcon,
   MapPin,
@@ -29,11 +30,25 @@ import type {
   SystemSettings,
 } from '../shared/types';
 
+type EventModalTab = 'details' | 'register' | 'lookup';
+type PassId = 'free' | 'premium';
+
+interface PassOption {
+  id: PassId;
+  label: string;
+  amountInr: number;
+  description: string;
+}
+
 interface EventModalProps {
   event: EventRecord;
   settings: SystemSettings;
   onClose: () => void;
   onRegistered: () => void;
+  initialTab?: EventModalTab;
+  passOptions?: PassOption[];
+  initialPass?: PassId;
+  registrationPreview?: boolean;
 }
 
 const emptyParticipant = (): ParticipantDetails => ({
@@ -93,8 +108,18 @@ function getTicketStatusMeta(reg: RegistrationRecord) {
   }
 }
 
-const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onRegistered }) => {
-  const [tab, setTab] = useState<'details' | 'register' | 'lookup'>('details');
+const EventModal: React.FC<EventModalProps> = ({
+  event,
+  settings,
+  onClose,
+  onRegistered,
+  initialTab = 'details',
+  passOptions,
+  initialPass = 'free',
+  registrationPreview = false,
+}) => {
+  const [tab, setTab] = useState<EventModalTab>(initialTab);
+  const [selectedPass, setSelectedPass] = useState<PassId>(initialPass);
   const [mode, setMode] = useState<RegistrationMode>('individual');
   const [passType, setPassType] = useState<PassType>('free');
   const [teamName, setTeamName] = useState('');
@@ -117,6 +142,12 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
   const [lookupResult, setLookupResult] = useState<RegistrationRecord | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
+  const [registrationNotice, setRegistrationNotice] = useState<string | null>(null);
+  const [paymentScreenshotName, setPaymentScreenshotName] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const selectedPassOption = passOptions?.find((pass) => pass.id === selectedPass);
+  const selectedPassAmount = selectedPassOption?.amountInr ?? null;
 
   const premiumPrice = event.registrationFee > 0 ? event.registrationFee : 200;
   const seatsRemaining =
@@ -178,12 +209,17 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (registrationPreview) {
+      setRegistrationNotice(
+        'This static page does not send or save registration details. Your information has not been submitted.',
+      );
+      return;
+    }
 
     if (passType === 'paid' && !proofUrl) {
       setError('Please upload your payment screenshot to Cloudinary before submitting.');
       return;
     }
-
     setSubmitting(true);
     try {
       const res = await apiClient.registerForEvent({
@@ -205,6 +241,19 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handlePaymentScreenshot = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.currentTarget.files?.[0];
+    setUploadError(null);
+    setPaymentScreenshotName('');
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      e.currentTarget.value = '';
+      setUploadError('Choose an image smaller than 5 MB.');
+      return;
+    }
+    setPaymentScreenshotName(file.name);
   };
 
   const handleLookup = async (e: React.FormEvent) => {
@@ -376,16 +425,29 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                 </div>
                 <div className="bg-white dark:bg-[#162238] border border-[#D8E3F2] dark:border-[#243554] p-3.5 rounded-xl">
                   <div className="flex items-center gap-1.5 text-xs text-[#2B5797] dark:text-[#60A5FA] font-bold mb-1">
-                    <Users className="w-3.5 h-3.5" /> Seats & Passes
+                    <Users className="w-3.5 h-3.5" /> {passOptions ? 'Passes' : 'Seats & Passes'}
                   </div>
-                  <p className="text-xs text-[#1B2C4E] dark:text-[#E6EEF9] font-semibold">
-                    {seatsRemaining === null
-                      ? 'Unlimited seats'
-                      : `${seatsRemaining} / ${event.maxCapacity} seats left`}
-                  </p>
-                  <p className="text-[11px] text-[#2B5797] dark:text-[#60A5FA] font-bold">
-                    Free Pass (₹0) • Premium Pass (₹{premiumPrice})
-                  </p>
+                  {passOptions ? (
+                    <>
+                      <p className="text-xs text-[#1B2C4E] dark:text-[#E6EEF9] font-semibold">
+                        Free Pass ₹0 • Premium Pass ₹{premiumPrice}
+                      </p>
+                      <p className="text-[11px] text-[#2B5797] dark:text-[#60A5FA] font-bold">
+                        Select a pass when registering
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs text-[#1B2C4E] dark:text-[#E6EEF9] font-semibold">
+                        {seatsRemaining === null
+                          ? 'Unlimited seats'
+                          : `${seatsRemaining} / ${event.maxCapacity} seats left`}
+                      </p>
+                      <p className="text-[11px] text-[#2B5797] dark:text-[#60A5FA] font-bold">
+                        Free Pass (₹0) • Premium Pass (₹{premiumPrice})
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -463,6 +525,39 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                       {error}
                     </div>
                   )}
+                  {passOptions && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">
+                        Select your pass
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {passOptions.map((pass) => (
+                          <button
+                            key={pass.id}
+                            type="button"
+                            aria-pressed={selectedPass === pass.id}
+                            onClick={() => {
+                              setSelectedPass(pass.id);
+                              setRegistrationNotice(null);
+                              setPaymentScreenshotName('');
+                              setUploadError(null);
+                            }}
+                            className={`p-3 rounded-xl border text-left transition ${
+                              selectedPass === pass.id
+                                ? 'border-[#2B5797] bg-[#2B5797]/10'
+                                : 'border-[#D8E3F2] bg-white hover:border-[#8A9EBC]'
+                            }`}
+                          >
+                            <span className="flex items-center justify-between gap-2 text-xs font-bold text-[#1B2C4E]">
+                              {pass.label}
+                              <span className="text-[#2B5797]">₹{pass.amountInr}</span>
+                            </span>
+                            <span className="block mt-1 text-[11px] text-[#232F3E]/75">{pass.description}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {isFull && (
                     <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-semibold">
@@ -471,7 +566,8 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                   )}
 
                   {/* Step 1: Pass Tier Selector */}
-                  <div className="space-y-2">
+                  {!passOptions && (
+                    <div className="space-y-2">
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <label className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E] dark:text-[#E6EEF9]">
                         1. Select Your Event Pass *
@@ -529,9 +625,8 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                         </p>
                       </button>
                     </div>
-                  </div>
-
-                  {/* Individual vs Team mode */}
+                    </div>
+                  )}
                   <div className="flex items-center gap-2 bg-[#D8E3F2]/60 dark:bg-[#0F172A] p-1 rounded-xl border border-[#8A9EBC]/40 dark:border-[#243554] w-fit">
                     {(['individual', 'team'] as const).map((m) => (
                       <button
@@ -709,114 +804,163 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                       </div>
                     ))}
 
-                  {/* Step 3: QR Payment + Cloudinary Screenshot Upload (ONLY for Premium Pass) */}
-                  {passType === 'paid' && (
-                    <div className="bg-white dark:bg-[#162238] border border-[#2B5797]/40 dark:border-[#60A5FA]/40 rounded-2xl p-4 sm:p-5 space-y-4">
-                      <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8E3F2] dark:border-[#243554] pb-3">
-                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#2B5797] dark:text-[#60A5FA] flex items-center gap-1.5">
-                          <QrCode className="w-4 h-4" /> 3. Pay ₹{premiumPrice} via QR & Upload Screenshot
-                        </h4>
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#D8E3F2]/70 dark:bg-[#0F172A] text-[#1B2C4E] dark:text-[#E6EEF9]">
-                          Amount: INR {premiumPrice}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                        {/* Payment QR Code (or clean empty placeholder) */}
-                        <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-dashed border-[#8A9EBC]/70 dark:border-[#334A6E] min-h-[190px] text-center">
-                          {settings.paymentQrUrl ? (
-                            <>
-                              <img
-                                src={settings.paymentQrUrl}
-                                alt="Event Payment QR Code"
-                                className="w-40 h-40 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
-                              />
-                              {settings.paymentUpiId && (
-                                <p className="text-[11px] font-mono text-[#2B5797] dark:text-[#60A5FA] mt-2">
-                                  UPI: {settings.paymentUpiId}
-                                </p>
-                              )}
-                            </>
-                          ) : (
-                            <div className="space-y-2">
-                              <QrCode className="w-12 h-12 text-[#8A9EBC] mx-auto opacity-75" />
-                              <p className="text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">
-                                Payment QR Code Placeholder
-                              </p>
-                              <p className="text-[11px] text-[#232F3E]/70 dark:text-[#94A3B8]">
-                                Official UPI QR (₹{premiumPrice}) will appear here once added by organizers.
-                                {settings.paymentUpiId ? ` UPI ID: ${settings.paymentUpiId}` : ''}
-                              </p>
+                  {registrationPreview ? (
+                    <>
+                      {selectedPassAmount !== null && selectedPassAmount > 0 && (
+                        <div className="space-y-3 rounded-xl border border-[#D8E3F2] bg-white p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">
+                              Payment screenshot preview
+                            </h4>
+                            <span className="text-xs font-bold text-[#2B5797]">Amount: ₹{selectedPassAmount}</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-4 text-center">
+                              <QrCode className="w-8 h-8 text-[#2B5797]" aria-hidden="true" />
+                              <strong className="text-xs text-[#1B2C4E]">Payment QR code placeholder</strong>
+                              <span className="text-[11px] text-[#475569]">Official UPI QR will be added by the organizers.</span>
                             </div>
-                          )}
-                        </div>
-
-                        {/* Cloudinary Upload Dropzone + UTR */}
-                        <div className="space-y-3">
-                          <label className="block border-2 border-dashed border-[#8A9EBC]/60 dark:border-[#334A6E] hover:border-[#2B5797] dark:hover:border-[#60A5FA] rounded-xl p-4 text-center cursor-pointer bg-[#F8FAFD] dark:bg-[#0B1220] transition">
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp"
-                              className="hidden"
-                              onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
-                            />
-                            {uploadingProof ? (
-                              <div className="py-3 space-y-1.5">
-                                <div className="w-6 h-6 border-2 border-[#2B5797] border-t-transparent rounded-full animate-spin mx-auto" />
-                                <p className="text-xs font-bold text-[#2B5797] dark:text-[#60A5FA]">
-                                  Uploading screenshot to Cloudinary...
-                                </p>
-                              </div>
-                            ) : proofUrl ? (
-                              <div className="space-y-2">
-                                {proofPreviewUrl && (
-                                  <img
-                                    src={proofPreviewUrl}
-                                    alt="Payment screenshot preview"
-                                    className="w-24 h-24 object-cover rounded-lg mx-auto border border-emerald-500/40"
-                                  />
-                                )}
-                                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Screenshot uploaded!
-                                </p>
-                                <p className="text-[10px] text-[#8A9EBC] truncate">{proofFile?.name}</p>
-                              </div>
-                            ) : (
-                              <div className="py-2 space-y-1.5">
-                                <Upload className="w-6 h-6 text-[#2B5797] dark:text-[#60A5FA] mx-auto" />
-                                <p className="text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">
-                                  Upload Payment Screenshot *
-                                </p>
-                                <p className="text-[10px] text-[#8A9EBC]">
-                                  PNG, JPG, WEBP up to 5 MB (stored on Cloudinary)
-                                </p>
-                              </div>
-                            )}
-                          </label>
-
-                          <div>
-                            <label className="block text-[11px] font-bold text-[#1B2C4E] dark:text-[#CBD5E1] mb-1">
-                              UPI Transaction ID / UTR (Optional)
+                            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-4 text-center text-[#1B2C4E]">
+                              <CloudUpload className="w-6 h-6 text-[#2B5797]" aria-hidden="true" />
+                              <strong className="text-xs">{paymentScreenshotName || 'Choose payment screenshot *'}</strong>
+                              <span className="text-[11px] text-[#475569]">PNG, JPG, or WEBP up to 5 MB. Preview only; file is not uploaded.</span>
+                              <input
+                                required
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={handlePaymentScreenshot}
+                                className="sr-only"
+                              />
                             </label>
-                            <input
-                              placeholder="e.g. 432918273645"
-                              value={transactionRef}
-                              onChange={(e) => setTransactionRef(e.target.value)}
-                              className={inputCls}
-                            />
+                          </div>
+                          {uploadError && <p className="text-xs text-red-600" role="alert">{uploadError}</p>}
+                        </div>
+                      )}
+
+                      <p className="flex items-start gap-2 rounded-lg border border-[#D8E3F2] bg-[#D8E3F2]/50 p-3 text-xs text-[#1B2C4E]">
+                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2B5797]" aria-hidden="true" />
+                        Static form preview only. Your details and any selected file are not sent or saved.
+                      </p>
+                      {registrationNotice && (
+                        <p className="rounded-lg border border-emerald-700/20 bg-emerald-50 p-3 text-xs text-emerald-900" role="status">
+                          {registrationNotice}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {/* Step 3: QR Payment + Cloudinary Screenshot Upload (ONLY for Premium Pass) */}
+                      {passType === 'paid' && (
+                        <div className="bg-white dark:bg-[#162238] border border-[#2B5797]/40 dark:border-[#60A5FA]/40 rounded-2xl p-4 sm:p-5 space-y-4">
+                          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8E3F2] dark:border-[#243554] pb-3">
+                            <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#2B5797] dark:text-[#60A5FA] flex items-center gap-1.5">
+                              <QrCode className="w-4 h-4" /> 3. Pay ₹{premiumPrice} via QR & Upload Screenshot
+                            </h4>
+                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#D8E3F2]/70 dark:bg-[#0F172A] text-[#1B2C4E] dark:text-[#E6EEF9]">
+                              Amount: INR {premiumPrice}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                            {/* Payment QR Code (or clean empty placeholder) */}
+                            <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-dashed border-[#8A9EBC]/70 dark:border-[#334A6E] min-h-[190px] text-center">
+                              {settings.paymentQrUrl ? (
+                                <>
+                                  <img
+                                    src={settings.paymentQrUrl}
+                                    alt="Event Payment QR Code"
+                                    className="w-40 h-40 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
+                                  />
+                                  {settings.paymentUpiId && (
+                                    <p className="text-[11px] font-mono text-[#2B5797] dark:text-[#60A5FA] mt-2">
+                                      UPI: {settings.paymentUpiId}
+                                    </p>
+                                  )}
+                                </>
+                              ) : (
+                                <div className="space-y-2">
+                                  <QrCode className="w-12 h-12 text-[#8A9EBC] mx-auto opacity-75" />
+                                  <p className="text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">
+                                    Payment QR Code Placeholder
+                                  </p>
+                                  <p className="text-[11px] text-[#232F3E]/70 dark:text-[#94A3B8]">
+                                    Official UPI QR (₹{premiumPrice}) will appear here once added by organizers.
+                                    {settings.paymentUpiId ? ` UPI ID: ${settings.paymentUpiId}` : ''}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Cloudinary Upload Dropzone + UTR */}
+                            <div className="space-y-3">
+                              <label className="block border-2 border-dashed border-[#8A9EBC]/60 dark:border-[#334A6E] hover:border-[#2B5797] dark:hover:border-[#60A5FA] rounded-xl p-4 text-center cursor-pointer bg-[#F8FAFD] dark:bg-[#0B1220] transition">
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp"
+                                  className="hidden"
+                                  onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
+                                />
+                                {uploadingProof ? (
+                                  <div className="py-3 space-y-1.5">
+                                    <div className="w-6 h-6 border-2 border-[#2B5797] border-t-transparent rounded-full animate-spin mx-auto" />
+                                    <p className="text-xs font-bold text-[#2B5797] dark:text-[#60A5FA]">
+                                      Uploading screenshot to Cloudinary...
+                                    </p>
+                                  </div>
+                                ) : proofUrl ? (
+                                  <div className="space-y-2">
+                                    {proofPreviewUrl && (
+                                      <img
+                                        src={proofPreviewUrl}
+                                        alt="Payment screenshot preview"
+                                        className="w-24 h-24 object-cover rounded-lg mx-auto border border-emerald-500/40"
+                                      />
+                                    )}
+                                    <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+                                      <CheckCircle2 className="w-3.5 h-3.5" /> Screenshot uploaded!
+                                    </p>
+                                    <p className="text-[10px] text-[#8A9EBC] truncate">{proofFile?.name}</p>
+                                  </div>
+                                ) : (
+                                  <div className="py-2 space-y-1.5">
+                                    <Upload className="w-6 h-6 text-[#2B5797] dark:text-[#60A5FA] mx-auto" />
+                                    <p className="text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">
+                                      Upload Payment Screenshot *
+                                    </p>
+                                    <p className="text-[10px] text-[#8A9EBC]">
+                                      PNG, JPG, WEBP up to 5 MB (stored on Cloudinary)
+                                    </p>
+                                  </div>
+                                )}
+                              </label>
+
+                              <div>
+                                <label className="block text-[11px] font-bold text-[#1B2C4E] dark:text-[#CBD5E1] mb-1">
+                                  UPI Transaction ID / UTR (Optional)
+                                </label>
+                                <input
+                                  placeholder="e.g. 432918273645"
+                                  value={transactionRef}
+                                  onChange={(e) => setTransactionRef(e.target.value)}
+                                  className={inputCls}
+                                />
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </div>
-                  )}
+                      )}
 
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                    <p className="text-[11px] text-[#232F3E]/70 dark:text-[#94A3B8] flex items-center gap-1.5">
-                      <ImageIcon className="w-3.5 h-3.5 text-[#2B5797] dark:text-[#60A5FA]" />
-                      {passType === 'free'
-                        ? 'Free Pass registers immediately without payment.'
-                        : 'Admin verifies your screenshot & unlocks your Verified Ticket.'}
-                    </p>
+                    </>
+                  )}
+                  <div className={registrationPreview ? 'flex justify-end pt-2' : 'flex flex-col sm:flex-row items-center justify-between gap-3 pt-2'}>
+                    {!registrationPreview && (
+                      <p className="text-[11px] text-[#232F3E]/70 dark:text-[#94A3B8] flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-[#2B5797] dark:text-[#60A5FA]" />
+                        {passType === 'free'
+                          ? 'Free Pass registers immediately without payment.'
+                          : 'Admin verifies your screenshot & unlocks your Verified Ticket.'}
+                      </p>
+                    )}
                     <button
                       type="submit"
                       disabled={submitting || uploadingProof || isFull}
@@ -824,9 +968,13 @@ const EventModal: React.FC<EventModalProps> = ({ event, settings, onClose, onReg
                     >
                       {submitting
                         ? 'Submitting...'
-                        : passType === 'paid'
-                          ? `Submit Premium Pass (₹${premiumPrice})`
-                          : 'Confirm Free Pass Registration'}
+                        : registrationPreview && selectedPassAmount !== null
+                          ? selectedPassAmount === 0
+                            ? 'Preview Free Pass Registration'
+                            : `Preview Premium Pass (₹${selectedPassAmount})`
+                          : passType === 'paid'
+                            ? `Submit Premium Pass (₹${premiumPrice})`
+                            : 'Confirm Free Pass Registration'}
                     </button>
                   </div>
                 </form>

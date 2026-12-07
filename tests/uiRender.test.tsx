@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import Homepage from '../src/components/homepage';
+import CommunityDayPage from '../src/components/CommunityDayPage';
 import About from '../src/components/about';
 import DockNavbar from '../src/components/DockNavbar';
 import SponsorSection from '../src/components/SponsorSection';
@@ -40,6 +41,24 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Submit Sponsorship Inquiry');
     expect(html).toContain('Send Message');
     expect(html).toContain('Management Portal');
+  });
+
+  it('renders the Community Day landing page with sections and editable registration links', () => {
+    const html = renderToString(<CommunityDayPage />);
+    expect(html).toContain('AWS Cloud');
+    expect(html).toContain('24 December 2026');
+    expect(html).toContain('Generative AI on Amazon Bedrock');
+    expect(html).toContain('Verified Digital Ticket and PDF Pass');
+    expect(html).not.toContain('[PASTE_');
+    expect(html).toContain('Register Free Pass');
+    expect(html).toContain('Get Premium Pass');
+    expect(html).toContain('Contact the organizing team');
+    expect(html).toContain('href="/"');
+    expect(html).not.toContain('23.2599° N');
+    expect(html).not.toContain('cd-aws-mark');
+    expect(html).toContain('class="cd-heritage-divider"');
+    expect(html).toContain('Upper Lake in Bhopal separates the overview from the focus areas');
+    expect(html.match(/cd-art-person-(?:one|two)/g)).toHaveLength(2);
   });
 
   it('renders About, RecruitmentPage, GalleryModal, EventModal, and AnnouncementBanner', () => {
@@ -84,6 +103,27 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     );
     expect(eventModalHtml).toContain('Proceed to Pass Selection');
     expect(eventModalHtml).toContain('Ticket Status / Lookup');
+
+    const communityDayModalHtml = renderToString(
+      <EventModal
+        event={events[0]}
+        settings={settings}
+        initialTab="register"
+        initialPass="premium"
+        passOptions={[
+          { id: 'free', label: 'Free Pass', amountInr: 0, description: 'Community entry.' },
+          { id: 'premium', label: 'Premium Pass', amountInr: 200, description: 'Includes workshop access.' },
+        ]}
+        registrationPreview
+        onClose={() => {}}
+        onRegistered={() => {}}
+      />
+    );
+    expect(communityDayModalHtml).toContain('Free Pass');
+    expect(communityDayModalHtml).toContain('Premium Pass');
+    expect(communityDayModalHtml).toContain('Payment screenshot preview');
+    expect(communityDayModalHtml).toContain('Static form preview only');
+    expect(communityDayModalHtml).toContain('Preview Premium Pass (₹200)');
 
     const bannerHtml = renderToString(
       <AnnouncementBanner settings={settings} onAction={() => {}} />
