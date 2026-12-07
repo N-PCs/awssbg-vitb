@@ -188,8 +188,8 @@ function createInitialDb(): FallbackDatabase {
       category: 'Community Day',
       status: 'published',
       domainScope: 'Technical',
-      startDate: '2026-12-28T10:00:00+05:30',
-      endDate: '2026-12-28T17:30:00+05:30',
+      startDate: '2026-12-24T10:00:00+05:30',
+      endDate: '2026-12-24T17:30:00+05:30',
       timeDisplay: '10:00 AM - 5:30 PM IST',
       venue: 'Auditorium AB-1, VIT Bhopal University',
       mode: 'In-Person',
@@ -207,10 +207,10 @@ function createInitialDb(): FallbackDatabase {
       description:
         'Single-day flagship student community summit on 24 Dec 2026 at Auditorium AB-1, VIT Bhopal with keynotes, hands-on workshops, and builder networking.',
       longBio:
-        'AWS Student Community Day (ASCD) Bhopal on Monday, 28th December 2026 at Auditorium AB-1, VIT Bhopal University brings 500+ student builders, practitioners, and industry mentors together for keynotes, technical sessions, hands-on workshops, and project showcases.',
+        'AWS Student Community Day (ASCD) Bhopal on Thursday, 24th December 2026 at Auditorium AB-1, VIT Bhopal University brings 250 student builders, practitioners, and industry mentors together for keynotes, technical sessions, hands-on workshops, and project showcases.',
       maxCapacity: 250,
       currentRegistrations: 0,
-      registrationDeadline: '2026-12-27T23:59:59+05:30',
+      registrationDeadline: '2026-12-23T23:59:59+05:30',
       isRegistrationOpen: true,
       externalRegistrationUrl: null,
       registrationFee: 200,

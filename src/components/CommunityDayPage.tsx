@@ -1144,7 +1144,7 @@ function CommunityDayPage({
       <footer className="cd-footer">
         <div className="cd-footer-inner">
           <div className="cd-footer-brand"><span className="cd-footer-monogram">AWS</span><div><strong>AWS Student Builder Group</strong><span>VIT Bhopal</span></div></div>
-        <p>28 Dec 2026 <span aria-hidden="true">·</span> Auditorium AB-1, VIT Bhopal</p>
+        <p>24 Dec 2026 <span aria-hidden="true">·</span> Auditorium AB-1, VIT Bhopal</p>
         <a href="/" onClick={(e) => goHome(e, 'home')}>AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
     </div>
       </footer >

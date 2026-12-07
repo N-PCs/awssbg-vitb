@@ -28,7 +28,7 @@ const SectionDivider: React.FC<{ bgClass?: string }> = ({ bgClass = "bg-[#F8FAFD
 );
 
 const SCD_STATS = [
-  { label: "Date", value: "24 Dec 2026", sub: "Monday" },
+  { label: "Date", value: "24 Dec 2026", sub: "Thursday" },
   { label: "Time", value: "10:00 AM – 5:30 PM", sub: "10 AM Onwards" },
   { label: "Venue", value: "Auditorium AB-1", sub: "VIT Bhopal University" },
   { label: "Audience", value: "250 Builders", sub: "200 Free • 50 Premium" },
@@ -336,7 +336,7 @@ const Homepage: React.FC<HomepageProps> = ({
 
               <div className="flex-1 text-center min-w-0">
                 <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide whitespace-nowrap">
-                  28.12.2026
+                  24.12.2026
                 </p>
                 <div className="flex items-center my-1.5 sm:my-2">
                   <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] dark:bg-[#93C5FD] flex-none" />
