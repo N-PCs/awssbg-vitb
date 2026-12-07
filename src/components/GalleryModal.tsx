@@ -1,24 +1,37 @@
 import React, { useEffect, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Camera } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Camera, Play } from 'lucide-react';
 import { getImageUrl } from '../utils/assets';
 
 interface GalleryModalProps {
   onClose: () => void;
 }
 
-const GALLERY_ITEMS = [
+interface GalleryItem {
+  file: string;
+  caption: string;
+  type?: 'image' | 'video';
+}
+
+const GALLERY_ITEMS: GalleryItem[] = [
+  // Latest event photos & highlights
+  { file: 'WhatsApp Image 2026-12-07 at 11.27.43 PM.jpeg', caption: 'AWS SBG VITB — Latest Campus Event Highlight' },
+  { file: 'WhatsApp Image 2026-12-07 at 11.28.06 PM.jpeg', caption: 'AWS SBG VITB — Community Builders Gathering' },
+  { file: 'WhatsApp Video 2026-12-07 at 11.29.16 PM.mp4', caption: 'AWS SBG VITB — Event Recap Reel', type: 'video' },
+  { file: '20261008_144114.heic', caption: 'Hands-On Cloud Session & Live Demo' },
+  { file: '20261008_144941.heic', caption: 'Student Builders Collaborating in Session' },
+  { file: '20261008_145536.heic', caption: 'Interactive Q&A & Cloud Architecture Walkthrough' },
+  { file: '20261008_145724.heic', caption: 'Full-House Workshop & Peer Learning' },
+  { file: 'IMG_3325.JPG', caption: 'AWS SBG VIT Bhopal — Core Team & Attendees' },
+  { file: 'IMG_3238.JPG', caption: 'Technical Session & Builder Showcase' },
+  { file: '0a4ff0a0-496e-4f2f-b74d-e7362bbe1d80.jpg', caption: 'Community Networking & Swag Moments' },
+  { file: '2f1cf6a8-5d29-4c73-ba59-6a2af47ad759.jpg', caption: 'Campus Cloud Builders Spotlight' },
+  // Previous edition highlights
   { file: '1.JPG', caption: 'AWS Student Builder Group — Campus Cloud Keynote' },
   { file: '2.JPG', caption: 'Interactive Hands-on Cloud Lab & Architecture Session' },
   { file: '3.JPG', caption: 'Community Builders Networking & Peer Mentoring' },
-  { file: '4.JPG', caption: 'Technical Team Live AWS Deployment Sprint' },
   { file: '5.JPG', caption: 'Student Speaker Spotlight & Certification Guidance' },
   { file: '6.jpg', caption: 'Full-House Workshop Session at VIT Bhopal' },
-  { file: '7.JPG', caption: 'Cloud Hackathon & Architecture Brainstorming' },
   { file: '8.JPG', caption: 'AWS SBG VITB Core Organizers & Volunteers' },
-  { file: '9.JPG', caption: 'Closing Ceremony & Swag Distribution' },
-  { file: 'IMG_0861.JPG', caption: 'Behind the Scenes — Event Operations & Logistics' },
-  { file: 'IMG_0880.JPG', caption: 'Developer Community Showcase' },
-  { file: 'IMG_0920.JPG', caption: 'AWS SBG VIT Bhopal Summit Moment' },
 ];
 
 const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
@@ -74,11 +87,21 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
         </div>
 
         <div className="relative bg-[#232F3E] dark:bg-[#060B14] flex items-center justify-center h-[48dvh] sm:h-[58dvh] flex-1">
-          <img
-            src={getImageUrl(current.file)}
-            alt={current.caption}
-            className="max-h-full max-w-full object-contain"
-          />
+          {current.type === 'video' ? (
+            <video
+              key={current.file}
+              src={getImageUrl(current.file)}
+              controls
+              playsInline
+              className="max-h-full max-w-full object-contain"
+            />
+          ) : (
+            <img
+              src={getImageUrl(current.file)}
+              alt={current.caption}
+              className="max-h-full max-w-full object-contain"
+            />
+          )}
           <button
             type="button"
             onClick={prev}
@@ -106,12 +129,27 @@ const GalleryModal: React.FC<GalleryModalProps> = ({ onClose }) => {
               key={item.file}
               type="button"
               onClick={() => setSelectedIdx(idx)}
-              className={`flex-none w-16 h-12 sm:w-20 sm:h-14 rounded-lg overflow-hidden border-2 transition ${idx === selectedIdx
+              className={`relative flex-none w-16 h-12 sm:w-20 sm:h-14 rounded-lg overflow-hidden border-2 transition ${idx === selectedIdx
                   ? 'border-[#2B5797] dark:border-[#60A5FA] scale-105'
                   : 'border-[#8A9EBC]/40 opacity-65 hover:opacity-100'
                 }`}
             >
-              <img src={getImageUrl(item.file)} alt={item.caption} className="w-full h-full object-cover" loading="lazy" />
+              {item.type === 'video' ? (
+                <>
+                  <video
+                    src={getImageUrl(item.file)}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+                    <Play className="w-4 h-4 text-white fill-white" />
+                  </span>
+                </>
+              ) : (
+                <img src={getImageUrl(item.file)} alt={item.caption} className="w-full h-full object-cover" loading="lazy" />
+              )}
             </button>
           ))}
         </div>
