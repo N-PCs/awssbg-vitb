@@ -1067,7 +1067,7 @@ const Homepage: React.FC<HomepageProps> = ({
                   {settings.isHiringOpen ? "Core Team Hiring Open →" : "Explore Core Team →"}
                 </button>
               </div>
-              <div className={`grid gap-6 ${events.length === 1 ? "grid-cols-1 max-w-3xl mx-auto" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
+              <div className={`grid gap-6 ${events.length === 1 ? "grid-cols-1 max-w-3xl mx-auto" : events.length === 2 || events.length === 4 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"}`}>
                 {events.map((ev) => {
                   const seatsLeft = ev.maxCapacity === 0 ? "Unlimited" : Math.max(0, ev.maxCapacity - ev.currentRegistrations);
                   return (
