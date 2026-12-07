@@ -23,6 +23,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import TicketPassCard from './TicketPassCard';
+import PixelCard from './PixelCard';
 import { apiClient } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import { getSupabaseClient } from '../lib/supabaseClient';
@@ -76,7 +77,7 @@ const faqs = [
     answer: 'Free Pass (₹0) covers community entry, keynotes, demos, and booths with a standard ticket. Premium Pass (₹200) adds a swag kit, priority seating, workshop access, and a designed Premium Ticket.',
   },
   {
-    question: 'What should I bring to VIT Bhopal on 28 Dec 2026?',
+    question: 'What should I bring to VIT Bhopal on 24 Dec 2026?',
     answer: 'Bring your valid university ID card and your Verified Digital Ticket or PDF pass. A laptop is recommended for hands-on workshops.',
   },
 ];
@@ -127,7 +128,18 @@ function CommunityDayPage({
   const [magicEmail, setMagicEmail] = useState('');
 
   // Pass & Registration Form State
-  const [selectedPass, setSelectedPass] = useState<UiPassSelection>('free');
+  const [selectedPass, setSelectedPass] = useState<UiPassSelection>(() => {
+    try {
+      const saved = sessionStorage.getItem('scd_preferred_pass');
+      if (saved === 'premium' || saved === 'free') {
+        sessionStorage.removeItem('scd_preferred_pass');
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'free';
+  });
   const [mode, setMode] = useState<RegistrationMode>('individual');
   const [teamName, setTeamName] = useState('');
   const [teamSize, setTeamSize] = useState(2);
@@ -239,14 +251,6 @@ function CommunityDayPage({
       page.classList.remove('cd-motion-ready');
     };
   }, []);
-
-  const choosePassAndScroll = (pass: UiPassSelection) => {
-    setSelectedPass(pass);
-    setFormError(null);
-    if (typeof document !== 'undefined') {
-      document.getElementById('book-ticket')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
 
   const handleTeamSizeChange = (nextSize: number) => {
     setTeamSize(nextSize);
@@ -426,8 +430,7 @@ function CommunityDayPage({
           <nav className="cd-nav" aria-label="Event sections">
             <a href="#overview">Overview</a>
             <a href="#focus-areas">Tracks</a>
-            <a href="#passes">Passes</a>
-            <a href="#book-ticket">Book Ticket</a>
+            <a href="#book-ticket">Passes &amp; Book</a>
             <a href="#verify-ticket">Verify Status</a>
           </nav>
         </div>
@@ -437,7 +440,7 @@ function CommunityDayPage({
         <section className="cd-hero" aria-labelledby="event-title">
           <div className="cd-hero-inner">
             <div className="cd-hero-copy">
-              <span className="cd-eyebrow"><span className="cd-live-dot" /> 28 Dec 2026 <span aria-hidden="true">•</span> Auditorium AB-1, VIT Bhopal</span>
+              <span className="cd-eyebrow"><span className="cd-live-dot" /> 24 Dec 2026 <span aria-hidden="true">•</span> Auditorium AB-1, VIT Bhopal</span>
               <h1 id="event-title">AWS Student<br /><span>Community Day</span></h1>
               <p className="cd-hero-subtitle">Flagship Campus Cloud Summit — Free Pass &amp; Premium Pass (₹{premiumPrice})</p>
               <p className="cd-hero-description">Keynotes, hands-on AWS workshops, and builder networking at VIT Bhopal.</p>
@@ -469,7 +472,7 @@ function CommunityDayPage({
           <div className="cd-summary-grid" aria-label="Event details">
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><CalendarDays aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Date</p><h2>28 Dec 2026</h2><p>10:00 AM – 5:30 PM IST</p></div>
+              <div><p className="cd-card-label">Date</p><h2>24 Dec 2026</h2><p>10:00 AM – 5:30 PM IST</p></div>
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><MapPin aria-hidden="true" size={19} /></span>
@@ -505,7 +508,7 @@ function CommunityDayPage({
               <h2>AWS Student<br /><span>Community Day</span></h2>
             </div>
             <div className="cd-overview-copy" data-reveal>
-              <p className="cd-lead">One full day of keynotes, workshops, and community sessions on 28 Dec 2026.</p>
+              <p className="cd-lead">One full day of keynotes, workshops, and community sessions on 24 Dec 2026.</p>
               <p>Join student developers, AWS Community Builders, and cloud architects at VIT Bhopal for sessions covering Serverless, Amazon Bedrock GenAI, DevOps, and Cloud Security.</p>
               <a className="cd-text-link" href="#focus-areas">View tracks <ArrowRight aria-hidden="true" size={16} /></a>
             </div>
@@ -555,79 +558,27 @@ function CommunityDayPage({
           </div>
         </section>
 
-        <section className="cd-section cd-passes-section" id="passes">
-          <div className="cd-section-inner">
-            <div className="cd-pass-intro" data-reveal>
-              <p className="cd-kicker">04 / Passes</p>
-              <h2>Select your<br /><span>event pass</span></h2>
-              <p>All passes require @vitbhopal.ac.in verification and remain On Hold until manually verified.</p>
-            </div>
-            <div className="cd-pass-grid">
-              <article className="cd-pass-card" data-reveal>
-                <div className="cd-pass-card-top"><span className="cd-pass-label">Standard Entry</span><span className="cd-pass-icon"><Ticket aria-hidden="true" size={20} /></span></div>
-                <h3>Free Pass</h3>
-                <p className="cd-pass-price">₹0 <span> / attendee</span></p>
-                <p className="cd-pass-description">General entry with an ordinary digital ticket.</p>
-                <ul className="cd-pass-benefits">
-                  <li><Check aria-hidden="true" size={16} /> General Community Entry</li>
-                  <li><Check aria-hidden="true" size={16} /> Keynotes &amp; Live Demos</li>
-                  <li><Check aria-hidden="true" size={16} /> Cloud Booths</li>
-                </ul>
-                <button
-                  className="cd-button cd-button-outline"
-                  type="button"
-                  onClick={() => choosePassAndScroll('free')}
-                >
-                  Register Free Pass <ArrowRight aria-hidden="true" size={17} />
-                </button>
-              </article>
-
-              <article className="cd-pass-card cd-pass-card-featured" data-reveal>
-                <span className="cd-featured-label">All-Access</span>
-                <div className="cd-pass-card-top"><span className="cd-pass-label">Priority &amp; Swag</span><span className="cd-pass-icon"><Sparkles aria-hidden="true" size={20} /></span></div>
-                <h3>Premium Pass</h3>
-                <p className="cd-pass-price">₹{premiumPrice} <span> / attendee</span></p>
-                <p className="cd-pass-description">Priority access, swag kit, and a designed Premium Ticket.</p>
-                <ul className="cd-pass-benefits">
-                  <li><Check aria-hidden="true" size={16} /> Everything in Free Pass</li>
-                  <li><Check aria-hidden="true" size={16} /> Community Swag Kit</li>
-                  <li><Check aria-hidden="true" size={16} /> Priority Seating</li>
-                  <li><Check aria-hidden="true" size={16} /> Workshop Access</li>
-                </ul>
-                <button
-                  className="cd-button cd-button-primary"
-                  type="button"
-                  onClick={() => choosePassAndScroll('premium')}
-                >
-                  Get Premium Pass (₹{premiumPrice}) <ArrowRight aria-hidden="true" size={17} />
-                </button>
-              </article>
-            </div>
-            <p className="cd-registration-note"><ShieldCheck aria-hidden="true" size={16} /> Manual verification only — tickets start On Hold until reviewed by organizers.</p>
-          </div>
-        </section>
-
-        {/* Dedicated On-Page Ticket Booking (replaces modal popup) */}
-        <section className="cd-section bg-white border-y border-[#D8E3F2]" id="book-ticket">
+        {/* Dedicated On-Page Ticket Booking with Integrated Free & Premium PixelCards */}
+        <section className="cd-section cd-passes-section bg-white border-y border-[#D8E3F2]" id="book-ticket">
           <div className="cd-section-inner max-w-4xl mx-auto space-y-6">
             <div>
-              <p className="cd-kicker">05 / Ticket Booking</p>
+              <p className="cd-kicker">04 / Passes &amp; Ticket Booking</p>
               <h2 className="text-3xl sm:text-4xl font-semibold text-[#1B2C4E]">
                 Book Your Community Day Pass
               </h2>
               <p className="text-sm text-[#475569] mt-1">
-                Sign in with your VIT Bhopal student email (@vitbhopal.ac.in), choose Free or Premium Pass, and submit.
+                Verify your @vitbhopal.ac.in Google account first, then pick Free or Premium Pass and submit.
               </p>
             </div>
 
-            {/* Supabase @vitbhopal.ac.in Student Auth Gate */}
+            {/* Step 1: Supabase @vitbhopal.ac.in Student Auth Gate */}
             <div className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <Lock className="w-5 h-5 text-[#2B5797]" aria-hidden="true" />
                   <div>
                     <h3 className="text-sm font-bold text-[#1B2C4E]">
-                      Step 1: VIT Bhopal Student Verification
+                      Step 1: VIT Bhopal Google Verification
                     </h3>
                     <p className="text-xs text-[#475569]">
                       Restricted to accounts ending in <code className="font-mono font-bold text-[#2B5797]">@vitbhopal.ac.in</code>
@@ -702,6 +653,149 @@ function CommunityDayPage({
               )}
             </div>
 
+            {/* Step 2: Choose Free or Premium Pass */}
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#1B2C4E]">
+                  Step 2: Choose Your Pass
+                </h3>
+                {!studentUser && (
+                  <span className="text-xs text-[#64748B]">
+                    Sign in above to unlock submission
+                  </span>
+                )}
+              </div>
+              <div className="cd-pass-grid !max-w-none">
+                <PixelCard
+                  theme="light"
+                  colors={['#1B2C4E', '#2B5797', '#8A9EBC']}
+                  glowColor="#2B5797"
+                  shape="square"
+                  origin="pointer"
+                  gap={6}
+                  pixelSize={2}
+                  speed={30}
+                  opacity={0.2}
+                  fade={0.55}
+                  spotlight={0.45}
+                  glow={0.35}
+                  radius={14}
+                  className={`cd-pass-card !w-full !h-auto !place-items-stretch cursor-pointer transition ${
+                    selectedPass === 'free' ? 'ring-2 ring-[#2B5797] ring-offset-2' : 'opacity-90 hover:opacity-100'
+                  }`}
+                  style={{ overflow: 'hidden' }}
+                >
+                  <div
+                    className="w-full h-full flex flex-col justify-between"
+                    onClick={() => {
+                      setSelectedPass('free');
+                      setFormError(null);
+                    }}
+                  >
+                    <div>
+                      <div className="cd-pass-card-top">
+                        <span className="cd-pass-label">
+                          Standard Entry{selectedPass === 'free' ? ' • Selected' : ''}
+                        </span>
+                        <span className="cd-pass-icon"><Ticket aria-hidden="true" size={20} /></span>
+                      </div>
+                      <h3>Free Pass</h3>
+                      <p className="cd-pass-price">₹0 <span> / attendee</span></p>
+                      <p className="cd-pass-description">General entry with an ordinary digital ticket.</p>
+                      <ul className="cd-pass-benefits">
+                        <li><Check aria-hidden="true" size={16} /> General Community Entry</li>
+                        <li><Check aria-hidden="true" size={16} /> Keynotes &amp; Live Demos</li>
+                        <li><Check aria-hidden="true" size={16} /> Cloud Booths</li>
+                      </ul>
+                    </div>
+                    <button
+                      className={`cd-button ${selectedPass === 'free' ? 'cd-button-primary' : 'cd-button-outline'}`}
+                      type="button"
+                      aria-pressed={selectedPass === 'free'}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedPass('free');
+                        setFormError(null);
+                      }}
+                    >
+                      {selectedPass === 'free' && <Check aria-hidden="true" size={16} />}
+                      Register Free Pass <ArrowRight aria-hidden="true" size={17} />
+                    </button>
+                  </div>
+                </PixelCard>
+
+                <PixelCard
+                  theme="dark"
+                  colors={['#fef08a', '#f59e0b', '#60a5fa']}
+                  glowColor="#f59e0b"
+                  shape="diamond"
+                  origin="pointer"
+                  gap={5}
+                  pixelSize={2.4}
+                  speed={45}
+                  opacity={0.35}
+                  fade={0.5}
+                  spotlight={0.65}
+                  glow={0.55}
+                  radius={14}
+                  introDelay={120}
+                  className={`cd-pass-card cd-pass-card-featured !w-full !h-auto !place-items-stretch cursor-pointer transition ${
+                    selectedPass === 'premium' ? 'ring-2 ring-amber-400 ring-offset-2' : 'opacity-90 hover:opacity-100'
+                  }`}
+                  style={{
+                    '--pixel-card-surface': 'linear-gradient(160deg, #1B2C4E 0%, #0F172A 100%)',
+                    '--pixel-card-edge': 'rgba(251, 191, 36, 0.35)',
+                    '--pixel-card-edge-active': 'rgba(251, 191, 36, 0.72)',
+                    background: 'linear-gradient(160deg, #1B2C4E 0%, #0F172A 100%)',
+                  } as React.CSSProperties}
+                >
+                  <div
+                    className="w-full h-full flex flex-col justify-between text-[#F8FAFD]"
+                    onClick={() => {
+                      setSelectedPass('premium');
+                      setFormError(null);
+                    }}
+                  >
+                    <div>
+                      <div className="cd-pass-card-top">
+                        <span className="cd-pass-label !text-amber-300">
+                          All-Access • Priority &amp; Swag{selectedPass === 'premium' ? ' • Selected' : ''}
+                        </span>
+                        <span className="cd-pass-icon !text-amber-300"><Sparkles aria-hidden="true" size={20} /></span>
+                      </div>
+                      <h3 className="!text-white">Premium Pass</h3>
+                      <p className="cd-pass-price !text-amber-300">₹{premiumPrice} <span className="!text-[#D8E3F2]/80"> / attendee</span></p>
+                      <p className="cd-pass-description !text-[#D8E3F2]/85">Priority access, swag kit, and a designed Premium Ticket.</p>
+                      <ul className="cd-pass-benefits !border-white/15">
+                        <li className="!text-[#E6EEF9]"><Check aria-hidden="true" size={16} className="!text-amber-300" /> Everything in Free Pass</li>
+                        <li className="!text-[#E6EEF9]"><Check aria-hidden="true" size={16} className="!text-amber-300" /> Community Swag Kit</li>
+                        <li className="!text-[#E6EEF9]"><Check aria-hidden="true" size={16} className="!text-amber-300" /> Priority Seating</li>
+                        <li className="!text-[#E6EEF9]"><Check aria-hidden="true" size={16} className="!text-amber-300" /> Workshop Access</li>
+                      </ul>
+                    </div>
+                    <button
+                      className={`cd-button cd-button-primary ${
+                        selectedPass === 'premium'
+                          ? '!bg-amber-400 !text-[#0F172A] hover:!bg-amber-300'
+                          : '!bg-white/15 !text-white hover:!bg-amber-400 hover:!text-[#0F172A]'
+                      }`}
+                      type="button"
+                      aria-pressed={selectedPass === 'premium'}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedPass('premium');
+                        setFormError(null);
+                      }}
+                    >
+                      {selectedPass === 'premium' && <Check aria-hidden="true" size={16} />}
+                      Get Premium Pass (₹{premiumPrice}) <ArrowRight aria-hidden="true" size={17} />
+                    </button>
+                  </div>
+                </PixelCard>
+              </div>
+              <p className="cd-registration-note !mt-0"><ShieldCheck aria-hidden="true" size={16} /> Manual verification only — tickets start On Hold until reviewed by organizers.</p>
+            </div>
+
             {bookedReg && (
               <div className="space-y-3" role="status">
                 <div className="flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
@@ -721,9 +815,18 @@ function CommunityDayPage({
                 aria-labelledby="book-form-heading"
                 className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-7 space-y-6"
               >
-                <h3 id="book-form-heading" className="text-base font-bold text-[#1B2C4E]">
-                  Step 2: Registration Details
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 id="book-form-heading" className="text-base font-bold text-[#1B2C4E]">
+                    Step 3: Registration Details
+                  </h3>
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${
+                    selectedPass === 'premium'
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                      : 'bg-[#D8E3F2]/70 text-[#1B2C4E] border border-[#8A9EBC]/40'
+                  }`}>
+                    {selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'}
+                  </span>
+                </div>
 
                 {formError && (
                   <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
@@ -736,46 +839,6 @@ function CommunityDayPage({
                     All {resolvedEvent.maxCapacity} seats are currently filled.
                   </div>
                 )}
-
-                {/* Pass tier selector */}
-                <fieldset className="space-y-2">
-                  <legend className="text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">
-                    Pass Tier *
-                  </legend>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      aria-pressed={selectedPass === 'free'}
-                      onClick={() => setSelectedPass('free')}
-                      className={`p-4 rounded-xl border-2 text-left transition ${selectedPass === 'free'
-                          ? 'border-[#2B5797] bg-[#D8E3F2]/55'
-                          : 'border-[#D8E3F2] bg-white hover:border-[#8A9EBC]'
-                        }`}
-                    >
-                      <div className="flex items-center justify-between text-xs font-extrabold text-[#1B2C4E]">
-                        <span className="inline-flex items-center gap-1.5"><Ticket className="w-4 h-4 text-[#2B5797]" /> Free Pass</span>
-                        <span>₹0</span>
-                      </div>
-                      <p className="mt-1 text-xs text-[#475569]">Standard digital pass after manual verification.</p>
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-pressed={selectedPass === 'premium'}
-                      onClick={() => setSelectedPass('premium')}
-                      className={`p-4 rounded-xl border-2 text-left transition ${selectedPass === 'premium'
-                          ? 'border-amber-500 bg-amber-50'
-                          : 'border-[#D8E3F2] bg-white hover:border-[#8A9EBC]'
-                        }`}
-                    >
-                      <div className="flex items-center justify-between text-xs font-extrabold text-[#1B2C4E]">
-                        <span className="inline-flex items-center gap-1.5"><Sparkles className="w-4 h-4 text-amber-600" /> Premium Pass</span>
-                        <span className="text-amber-700">₹{premiumPrice}</span>
-                      </div>
-                      <p className="mt-1 text-xs text-[#475569]">Swag kit, priority seating, workshop access &amp; Premium Ticket.</p>
-                    </button>
-                  </div>
-                </fieldset>
 
                 {/* Individual vs Team */}
                 <div className="flex items-center gap-2 bg-[#D8E3F2]/60 p-1 rounded-xl border border-[#8A9EBC]/40 w-fit">
@@ -1173,11 +1236,11 @@ function CommunityDayPage({
       <footer className="cd-footer">
         <div className="cd-footer-inner">
           <div className="cd-footer-brand"><span className="cd-footer-monogram">AWS</span><div><strong>AWS Student Builder Group</strong><span>VIT Bhopal</span></div></div>
-          <p>28 Dec 2026 <span aria-hidden="true">·</span> Auditorium AB-1, VIT Bhopal</p>
-          <a href="/" onClick={(e) => goHome(e, 'home')}>AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
-        </div>
-      </footer>
+        <p>28 Dec 2026 <span aria-hidden="true">·</span> Auditorium AB-1, VIT Bhopal</p>
+        <a href="/" onClick={(e) => goHome(e, 'home')}>AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
     </div>
+      </footer >
+    </div >
   );
 }
 

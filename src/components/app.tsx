@@ -62,7 +62,9 @@ function AppContent() {
   );
   const [showGallery, setShowGallery] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
-  const [introPhase, setIntroPhase] = useState<IntroSplashPhase>('loading');
+  const [introPhase, setIntroPhase] = useState<IntroSplashPhase>(() =>
+    resolvePageFromPath(window.location.pathname) === 'admin' ? 'done' : 'loading'
+  );
   const lenisRef = useRef<Lenis | null>(null);
   const activeCommunityDayEvent =
     events.find((e) => e.category === 'Community Day' || e.slug.includes('community-day')) ||
@@ -193,6 +195,9 @@ function AppContent() {
                 : 'home';
 
       setCurrentPage(nextPage);
+      if (nextPage === 'admin') {
+        setIntroPhase('done');
+      }
       const targetPath = nextPage === 'home' ? '/' : `/${nextPage}`;
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
@@ -222,7 +227,7 @@ function AppContent() {
   return (
     <IntroPhaseContext.Provider value={introPhase}>
       <div className="App min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] transition-colors duration-200">
-        <IntroSplash onPhaseChange={setIntroPhase} />
+        {currentPage !== 'admin' && <IntroSplash onPhaseChange={setIntroPhase} />}
 
         {currentPage === 'home' && (
           <Homepage

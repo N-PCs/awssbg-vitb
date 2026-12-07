@@ -28,7 +28,7 @@ const SectionDivider: React.FC<{ bgClass?: string }> = ({ bgClass = "bg-[#F8FAFD
 );
 
 const SCD_STATS = [
-  { label: "Date", value: "28 Dec 2026", sub: "Monday" },
+  { label: "Date", value: "24 Dec 2026", sub: "Monday" },
   { label: "Time", value: "10:00 AM – 5:30 PM", sub: "10 AM Onwards" },
   { label: "Venue", value: "Auditorium AB-1", sub: "VIT Bhopal University" },
   { label: "Audience", value: "500+ Builders", sub: "In-Person Summit" },
@@ -80,6 +80,12 @@ const Homepage: React.FC<HomepageProps> = ({
       <DockNavbar onNavigate={onNavigate} currentPage="home" />
 
       <main className="flex-1 text-[#1B2C4E] dark:text-[#E6EEF9] min-w-0">
+        <AnnouncementBanner
+          settings={settings}
+          announcements={announcements}
+          onAction={onNavigate}
+        />
+
         {/* ══════════════════════════════════════════════════════════════
             HERO SECTION — AWS Student Community Day Bhopal 2026
         ══════════════════════════════════════════════════════════════ */}
@@ -91,9 +97,8 @@ const Homepage: React.FC<HomepageProps> = ({
           <svg
             viewBox="0 0 430 320"
             aria-hidden="true"
-            className={`absolute top-0 left-0 w-40 sm:w-80 lg:w-[27rem] h-auto pointer-events-none z-10 transition-opacity duration-700 ${
-              isHeroRevealed ? "opacity-100" : "opacity-0"
-            }`}
+            className={`absolute top-0 left-0 w-40 sm:w-80 lg:w-[27rem] h-auto pointer-events-none z-10 transition-opacity duration-700 ${isHeroRevealed ? "opacity-100" : "opacity-0"
+              }`}
           >
             <defs>
               <pattern id="mughalJaliPattern" width="36" height="36" patternUnits="userSpaceOnUse">
@@ -112,9 +117,8 @@ const Homepage: React.FC<HomepageProps> = ({
 
           {/* Top-Right VIT Bhopal Emblem */}
           <div
-            className={`absolute top-[5.25rem] sm:top-24 right-4 sm:right-10 lg:right-12 z-30 pointer-events-none select-none transition-all duration-700 delay-200 ${
-              isHeroRevealed ? "opacity-90 translate-y-0" : "opacity-0 -translate-y-1"
-            }`}
+            className={`absolute top-[5.25rem] sm:top-24 right-4 sm:right-10 lg:right-12 z-30 pointer-events-none select-none transition-all duration-700 delay-200 ${isHeroRevealed ? "opacity-90 translate-y-0" : "opacity-0 -translate-y-1"
+              }`}
           >
             <img
               src={getImageUrl("vit-bhopal-logo.png")}
@@ -129,9 +133,8 @@ const Homepage: React.FC<HomepageProps> = ({
           <svg
             viewBox="0 0 180 76"
             aria-hidden="true"
-            className={`absolute bottom-[11.5rem] right-4 sm:bottom-auto sm:top-40 sm:right-16 lg:right-24 w-16 sm:w-32 h-auto text-[#1B2C4E] dark:text-[#93C5FD] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
-              isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 translate-x-3"
-            }`}
+            className={`absolute bottom-[11.5rem] right-4 sm:bottom-auto sm:top-40 sm:right-16 lg:right-24 w-16 sm:w-32 h-auto text-[#1B2C4E] dark:text-[#93C5FD] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 translate-x-3"
+              }`}
           >
             <g className="bird-hover-1">
               <path d="M14 42 C21 35, 29 36, 33 41 C37 36, 45 35, 52 42" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -165,24 +168,21 @@ const Homepage: React.FC<HomepageProps> = ({
                 alt="Bhopal Upper Lake and Hills"
                 decoding="async"
                 {...({ fetchpriority: "high" } as Record<string, string>)}
-                className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[750ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
-                }`}
+                className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[750ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+                  }`}
               />
               <img
                 src={getImageUrl("hero/hero-taj-ul-masajid.webp")}
                 alt="Taj-ul-Masajid Bhopal"
                 decoding="async"
                 {...({ fetchpriority: "high" } as Record<string, string>)}
-                className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[750ms] delay-75 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-                }`}
+                className={`absolute inset-0 w-full h-full object-cover object-bottom transition-all duration-[750ms] delay-75 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                  }`}
               />
             </div>
             <div
-              className={`absolute inset-0 z-10 pointer-events-none transition-opacity duration-700 ${
-                isHeroRevealed ? "opacity-100" : "opacity-0"
-              }`}
+              className={`absolute inset-0 z-10 pointer-events-none transition-opacity duration-700 ${isHeroRevealed ? "opacity-100" : "opacity-0"
+                }`}
               style={{
                 clipPath: "inset(90.9% 0 0 0)",
                 WebkitMaskImage: "radial-gradient(ellipse 5.4% 3.2% at 33.2% 93.7%, black 52%, transparent 100%)",
@@ -203,12 +203,11 @@ const Homepage: React.FC<HomepageProps> = ({
 
           {/* Centerpiece Typography Composition — Clean Single Primary CTA */}
           <div
-            className={`relative z-30 order-1 sm:order-none flex-1 sm:flex-none sm:min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-9 sm:pt-12 pb-2 sm:pb-52 lg:pb-60 transition-all duration-[850ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
-            }`}
+            className={`relative z-30 order-1 sm:order-none flex-1 sm:flex-none sm:min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-9 sm:pt-12 pb-2 sm:pb-52 lg:pb-60 transition-all duration-[850ms] delay-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${isHeroRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+              }`}
           >
             <p className="text-[9.5px] sm:text-[11px] font-mono uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[#8A9EBC] dark:text-[#94A3B8] mb-2 sm:mb-4">
-              28 DEC 2026 • 10 AM ONWARDS • AUDITORIUM AB-1
+              24 Dec 2026 • 10 AM ONWARDS • AUDITORIUM AB-1
             </p>
 
             {/* AWS Smile Mark */}
@@ -289,8 +288,6 @@ const Homepage: React.FC<HomepageProps> = ({
 
           <div className="order-3 sm:order-none h-[2.25rem] sm:h-[5.25rem] lg:h-[6.5rem] w-full pointer-events-none" aria-hidden="true" />
         </section>
-
-        <AnnouncementBanner settings={settings} announcements={announcements} onAction={onNavigate} />
 
         {/* ══════════════════════════════════════════════════════════════
             AWS SCD BHOPAL 2026 — AT A GLANCE & PASSES
@@ -376,7 +373,7 @@ const Homepage: React.FC<HomepageProps> = ({
                 <div>
                   <span className="section-tag mb-1.5 inline-block">Programme</span>
                   <h2 className="text-2xl sm:text-3xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-                    Day Schedule • 28 Dec 2026
+                    Day Schedule • 24 Dec 2026
                   </h2>
                 </div>
                 <span className="text-xs font-bold text-[#2B5797] dark:text-[#60A5FA]">10:00 AM – 5:30 PM</span>

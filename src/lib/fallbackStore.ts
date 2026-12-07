@@ -205,7 +205,7 @@ function createInitialDb(): FallbackDatabase {
         'Manual admin verification — tickets stay On Hold until verified',
       ],
       description:
-        'Single-day flagship student community summit on 28 Dec 2026 at Auditorium AB-1, VIT Bhopal with keynotes, hands-on workshops, and builder networking.',
+        'Single-day flagship student community summit on 24 Dec 2026 at Auditorium AB-1, VIT Bhopal with keynotes, hands-on workshops, and builder networking.',
       longBio:
         'AWS Student Community Day (ASCD) Bhopal on Monday, 28th December 2026 at Auditorium AB-1, VIT Bhopal University brings 500+ student builders, practitioners, and industry mentors together for keynotes, technical sessions, hands-on workshops, and project showcases.',
       maxCapacity: 500,
@@ -419,7 +419,7 @@ function createInitialDb(): FallbackDatabase {
     announcements: [
       {
         id: '22222222-2222-4222-8222-222222222201',
-        title: 'AWS Student Community Day — 28 Dec 2026! Registrations Open Now.',
+        title: 'AWS Student Community Day — 24 Dec 2026! Registrations Open Now.',
         body: 'Auditorium AB-1, VIT Bhopal • 10 AM onwards. Sign in with @vitbhopal.ac.in to book your pass.',
         badge: 'LIVE',
         ctaLabel: 'Book Ticket',

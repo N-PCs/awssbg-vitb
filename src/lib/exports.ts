@@ -56,7 +56,7 @@ export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: S
       head: [['Premium Pass Credential', 'Details']],
       body: [
         ['Event', reg.eventTitle],
-        ['Date & Venue', '28 Dec 2026 | Auditorium AB-1, VIT Bhopal University'],
+        ['Date & Venue', '24 Dec 2026 | Auditorium AB-1, VIT Bhopal University'],
         ['Attendee Name', reg.fullName],
         ['Reg Number', reg.regNumber],
         ['Pass Code', reg.registrationCode],
@@ -74,7 +74,7 @@ export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: S
 
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(10);
-    doc.text(`${settings.organizationName.toUpperCase()}  |  28 DEC 2026`, 40, 32);
+    doc.text(`${settings.organizationName.toUpperCase()}  |  24 Dec 2026`, 40, 32);
 
     doc.setFontSize(18);
     doc.text(isVerified ? 'STANDARD EVENT PASS' : 'STANDARD PASS STATUS', 40, 58);
@@ -88,7 +88,7 @@ export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: S
       head: [['Field', 'Value']],
       body: [
         ['Event', reg.eventTitle],
-        ['Date', '28 Dec 2026'],
+        ['Date', '24 Dec 2026'],
         ['Name', reg.fullName],
         ['Reg Number', reg.regNumber],
         ['Pass Code', reg.registrationCode],

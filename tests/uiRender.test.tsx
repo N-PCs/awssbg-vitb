@@ -29,11 +29,11 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const events = fallbackStore.getEvents(null);
     const html = renderToString(
       <Homepage
-        onNavigate={() => {}}
+        onNavigate={() => { }}
         events={events}
         settings={settings}
-        onSelectEvent={() => {}}
-        onOpenGallery={() => {}}
+        onSelectEvent={() => { }}
+        onOpenGallery={() => { }}
       />
     );
     expect(html).toContain('AWS Student');
@@ -49,11 +49,11 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).not.toContain('Join Core Team');
   });
 
-  it('renders the dedicated Community Day page with auth gate, booking, verification, and 28 Dec 2026', () => {
+  it('renders the dedicated Community Day page with auth gate, booking, verification, and 24 Dec 2026', () => {
     const html = renderToString(<CommunityDayPage />);
     expect(html).toContain('AWS Student');
     expect(html).toContain('Community Day');
-    expect(html).toContain('28 Dec 2026');
+    expect(html).toContain('24 Dec 2026');
     expect(html).toContain('Auditorium AB-1');
     expect(html).toContain('Generative AI on Amazon Bedrock');
     expect(html).toContain('@vitbhopal.ac.in');
@@ -117,31 +117,31 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const settings = fallbackStore.getSettings();
     const events = fallbackStore.getEvents(null);
 
-    const aboutHtml = renderToString(<About onNavigate={() => {}} />);
+    const aboutHtml = renderToString(<About onNavigate={() => { }} />);
     expect(aboutHtml).toContain('Admin');
     expect(aboutHtml).toContain('Technical Team');
     expect(aboutHtml).toContain('Management Portal');
 
     const recruitHtml = renderToString(
-      <RecruitmentPage settings={settings} onNavigate={() => {}} />
+      <RecruitmentPage settings={settings} onNavigate={() => { }} />
     );
     expect(recruitHtml).toContain('Join the AWS SBG Builder Team');
     expect(recruitHtml).toContain('Submit Application');
     expect(recruitHtml).toContain('Management Portal');
 
     const closedRecruitHtml = renderToString(
-      <RecruitmentPage settings={{ ...settings, isHiringOpen: false }} onNavigate={() => {}} />
+      <RecruitmentPage settings={{ ...settings, isHiringOpen: false }} onNavigate={() => { }} />
     );
     expect(closedRecruitHtml).toContain('RECRUITMENT CURRENTLY CLOSED');
     expect(closedRecruitHtml).toContain('Applications Closed');
     expect(closedRecruitHtml).not.toContain('>Open<');
     expect(closedRecruitHtml).not.toContain('HIRING OPEN');
 
-    const galleryHtml = renderToString(<GalleryModal onClose={() => {}} />);
+    const galleryHtml = renderToString(<GalleryModal onClose={() => { }} />);
     expect(galleryHtml).toContain('AWS SBG VITB Gallery');
 
     const dockHtml = renderToString(
-      <DockNavbar onNavigate={() => {}} currentPage="home" />
+      <DockNavbar onNavigate={() => { }} currentPage="home" />
     );
     expect(dockHtml).toContain('Sponsors');
     expect(dockHtml).not.toContain('>Learn<');
@@ -157,8 +157,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       <EventModal
         event={events[0]}
         settings={settings}
-        onClose={() => {}}
-        onRegistered={() => {}}
+        onClose={() => { }}
+        onRegistered={() => { }}
       />
     );
     expect(eventModalHtml).toContain('Proceed to Pass Selection');
@@ -175,8 +175,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
           { id: 'premium', label: 'Premium Pass', amountInr: 200, description: 'Includes workshop access.' },
         ]}
         registrationPreview
-        onClose={() => {}}
-        onRegistered={() => {}}
+        onClose={() => { }}
+        onRegistered={() => { }}
       />
     );
     expect(communityDayModalHtml).toContain('Free Pass');
@@ -186,7 +186,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(communityDayModalHtml).toContain('Preview Premium Pass (₹200)');
 
     const bannerHtml = renderToString(
-      <AnnouncementBanner settings={settings} onAction={() => {}} />
+      <AnnouncementBanner settings={settings} onAction={() => { }} />
     );
     expect(bannerHtml).toContain('AWS SBG VIT Bhopal Core Recruitment');
     expect(bannerHtml).toContain('Recruitment window closes in');
@@ -206,9 +206,9 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const html = renderToString(
       <ManagementPanel
         settings={settings}
-        onSettingsUpdated={() => {}}
-        onEventsUpdated={() => {}}
-        onNavigate={() => {}}
+        onSettingsUpdated={() => { }}
+        onEventsUpdated={() => { }}
+        onNavigate={() => { }}
       />
     );
     expect(html).toContain('Verifying identity session');
@@ -222,10 +222,10 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         announcements={fallbackStore.listAnnouncements(true)}
         roles={fallbackStore.listRoles(admin)}
         settings={settings}
-        onSettingsUpdated={(_s) => {}}
-        onRefresh={async () => {}}
-        onStatus={() => {}}
-        onError={() => {}}
+        onSettingsUpdated={(_s) => { }}
+        onRefresh={async () => { }}
+        onStatus={() => { }}
+        onError={() => { }}
       />
     );
     expect(annHtml).toContain('Announcements Manager');
@@ -238,10 +238,10 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         isTeamLead={false}
         isReadOnly={false}
         events={events}
-        onRefresh={async () => {}}
-        onEventsUpdated={() => {}}
-        onStatus={() => {}}
-        onError={() => {}}
+        onRefresh={async () => { }}
+        onEventsUpdated={() => { }}
+        onStatus={() => { }}
+        onError={() => { }}
       />
     );
     expect(evHtml).toContain('Create Draft Event');
@@ -254,10 +254,10 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         events={events}
         registrations={[]}
         settings={settings}
-        onRefresh={async () => {}}
-        onEventsUpdated={() => {}}
-        onStatus={() => {}}
-        onError={() => {}}
+        onRefresh={async () => { }}
+        onEventsUpdated={() => { }}
+        onStatus={() => { }}
+        onError={() => { }}
       />
     );
     expect(regHtml).toContain('Export XLSX');
@@ -269,10 +269,10 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         isReadOnly={false}
         applications={[]}
         settings={settings}
-        onSettingsUpdated={(_s) => {}}
-        onRefresh={async () => {}}
-        onStatus={() => {}}
-        onError={() => {}}
+        onSettingsUpdated={(_s) => { }}
+        onRefresh={async () => { }}
+        onStatus={() => { }}
+        onError={() => { }}
       />
     );
     expect(recHtml).toContain('Email Templates');
@@ -283,9 +283,9 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         isSuperAdmin={true}
         sponsors={[]}
         contacts={[]}
-        onRefresh={async () => {}}
-        onStatus={() => {}}
-        onError={() => {}}
+        onRefresh={async () => { }}
+        onStatus={() => { }}
+        onError={() => { }}
       />
     );
     expect(spHtml).toContain('Sponsor Pipeline');

@@ -19,15 +19,14 @@ const HANDOFF_DURATION_MS = 120;
 const INTRO_SEEN_KEY = 'awssbg_intro_seen_v1';
 
 const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
-  const alreadySeen =
-    typeof window !== 'undefined' &&
-    (() => {
-      try {
-        return window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1';
-      } catch {
-        return false;
-      }
-    })();
+  const [alreadySeen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const [stage, setStage] = useState<InternalStage>(alreadySeen ? 'done' : 'entering');
   const [flightTransform, setFlightTransform] = useState<string>('translate3d(0px, 0px, 0) scale(1)');
@@ -35,12 +34,15 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
 
   const logoBoxRef = useRef<HTMLDivElement>(null);
   const flightStartedRef = useRef(false);
+  const onPhaseChangeRef = useRef(onPhaseChange);
+  onPhaseChangeRef.current = onPhaseChange;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     if (alreadySeen) {
-      onPhaseChange('done');
+      onPhaseChangeRef.current('done');
+      setStage('done');
       return;
     }
 
@@ -66,11 +68,11 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
       }
 
       if (isReduced) {
-        onPhaseChange('revealing');
+        onPhaseChangeRef.current('revealing');
         setStage('settling');
         timers.push(
           window.setTimeout(() => {
-            onPhaseChange('done');
+            onPhaseChangeRef.current('done');
             setStage('done');
           }, 200)
         );
@@ -79,6 +81,7 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
 
       const targetEl = document.querySelector<HTMLElement>('[data-brand-logo-target="true"]');
       const logoEl = logoBoxRef.current;
+      let hasFlightTarget = false;
 
       if (targetEl && logoEl) {
         const targetRect = targetEl.getBoundingClientRect();
@@ -94,15 +97,28 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
           setFlightTransform(
             `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`
           );
+          hasFlightTarget = true;
         }
       }
 
+      if (!hasFlightTarget) {
+        onPhaseChangeRef.current('revealing');
+        setStage('settling');
+        timers.push(
+          window.setTimeout(() => {
+            onPhaseChangeRef.current('done');
+            setStage('done');
+          }, HANDOFF_DURATION_MS)
+        );
+        return;
+      }
+
       setStage('flying');
-      onPhaseChange('revealing');
+      onPhaseChangeRef.current('revealing');
 
       timers.push(
         window.setTimeout(() => {
-          onPhaseChange('done');
+          onPhaseChangeRef.current('done');
           setStage('settling');
           timers.push(
             window.setTimeout(() => {
@@ -124,7 +140,7 @@ const IntroSplash: React.FC<IntroSplashProps> = ({ onPhaseChange }) => {
       window.cancelAnimationFrame(rafId);
       timers.forEach((t) => window.clearTimeout(t));
     };
-  }, [alreadySeen, onPhaseChange]);
+  }, [alreadySeen]);
 
   if (stage === 'done') return null;
 
