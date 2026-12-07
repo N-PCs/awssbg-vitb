@@ -18,41 +18,41 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   const teamMembers: TeamMember[] = [
-    { id: 1, name: "Rishav Raj", role: "Member" },
-    { id: 2, name: "Shivang Mishra", role: "Content Lead" },
-    { id: 3, name: "Ayushi Sharma", role: "Content Co-Lead" },
-    { id: 4, name: "Harshita Sonwani", role: "Member" },
-    { id: 5, name: "Yogesh Sahu", role: "Member" },
-    { id: 6, name: "Neel Pandey", role: "Member" },
-    { id: 7, name: "Prathmay Awasthi", role: "Lead" },
-    { id: 8, name: "Aadya Chauhan", role: "Member" },
-    { id: 9, name: "Rishika Sinha", role: "Member" },
-    { id: 10, name: "Aryan Kumar", role: "Member" },
-    { id: 11, name: "Veedushi Jain", role: "Member" },
-    { id: 12, name: "Ishita Gautam", role: "Member" },
-    { id: 13, name: "Riya Shukla", role: "Member" },
-    { id: 14, name: "Mansaa Kohli", role: "Member" },
-    { id: 15, name: "Vaishnavi Tiwari", role: "Co-Lead" },
-    { id: 16, name: "Harshitha GG", role: "Lead" },
-    { id: 17, name: "Aryamaan Singh Chandel", role: "Member" },
-    { id: 18, name: "Aditya Nagathan", role: "Member" },
-    { id: 19, name: "Navya Gupta", role: "Member" },
-    { id: 20, name: "Keyuri Nathwani", role: "Member" },
-    { id: 21, name: "Arushi Wadhwa", role: "Member" },
-    { id: 22, name: "Sarthak patil", role: "Member" },
-    { id: 23, name: "Arsh Bakshi", role: "Member" },
-    { id: 24, name: "Mekhla Singh", role: "Member" },
-    { id: 25, name: "Adarsh Patel", role: "Co-Lead" },
-    { id: 26, name: "Ayush Patel", role: "Lead" },
-    { id: 27, name: "Shivam Singh", role: "Member" },
-    { id: 28, name: "Manik Pandey", role: "Member" },
-    { id: 29, name: "Niharika Chauhan", role: "Member" },
-    { id: 30, name: "Nikhil Tiwari", role: "Member" },
-    { id: 31, name: "Kanishka Agrawal", role: "Member" },
-    { id: 32, name: "Aastha Adhikari", role: "Lead" },
-    { id: 33, name: "Pranjal Pandey", role: "Co-Lead" },
-    { id: 34, name: "Shreya Gupta", role: "Member" },
-  ];
+    // Board
+    { id: 1, name: "Shreyansh Uttam", role: "Team Leader" },
+    { id: 2, name: "Aditya Naganathan", role: "General Secretary" },
+    { id: 3, name: "Arsh Bakshi", role: "Joint Secretary" },
+    { id: 4, name: "Navya Gupta", role: "Operational Lead" },
+
+    // Technical Team
+    { id: 5, name: "Neel Pandey", role: "Technical Team Lead" },
+    { id: 6, name: "Aryan Kumar", role: "Member" },
+    { id: 7, name: "Sanskruti Chanekar", role: "Member" },
+    { id: 8, name: "Naiteek Papriwal", role: "Student Coordinator" },
+    { id: 9, name: "Akshat Mishra", role: "Member" },
+    { id: 10, name: "Nityay Bhavsar", role: "Member" },
+
+    // Event Management Team
+    { id: 11, name: "Devansh Bansal", role: "Member" },
+    { id: 12, name: "Agrima Pandey", role: "Member" },
+    { id: 13, name: "Mekhla Singh", role: "Member" },
+    { id: 14, name: "Mahee Pramodji Kotecha", role: "Member" },
+    { id: 15, name: "Aryan Agarwal", role: "Member" },
+    { id: 16, name: "Yuvank Bhargava", role: "Member" },
+    { id: 17, name: "Pratha Jain", role: "Member" },
+    { id: 18, name: "Aman Ankur", role: "Member" },
+    { id: 19, name: "Uchit", role: "Member" },
+
+    // PR and Outreach Team
+    { id: 20, name: "Aarya Kishor Jadhav", role: "Lead" },
+    { id: 21, name: "Pranshu Pedgaonkar", role: "Member" },
+    { id: 22, name: "Janani B", role: "Member" },
+    { id: 23, name: "Shaurya Mishra", role: "Member" },
+
+    // Design Team
+    { id: 24, name: "Gayatri Palodkar", role: "Member" },
+    { id: 25, name: "Manasvi Nayak", role: "Member" },
+];
 
   const handleMouseEnter = (member: TeamMember, event: React.MouseEvent) => {
     setHoveredMember(member);
@@ -70,19 +70,30 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
   };
 
   const teamSections = [
-  { title: "Technical Team", image: getImageUrl("techteam.png"), members: [4, 5, 6, 7, 8, 9] },
-  { title: "Design Team", image: getImageUrl("designteam.png"), members: [10, 11, 12, 13, 14, 15, 16, 17, 18] },
-  { title: "Event Management Team", image: getImageUrl("event team .png"), members: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] },
-  { title: "PR and Outreach Team", image: getImageUrl("pr team.png"), members: [30, 31, 32, 33] },
-  ];
+    {
+        title: "Technical Team",
+        image: getImageUrl("technical-team.png"),
+        members: [5, 6, 7, 8, 9, 10],
+    },
+    {
+        title: "Design Team",
+        image: getImageUrl("designteam.png"),
+        members: [24, 25],
+    },
+    {
+        title: "Event Management Team",
+        image: getImageUrl("event team .png"),
+        members: [11, 12, 13, 14, 15, 16, 17, 18, 19],
+    },
+    {
+        title: "PR and Outreach Team",
+        image: getImageUrl("pr team.png"),
+        members: [20, 21, 22, 23],
+    },
+];
 
   const hotspotPositions: Record<string, { left: string; top: string; width: string; height: string }[]> = {
-    "Content Team": [
-      { left: "25%", top: "44%", width: "17%", height: "25%" },
-      { left: "32%", top: "60%", width: "15%", height: "25%" },
-      { left: "55%", top: "58%", width: "12%", height: "25%" },
-      { left: "68%", top: "40%", width: "15%", height: "25%" },
-    ],
+    
     "Technical Team": [
       { left: "20%", top: "48%", width: "5%", height: "18%" },
       { left: "18%", top: "62%", width: "10%", height: "25%" },
@@ -219,25 +230,26 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
                 </div>
               ))}
 
-              {hoveredMember && (
-                <div
-                  className="fixed z-50 bg-[#F8FAFD]/95 border border-[#8A9EBC]/60 rounded-xl px-4 py-3 shadow-xl shadow-[#1B2C4E]/15 backdrop-blur-sm"
-                  style={{
-                    left: `${Math.min(mousePosition.x + 15, window.innerWidth - 200)}px`,
-                    top: `${Math.max(mousePosition.y - 60, 10)}px`,
-                    pointerEvents: 'none' as const,
-                  }}
-                >
-                  <h3 className="text-base font-bold text-[#1B2C4E]">{hoveredMember.name}</h3>
-                  <p className="text-xs font-bold text-[#2B5797] mt-0.5">{hoveredMember.role}</p>
-                </div>
-              )}
-            </div>
-          </section>
-        </main>
-      </div>
-    </>
-  );
+            {hoveredMember && (
+  <div
+    className="fixed z-50 bg-[#F8FAFD]/95 border border-[#8A9EBC]/60 rounded-xl px-4 py-3 shadow-xl shadow-[#1B2C4E]/15 backdrop-blur-sm"
+    style={{
+      left: `${Math.min(mousePosition.x + 15, window.innerWidth - 220)}px`,
+      top: `${Math.max(
+        Math.min(mousePosition.y - 60, window.innerHeight - 90),
+        10
+      )}px`,
+      pointerEvents: "none",
+    }}
+  >
+    <h3 className="text-base font-bold text-[#1B2C4E]">
+      {hoveredMember.name}
+    </h3>
+    <p className="text-xs font-bold text-[#2B5797] mt-0.5">
+      {hoveredMember.role}
+    </p>
+  </div>
+)}
 };
 
 export default About;
