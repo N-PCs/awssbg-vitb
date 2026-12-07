@@ -17,10 +17,10 @@ const CommunityDayPage = lazy(() => import('./CommunityDayPage'));
 const About = lazy(() => import('./about'));
 const RecruitmentPage = lazy(() => import('./RecruitmentPage'));
 const ManagementPanel = lazy(() => import('./ManagementPanel'));
-const GalleryModal = lazy(() => import('./GalleryModal'));
+const GalleryPage = lazy(() => import('./GalleryPage'));
 const EventModal = lazy(() => import('./EventModal'));
 
-type PageRoute = 'home' | 'about' | 'recruitment' | 'admin' | 'community-day';
+type PageRoute = 'home' | 'about' | 'recruitment' | 'admin' | 'community-day' | 'gallery';
 
 const SCROLL_TARGETS: Record<string, string> = {
   connect: 'contact',
@@ -35,6 +35,7 @@ function resolvePageFromPath(pathname: string): PageRoute {
   if (clean === 'recruitment' || clean === 'join') return 'recruitment';
   if (clean === 'admin' || clean === 'portal') return 'admin';
   if (clean === 'community-day') return 'community-day';
+  if (clean === 'gallery') return 'gallery';
   return 'home';
 }
 
@@ -60,7 +61,6 @@ function AppContent() {
   const [domains, setDomains] = useState<RecruitmentDomain[]>(
     () => initialCache?.domains || fallbackStore.getRecruitmentDomains()
   );
-  const [showGallery, setShowGallery] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
   const [introPhase, setIntroPhase] = useState<IntroSplashPhase>(() =>
     resolvePageFromPath(window.location.pathname) === 'admin' ? 'done' : 'loading'
@@ -86,7 +86,9 @@ function AppContent() {
   useEffect(() => {
     document.title = currentPage === 'community-day'
       ? 'AWS Student Community Day — VIT Bhopal'
-      : 'AWS SBG - VITB';
+      : currentPage === 'gallery'
+        ? 'Gallery — AWS SBG VITB'
+        : 'AWS SBG - VITB';
   }, [currentPage]);
 
   useEffect(() => {
@@ -157,11 +159,6 @@ function AppContent() {
     (target: string) => {
       const normalized = (target || 'home').trim().toLowerCase();
 
-      if (normalized === 'gallery') {
-        setShowGallery(true);
-        return;
-      }
-
       const sectionId = SCROLL_TARGETS[normalized];
       if (sectionId) {
         if (window.location.pathname !== '/') {
@@ -192,7 +189,9 @@ function AppContent() {
               ? 'admin'
               : normalized === 'community-day'
                 ? 'community-day'
-                : 'home';
+                : normalized === 'gallery'
+                  ? 'gallery'
+                  : 'home';
 
       setCurrentPage(nextPage);
       if (nextPage === 'admin') {
@@ -236,11 +235,11 @@ function AppContent() {
             settings={settings}
             announcements={announcements}
             onSelectEvent={(ev) => setSelectedEvent(ev)}
-            onOpenGallery={() => setShowGallery(true)}
           />
         )}
         <Suspense fallback={<div className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220]" />}>
           {currentPage === 'about' && <About onNavigate={handleNavigation} />}
+          {currentPage === 'gallery' && <GalleryPage onNavigate={handleNavigation} />}
           {currentPage === 'recruitment' && (
             <RecruitmentPage settings={settings} initialDomains={domains} onNavigate={handleNavigation} />
           )}
@@ -255,8 +254,6 @@ function AppContent() {
               onNavigate={handleNavigation}
             />
           )}
-
-          {showGallery && <GalleryModal onClose={() => setShowGallery(false)} />}
 
           {selectedEvent && (
             <EventModal

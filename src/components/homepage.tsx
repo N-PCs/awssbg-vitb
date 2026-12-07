@@ -16,7 +16,6 @@ interface HomepageProps {
   settings: SystemSettings;
   announcements?: AnnouncementRecord[];
   onSelectEvent: (event: EventRecord) => void;
-  onOpenGallery?: () => void;
 }
 
 const SectionDivider: React.FC<{ bgClass?: string }> = ({ bgClass = "bg-[#F8FAFD]" }) => (

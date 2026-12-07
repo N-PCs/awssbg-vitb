@@ -32,7 +32,7 @@ const NAV_ITEMS: Array<{ id: string; label: string; href: string; icon: React.Re
   {
     id: "gallery",
     label: "Gallery",
-    href: "#gallery",
+    href: "/gallery",
     icon: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <rect x="3" y="3" width="18" height="18" rx="2" ry="2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -88,6 +88,7 @@ const PAGE_TO_HREF: Record<string, string> = {
   home: "/",
   recruitment: "/recruitment",
   about: "/about",
+  gallery: "/gallery",
 };
 
 const DockNavbar: React.FC<DockNavbarProps> = ({ onNavigate, currentPage }) => {
