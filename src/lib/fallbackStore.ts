@@ -14,6 +14,7 @@ import {
   type FinanceType,
   type LeadDomain,
   type ParticipantDetails,
+  type PassType,
   type RecruitmentDomain,
   type RegistrationMode,
   type RegistrationRecord,
@@ -28,6 +29,7 @@ import {
   generateApplicationCode,
   generateRegistrationCode,
   generateSponsorCode,
+  isValidCloudinaryProofUrl,
   normalizeEmail,
   slugify,
   validateApplicationSubmission,
@@ -38,7 +40,7 @@ import {
   validateSponsorInquiry,
 } from '../shared/validators';
 
-const STORAGE_KEY = 'awssbg_vitb_fallback_v1';
+const STORAGE_KEY = 'awssbg_vitb_fallback_v2';
 
 interface FallbackDatabase {
   settings: SystemSettings;
@@ -176,157 +178,38 @@ function createInitialDb(): FallbackDatabase {
   const events: EventRecord[] = [
     {
       id: '11111111-1111-4111-8111-111111111101',
-      slug: 'aws-student-community-day-vitb',
-      title: 'AWS Student Community Day',
-      tagline: 'Flagship Campus Cloud Summit with Global AWS Advocates',
+      slug: 'aws-cloud-community-day-2026',
+      title: 'AWS Cloud Community Day',
+      tagline: 'Flagship Campus Cloud Summit — Free Pass & Premium Pass (INR 200)',
       category: 'Community Day',
       status: 'published',
       domainScope: 'Technical',
-      startDate: daysFromNow(21),
-      endDate: daysFromNow(21, 4),
-      timeDisplay: '10:00 AM - 2:00 PM IST',
+      startDate: '2026-12-24T10:00:00+05:30',
+      endDate: '2026-12-24T17:00:00+05:30',
+      timeDisplay: '10:00 AM - 5:00 PM IST',
       venue: 'VIT Bhopal Auditorium & Cloud Labs',
       mode: 'In-Person',
-      speaker: 'Eric Hanchett, Eric Johnson, Nick Coult & Sheen Brisals',
+      speaker: 'Global AWS Advocates, Heroes & Community Builders',
       speakersList: [
-        'Eric Hanchett – Sr. Developer Advocate, AWS',
-        'Eric Johnson – Principal Developer Advocate, AWS',
-        'Nick Coult – Director, Serverless, AWS',
-        'Sheen Brisals – AWS Serverless Hero',
+        'AWS Developer Advocates & Community Builders',
+        'Industry Cloud Architects & GenAI Practitioners',
+        'VIT Bhopal AWS SBG Core Mentors',
       ],
       highlights: [
-        'Keynotes by global AWS Developer Advocates',
-        'Hands-on cloud architecture booths & swag',
-        'Networking with AWS Community Builders & Heroes',
+        'Free Pass (General Community Entry) & Premium Pass (INR 200 with Swag Kit, Priority Seating & Workshop Access)',
+        'Keynotes, live serverless & GenAI demos, and hands-on cloud booths',
+        'Verified Digital Ticket & PDF Pass upon admin verification',
       ],
       description:
-        'Join students and professionals to learn the latest in AWS Cloud, with workshops, networking, and insights from global AWS experts.',
+        'Join student builders and cloud professionals on 24th December 2026 for AWS Cloud Community Day at VIT Bhopal with keynotes, hands-on tracks, and networking.',
       longBio:
-        'AWS Student Community Day VIT Bhopal brings together student builders, AWS Heroes, and Principal Developer Advocates for a full-spectrum cloud experience covering serverless architectures, generative AI, and cloud-native engineering.',
-      maxCapacity: 350,
+        'AWS Cloud Community Day at VIT Bhopal on 24th December 2026 brings together student developers, AWS Community Builders, and cloud architects for a full-day summit covering serverless engineering, Generative AI on Amazon Bedrock, DevOps, and cloud security. Choose between our Free Community Pass or the Premium Pass (INR 200).',
+      maxCapacity: 400,
       currentRegistrations: 0,
-      registrationDeadline: daysFromNow(19),
+      registrationDeadline: '2026-12-23T23:59:59+05:30',
       isRegistrationOpen: true,
       externalRegistrationUrl: null,
-      registrationFee: 0,
-      posterUrl: null,
-      createdByUid: 'seed-admin-1',
-      createdByEmail: 'neelpandeyofficial@gmail.com',
-      createdByName: 'Neel Pandey',
-      createdAt: now,
-      updatedAt: now,
-      publishedAt: now,
-      archivedAt: null,
-      version: 1,
-    },
-    {
-      id: '11111111-1111-4111-8111-111111111102',
-      slug: 'serverless-architectures-with-lambda',
-      title: 'Serverless Architectures with Lambda',
-      tagline: 'Hands-On REST API Deployment with Lambda, API Gateway & DynamoDB',
-      category: 'Workshop',
-      status: 'published',
-      domainScope: 'Technical',
-      startDate: daysFromNow(30),
-      endDate: daysFromNow(30, 3),
-      timeDisplay: '2:00 PM - 5:00 PM IST',
-      venue: 'AB-1 Seminar Hall 204, VIT Bhopal',
-      mode: 'In-Person',
-      speaker: 'AWS SBG Technical Lead Team',
-      speakersList: ['AWS SBG Core Technical Leads'],
-      highlights: [
-        'Includes a live demo deploying a RESTful API in real-time and hands-on troubleshooting tips.',
-        'Light refreshments will be provided. Attendees also receive exclusive access to a Lambda cheat sheet.',
-      ],
-      description:
-        'Dive into building serverless applications using AWS Lambda, API Gateway, and DynamoDB with real-time deployment.',
-      longBio:
-        'This practical workshop guides participants from zero to production-ready serverless APIs using AWS Lambda, Amazon API Gateway, and Amazon DynamoDB, including IAM least-privilege roles, cold-start optimization, and CloudWatch observability.',
-      maxCapacity: 120,
-      currentRegistrations: 0,
-      registrationDeadline: daysFromNow(28),
-      isRegistrationOpen: true,
-      externalRegistrationUrl: null,
-      registrationFee: 0,
-      posterUrl: null,
-      createdByUid: 'seed-admin-1',
-      createdByEmail: 'neelpandeyofficial@gmail.com',
-      createdByName: 'Neel Pandey',
-      createdAt: now,
-      updatedAt: now,
-      publishedAt: now,
-      archivedAt: null,
-      version: 1,
-    },
-    {
-      id: '11111111-1111-4111-8111-111111111103',
-      slug: 'aws-solutions-architect-study-group',
-      title: 'AWS Solutions Architect Study Group',
-      tagline: 'Weekly Guided Certification Track for SAA-C03',
-      category: 'Study Group',
-      status: 'published',
-      domainScope: 'AI & Data Science',
-      startDate: daysFromNow(38),
-      endDate: daysFromNow(38, 2),
-      timeDisplay: 'Weekly Saturdays | 5:00 PM IST',
-      venue: 'Hybrid — VIT Bhopal & Virtual Discord',
-      mode: 'Hybrid',
-      speaker: 'Certified AWS Student Builders',
-      speakersList: ['AWS Certified Solutions Architects (SBG Mentors)'],
-      highlights: [
-        'Access a shared repository of practice exams and study guides curated by certified architects.',
-        'Virtual participation available with dedicated Q&A support between sessions.',
-      ],
-      description:
-        'Prepare for the AWS Solutions Architect Associate certification with guided weekly study sessions and practice labs.',
-      longBio:
-        'A structured 6-week peer cohort designed to help students master VPC networking, IAM, S3, EC2 auto-scaling, high-availability databases, and AWS Well-Architected Framework principles toward earning the AWS SAA-C03 credential.',
-      maxCapacity: 0,
-      currentRegistrations: 0,
-      registrationDeadline: daysFromNow(36),
-      isRegistrationOpen: true,
-      externalRegistrationUrl: null,
-      registrationFee: 0,
-      posterUrl: null,
-      createdByUid: 'seed-admin-1',
-      createdByEmail: 'neelpandeyofficial@gmail.com',
-      createdByName: 'Neel Pandey',
-      createdAt: now,
-      updatedAt: now,
-      publishedAt: now,
-      archivedAt: null,
-      version: 1,
-    },
-    {
-      id: '11111111-1111-4111-8111-111111111104',
-      slug: 'cloud-builders-genai-bootcamp',
-      title: 'GenAI & Bedrock Cloud Bootcamp',
-      tagline: 'Full-Day Paid Intensive Lab with Official Sandbox Credits & Certificate',
-      category: 'Bootcamp',
-      status: 'published',
-      domainScope: 'AI & Data Science',
-      startDate: daysFromNow(45),
-      endDate: daysFromNow(45, 6),
-      timeDisplay: '9:30 AM - 3:30 PM IST',
-      venue: 'VIT Bhopal Innovation Lab',
-      mode: 'In-Person',
-      speaker: 'AWS AI & Cloud Mentors',
-      speakersList: ['AWS SBG AI & Data Science Leads'],
-      highlights: [
-        'Dedicated AWS sandbox account credits included',
-        'Build & deploy a production RAG chatbot on Amazon Bedrock',
-        'Verified completion certificate & swags',
-      ],
-      description:
-        'Build and deploy production Generative AI applications using Amazon Bedrock, Knowledge Bases, and serverless Python APIs.',
-      longBio:
-        'An intensive hands-on bootcamp covering foundation model orchestration on Amazon Bedrock, vector retrieval pipelines, guardrails, cost optimization, and live deployment on AWS Lambda + React.',
-      maxCapacity: 80,
-      currentRegistrations: 0,
-      registrationDeadline: daysFromNow(42),
-      isRegistrationOpen: true,
-      externalRegistrationUrl: null,
-      registrationFee: 199,
+      registrationFee: 200,
       posterUrl: null,
       createdByUid: 'seed-admin-1',
       createdByEmail: 'neelpandeyofficial@gmail.com',
@@ -521,6 +404,9 @@ function createInitialDb(): FallbackDatabase {
       announcementCtaTarget: 'recruitment',
       contactEmail: 'aws@vitbhopal.ac.in',
       paymentCurrency: 'INR',
+      paymentQrUrl: '',
+      paymentUpiId: '',
+      paymentUpiName: 'AWS SBG VIT Bhopal',
       sponsorDeckUrl: '',
       updatedAt: now,
       updatedByEmail: 'neelpandeyofficial@gmail.com',
@@ -529,11 +415,11 @@ function createInitialDb(): FallbackDatabase {
     announcements: [
       {
         id: '22222222-2222-4222-8222-222222222201',
-        title: 'AWS SBG VIT Bhopal Core Recruitment & Upcoming Cloud Workshops are LIVE!',
-        body: 'Apply for Technical, AI & Data Science, Design, Content, or Management & PR teams before the deadline.',
+        title: 'AWS Cloud Community Day — 24th December 2026! Registrations Open Now.',
+        body: 'Free Community Pass & Premium Pass (INR 200) available. Reserve your seat today!',
         badge: 'LIVE',
-        ctaLabel: 'Apply / Register',
-        ctaTarget: 'recruitment',
+        ctaLabel: 'Register Now',
+        ctaTarget: 'events',
         isActive: true,
         priority: 10,
         expiresAt: null,
@@ -906,13 +792,15 @@ export const fallbackStore = {
   registerForEvent(payload: {
     eventId: string;
     registrationMode: RegistrationMode;
+    passType?: PassType;
     teamName?: string;
     teamSize?: number;
     teammates?: ParticipantDetails[];
+    paymentProofUrl?: string;
+    paymentProofPublicId?: string;
+    transactionRef?: string;
   } & ParticipantDetails): {
-    paymentRequired: boolean;
     registration: RegistrationRecord;
-    checkout?: { orderId: string; amountPaise: number; currency: string; testMode: boolean; eventTitle: string };
   } {
     const db = loadDb();
     const ev = db.events.find((e) => e.id === payload.eventId);
@@ -924,7 +812,7 @@ export const fallbackStore = {
       throw new Error('Registration deadline has passed.');
     }
 
-    const err = validateParticipant(payload, 'Leader');
+    const err = validateParticipant(payload, 'Participant');
     if (err) throw new Error(err);
 
     const email = normalizeEmail(payload.email);
@@ -932,11 +820,12 @@ export const fallbackStore = {
       (r) =>
         r.eventId === ev.id &&
         r.email === email &&
-        (r.registrationStatus === 'confirmed' || r.registrationStatus === 'waitlisted')
+        ['confirmed', 'pending_verification', 'on_hold', 'waitlisted'].includes(r.registrationStatus)
     );
     if (dup) throw new Error('This email is already registered for this event.');
 
     const mode = payload.registrationMode === 'team' ? 'team' : 'individual';
+    const passType: PassType = payload.passType === 'paid' ? 'paid' : 'free';
     const teammates = mode === 'team' ? payload.teammates || [] : [];
     const teamSize = mode === 'team' ? payload.teamSize || teammates.length + 1 : 1;
     if (mode === 'team') {
@@ -949,64 +838,35 @@ export const fallbackStore = {
       }
     }
 
+    const activeSeats = db.registrations.filter(
+      (r) =>
+        r.eventId === ev.id &&
+        ['confirmed', 'pending_verification', 'on_hold'].includes(r.registrationStatus)
+    ).length;
+
+    if (ev.maxCapacity > 0 && activeSeats >= ev.maxCapacity) {
+      throw new Error('All available seats for this event are currently filled.');
+    }
+
+    const proofUrl = (payload.paymentProofUrl || '').trim();
+    const proofPublicId = (payload.paymentProofPublicId || '').trim();
+    const txRef = (payload.transactionRef || '').trim();
+    if (passType === 'paid' && !isValidCloudinaryProofUrl(proofUrl)) {
+      throw new Error('Please upload your payment screenshot to Cloudinary before submitting the Premium Pass.');
+    }
+
     const now = new Date().toISOString();
     const code = generateRegistrationCode(db.settings.organizationShort, ev.category, mode);
+    const fee = passType === 'paid' ? (ev.registrationFee > 0 ? ev.registrationFee : 200) : 0;
 
-    if (ev.registrationFee === 0) {
-      const hasSeat = ev.maxCapacity === 0 || ev.currentRegistrations < ev.maxCapacity;
-      if (hasSeat) {
-        ev.currentRegistrations += 1;
-        ev.version += 1;
-      }
-      const reg: RegistrationRecord = {
-        id: uuid(),
-        registrationCode: code,
-        eventId: ev.id,
-        eventTitle: ev.title,
-        registrationMode: mode,
-        teamName: mode === 'team' ? payload.teamName!.trim() : null,
-        teamSize,
-        fullName: payload.fullName.trim(),
-        regNumber: payload.regNumber.trim().toUpperCase(),
-        email,
-        phone: payload.phone.trim(),
-        branch: payload.branch.trim(),
-        yearSemester: payload.yearSemester.trim(),
-        department: payload.department.trim(),
-        residenceType: payload.residenceType,
-        teammates,
-        registrationStatus: hasSeat ? 'confirmed' : 'waitlisted',
-        paymentStatus: 'free',
-        amountInr: 0,
-        gatewayOrderId: null,
-        gatewayPaymentId: null,
-        gatewaySignature: null,
-        checkedIn: false,
-        checkedInAt: null,
-        checkedInBy: null,
-        confirmedAt: hasSeat ? now : null,
-        paidAt: null,
-        createdAt: now,
-        updatedAt: now,
-        version: 1,
-      };
-      db.registrations.unshift(reg);
-      saveDb(db);
-      return { paymentRequired: false, registration: reg };
-    }
-
-    // Paid event
-    if (ev.maxCapacity > 0 && ev.currentRegistrations >= ev.maxCapacity) {
-      throw new Error('This paid event is at full capacity (waitlist disabled for paid events).');
-    }
-
-    const orderId = `order_sim_${Math.random().toString(16).slice(2, 10)}`;
     const reg: RegistrationRecord = {
       id: uuid(),
       registrationCode: code,
       eventId: ev.id,
       eventTitle: ev.title,
       registrationMode: mode,
+      passType,
+      passLabel: passType === 'paid' ? 'Premium Pass' : 'Free Pass',
       teamName: mode === 'team' ? payload.teamName!.trim() : null,
       teamSize,
       fullName: payload.fullName.trim(),
@@ -1018,80 +878,97 @@ export const fallbackStore = {
       department: payload.department.trim(),
       residenceType: payload.residenceType,
       teammates,
-      registrationStatus: 'pending_payment',
-      paymentStatus: 'pending',
-      amountInr: ev.registrationFee,
-      gatewayOrderId: orderId,
-      gatewayPaymentId: null,
-      gatewaySignature: null,
+      registrationStatus: passType === 'paid' ? 'pending_verification' : 'confirmed',
+      paymentStatus: passType === 'paid' ? 'pending' : 'free',
+      amountInr: fee,
+      paymentProofUrl: passType === 'paid' ? proofUrl : '',
+      paymentProofPublicId: passType === 'paid' ? proofPublicId : '',
+      transactionRef: passType === 'paid' ? txRef : '',
+      adminNotes: '',
       checkedIn: false,
       checkedInAt: null,
       checkedInBy: null,
-      confirmedAt: null,
+      confirmedAt: passType === 'paid' ? null : now,
       paidAt: null,
       createdAt: now,
       updatedAt: now,
       version: 1,
     };
+
+    ev.currentRegistrations = activeSeats + 1;
+    ev.version += 1;
     db.registrations.unshift(reg);
     saveDb(db);
-    return {
-      paymentRequired: true,
-      registration: reg,
-      checkout: {
-        orderId,
-        amountPaise: ev.registrationFee * 100,
-        currency: 'INR',
-        testMode: true,
-        eventTitle: ev.title,
-      },
-    };
+    return { registration: reg };
   },
 
-  confirmPaidRegistration(registrationId: string, orderId: string, paymentId: string): {
-    alreadyConfirmed: boolean;
-    registration: RegistrationRecord;
-  } {
+  manageRegistration(
+    actor: AuthenticatedActor,
+    regId: string,
+    action: 'verify' | 'hold' | 'revoke' | 'remove',
+    adminNotes = ''
+  ): { removed: boolean; registration?: RegistrationRecord } {
+    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
     const db = loadDb();
-    const reg = db.registrations.find((r) => r.id === registrationId);
-    if (!reg) throw new Error('Registration not found.');
-    if (reg.gatewayOrderId !== orderId) throw new Error('Order ID mismatch.');
-    if (reg.paymentStatus === 'paid' && reg.registrationStatus === 'confirmed') {
-      return { alreadyConfirmed: true, registration: reg };
-    }
+    const idx = db.registrations.findIndex((r) => r.id === regId);
+    if (idx === -1) throw new Error('Registration not found.');
+    const reg = db.registrations[idx];
     const now = new Date().toISOString();
-    reg.paymentStatus = 'paid';
-    reg.registrationStatus = 'confirmed';
-    reg.gatewayPaymentId = paymentId;
-    reg.gatewaySignature = 'sandbox_verified';
-    reg.paidAt = now;
-    reg.confirmedAt = now;
-    reg.updatedAt = now;
-    reg.version += 1;
+
+    if (action === 'remove') {
+      db.registrations.splice(idx, 1);
+    } else if (action === 'verify') {
+      reg.registrationStatus = 'confirmed';
+      reg.paymentStatus = reg.passType === 'paid' ? 'paid' : 'free';
+      reg.confirmedAt = reg.confirmedAt || now;
+      if (reg.passType === 'paid') reg.paidAt = reg.paidAt || now;
+      if (adminNotes.trim()) reg.adminNotes = adminNotes.trim();
+      reg.updatedAt = now;
+      reg.version += 1;
+    } else if (action === 'hold') {
+      reg.registrationStatus = 'on_hold';
+      if (adminNotes.trim()) reg.adminNotes = adminNotes.trim();
+      reg.updatedAt = now;
+      reg.version += 1;
+    } else if (action === 'revoke') {
+      reg.registrationStatus = 'revoked';
+      if (reg.passType === 'paid' && reg.paymentStatus === 'paid') {
+        reg.paymentStatus = 'refunded';
+      }
+      if (adminNotes.trim()) reg.adminNotes = adminNotes.trim();
+      reg.updatedAt = now;
+      reg.version += 1;
+    }
 
     const ev = db.events.find((e) => e.id === reg.eventId);
     if (ev) {
-      ev.currentRegistrations += 1;
+      ev.currentRegistrations = db.registrations.filter(
+        (r) =>
+          r.eventId === ev.id &&
+          ['confirmed', 'pending_verification', 'on_hold'].includes(r.registrationStatus)
+      ).length;
       ev.version += 1;
     }
-    logAudit(
-      db,
-      { email: reg.email, name: reg.fullName, role: 'member' },
-      'CONFIRM_PAYMENT',
-      'registrations',
-      reg.id,
-      { registrationCode: reg.registrationCode, amountInr: reg.amountInr }
-    );
+
+    logAudit(db, actor, `${action.toUpperCase()}_REGISTRATION`, 'registrations', regId, {
+      registrationCode: reg.registrationCode,
+      email: reg.email,
+      notes: adminNotes,
+    });
     saveDb(db);
-    return { alreadyConfirmed: false, registration: reg };
+    return action === 'remove' ? { removed: true } : { removed: false, registration: reg };
   },
 
-  lookupRegistration(idOrCode: string): RegistrationRecord | null {
+  lookupRegistration(idOrCodeOrEmail: string): RegistrationRecord | null {
     const db = loadDb();
-    const q = idOrCode.trim();
+    const q = idOrCodeOrEmail.trim();
+    const lower = q.toLowerCase();
     return (
       db.registrations.find(
-        (r) => r.id === q || r.registrationCode.toUpperCase() === q.toUpperCase()
+        (r) =>
+          r.id === q ||
+          r.registrationCode.toUpperCase() === q.toUpperCase() ||
+          r.email === lower
       ) || null
     );
   },
@@ -1116,48 +993,6 @@ export const fallbackStore = {
     });
     saveDb(db);
     return reg;
-  },
-
-  cancelAndPromoteWaitlist(
-    actor: AuthenticatedActor,
-    regId: string,
-    reason?: string
-  ): { registration: RegistrationRecord; promoted: RegistrationRecord | null } {
-    if (actor.role !== 'super_admin') throw new Error('Forbidden.');
-    const db = loadDb();
-    const reg = db.registrations.find((r) => r.id === regId);
-    if (!reg) throw new Error('Registration not found.');
-    const wasConfirmed = reg.registrationStatus === 'confirmed';
-    reg.registrationStatus = 'cancelled';
-    reg.updatedAt = new Date().toISOString();
-    reg.version += 1;
-
-    const ev = db.events.find((e) => e.id === reg.eventId);
-    let promoted: RegistrationRecord | null = null;
-    if (wasConfirmed && ev) {
-      ev.currentRegistrations = Math.max(0, ev.currentRegistrations - 1);
-      if (ev.registrationFee === 0) {
-        const waitlisted = db.registrations
-          .filter((r) => r.eventId === ev.id && r.registrationStatus === 'waitlisted')
-          .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
-        if (waitlisted) {
-          waitlisted.registrationStatus = 'confirmed';
-          waitlisted.confirmedAt = new Date().toISOString();
-          waitlisted.version += 1;
-          ev.currentRegistrations += 1;
-          promoted = waitlisted;
-          logAudit(db, actor, 'PROMOTE_WAITLIST', 'registrations', waitlisted.id, {
-            registrationCode: waitlisted.registrationCode,
-          });
-        }
-      }
-    }
-    logAudit(db, actor, 'CANCEL_REGISTRATION', 'registrations', reg.id, {
-      registrationCode: reg.registrationCode,
-      reason: reason || '',
-    });
-    saveDb(db);
-    return { registration: reg, promoted };
   },
 
   getRecruitmentDomains(): RecruitmentDomain[] {
@@ -1546,14 +1381,26 @@ export const fallbackStore = {
     const db = loadDb();
     const reg = db.registrations.find((r) => r.id === regId);
     if (!reg) throw new Error('Registration not found.');
-    if (patch.registrationStatus) reg.registrationStatus = patch.registrationStatus;
-    if (patch.paymentStatus) reg.paymentStatus = patch.paymentStatus;
+    if (patch.registrationStatus) {
+      reg.registrationStatus = patch.registrationStatus;
+      if (patch.registrationStatus === 'confirmed' && !reg.confirmedAt) {
+        reg.confirmedAt = new Date().toISOString();
+      }
+    }
+    if (patch.paymentStatus) {
+      reg.paymentStatus = patch.paymentStatus;
+      if (patch.paymentStatus === 'paid' && !reg.paidAt) {
+        reg.paidAt = new Date().toISOString();
+      }
+    }
     reg.updatedAt = new Date().toISOString();
     reg.version += 1;
     const ev = db.events.find((e) => e.id === reg.eventId);
     if (ev) {
       ev.currentRegistrations = db.registrations.filter(
-        (r) => r.eventId === ev.id && r.registrationStatus === 'confirmed'
+        (r) =>
+          r.eventId === ev.id &&
+          ['confirmed', 'pending_verification', 'on_hold'].includes(r.registrationStatus)
       ).length;
     }
     logAudit(db, actor, 'OVERRIDE_REGISTRATION_STATUS', 'registrations', regId, patch as Record<string, unknown>);

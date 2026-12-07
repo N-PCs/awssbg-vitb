@@ -56,9 +56,20 @@ export function extractBearerToken(req: VercelRequest): string | null {
   return token || null;
 }
 
+const actorCache = new Map<string, { actor: AuthenticatedActor; expiresAt: number }>();
+
 export async function authenticateRequest(req: VercelRequest): Promise<AuthenticatedActor | null> {
   const token = extractBearerToken(req);
   if (!token) return null;
+
+  const isTestEnv = Boolean(process.env.VITEST);
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  if (!isTestEnv) {
+    const cached = actorCache.get(tokenHash);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.actor;
+    }
+  }
 
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.auth.getUser(token);
@@ -120,7 +131,7 @@ export async function authenticateRequest(req: VercelRequest): Promise<Authentic
     await supabase.from('user_roles').update({ user_id: user.id }).eq('id', roleRow.id);
   }
 
-  return {
+  const actor: AuthenticatedActor = {
     uid: user.id,
     email,
     name,
@@ -129,6 +140,13 @@ export async function authenticateRequest(req: VercelRequest): Promise<Authentic
     title,
     claimsVerified: true,
   };
+
+  if (!isTestEnv) {
+    if (actorCache.size > 200) actorCache.clear();
+    actorCache.set(tokenHash, { actor, expiresAt: Date.now() + 30_000 });
+  }
+
+  return actor;
 }
 
 export async function writeAuditLog(params: {

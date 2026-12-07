@@ -22,7 +22,11 @@ import { RegistrationsAdminTab } from './admin/RegistrationsAdminTab';
 import { SponsorsContactTab } from './admin/SponsorsContactTab';
 import { apiClient } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
-import { downloadFinanceStatementPdf, downloadOversightDossierPdf, exportFinanceWorkbook } from '../lib/exports';
+import {
+  downloadFinanceStatementPdf,
+  downloadOversightDossierPdf,
+  exportFinanceWorkbook,
+} from '../lib/exports';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -58,6 +62,9 @@ type AdminTab =
   | 'announcements_roles'
   | 'audit_dr';
 
+const inputCls =
+  'px-3 py-2 rounded-lg bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#8A9EBC]/50 dark:border-[#334A6E] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] placeholder-[#8A9EBC] focus:border-[#2B5797] dark:focus:border-[#60A5FA] focus:outline-none';
+
 const ManagementPanel: React.FC<ManagementPanelProps> = ({
   settings,
   onSettingsUpdated,
@@ -66,9 +73,14 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
 }) => {
   const [actor, setActor] = useState<AuthenticatedActor | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
+  const [loadingData, setLoadingData] = useState(false);
   const [authEmail, setAuthEmail] = useState('');
   const [authMsg, setAuthMsg] = useState<string | null>(null);
-  const [authErr, setAuthErr] = useState<string | null>(null);
+  const [authErr, setAuthErr] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('error_description') || params.get('error');
+  });
 
   const [tab, setTab] = useState<AdminTab>('oversight');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -131,37 +143,33 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
   const loadModuleData = async (currentActor: AuthenticatedActor) => {
     if (currentActor.role === 'member') return;
     setErrMsg(null);
+    setLoadingData(true);
     try {
-      const evs = await apiClient.getEvents();
-      setEvents(evs);
-
       if (currentActor.role === 'super_admin' || currentActor.role === 'faculty_coordinator') {
-        const [regs, apps, fin, sp, msgs, anns, rl, logs, ov] = await Promise.all([
-          apiClient.listRegistrations(),
-          apiClient.listApplications(),
-          apiClient.getFinanceData(),
-          apiClient.listSponsors(),
-          apiClient.listContactMessages(),
-          apiClient.listAnnouncements(true),
-          apiClient.listRoles(),
-          apiClient.getAuditLogs(),
-          apiClient.getOversight(),
-        ]);
-        setRegistrations(regs);
-        setApplications(apps);
-        setFinance(fin);
-        setSponsors(sp);
-        setContacts(msgs);
-        setAnnouncements(anns);
-        setRoles(rl);
-        setAuditLogs(logs);
-        setOversight(ov);
+        // Single batched HTTP call eliminates cold-start waterfall across 9 endpoints
+        const dash = await apiClient.getAdminDashboard();
+        setEvents(dash.events);
+        setRegistrations(dash.registrations);
+        setApplications(dash.applications);
+        setFinance(dash.finance);
+        setSponsors(dash.sponsors);
+        setContacts(dash.contacts);
+        setAnnouncements(dash.announcements);
+        setRoles(dash.roles);
+        setAuditLogs(dash.auditLogs);
+        setOversight(dash.oversight);
       } else if (currentActor.role === 'team_lead') {
-        const apps = await apiClient.listApplications();
+        const [evs, apps] = await Promise.all([
+          apiClient.getEvents(),
+          apiClient.listApplications(),
+        ]);
+        setEvents(evs);
         setApplications(apps);
       }
     } catch (err: any) {
       setErrMsg(err?.message || 'Failed loading panel data.');
+    } finally {
+      setLoadingData(false);
     }
   };
 
@@ -172,7 +180,10 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
   }, [actor]);
 
   const refreshData = async () => {
-    if (actor) await loadModuleData(actor);
+    if (actor) {
+      await loadModuleData(actor);
+      onEventsUpdated();
+    }
   };
 
   const handleRefreshPermissions = async () => {
@@ -239,54 +250,56 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
 
   if (loadingAuth) {
     return (
-      <div className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex items-center justify-center">
-        <p className="text-sm text-[#2B5797] font-semibold">Verifying identity session...</p>
+      <div className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] flex items-center justify-center">
+        <p className="text-sm text-[#2B5797] dark:text-[#60A5FA] font-semibold">Verifying identity session...</p>
       </div>
     );
   }
 
   if (!actor) {
     return (
-      <div className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex flex-col">
+      <div className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] flex flex-col">
         <DockNavbar onNavigate={onNavigate} currentPage="admin" />
-        <main className="flex-1 flex items-center justify-center p-6 pt-24">
-          <div className="w-full max-w-md bg-white border border-[#D8E3F2] rounded-2xl p-8 space-y-6 shadow-xl shadow-[#1B2C4E]/10">
+        <main className="flex-1 flex items-center justify-center p-4 sm:p-6 pt-24">
+          <div className="w-full max-w-md bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-6 sm:p-8 space-y-6 shadow-xl shadow-[#1B2C4E]/10">
             <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-[#D8E3F2] border border-[#8A9EBC]/40 flex items-center justify-center mx-auto text-[#2B5797]">
+              <div className="w-12 h-12 rounded-xl bg-[#D8E3F2] dark:bg-[#1E293B] border border-[#8A9EBC]/40 dark:border-[#334A6E] flex items-center justify-center mx-auto text-[#2B5797] dark:text-[#60A5FA]">
                 <Shield className="w-6 h-6" />
               </div>
-              <h1 className="text-3xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+              <h1 className="text-3xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                 Management Portal Sign-In
               </h1>
-              <p className="text-xs text-[#232F3E]/75">
+              <p className="text-xs text-[#232F3E]/75 dark:text-[#CBD5E1]/75">
                 Signing in verifies identity only. Panel access requires an assigned RBAC role.
               </p>
             </div>
 
-            {authErr && <p className="text-xs text-red-700 bg-red-500/10 border border-red-500/30 p-3 rounded-lg">{authErr}</p>}
-            {authMsg && <p className="text-xs text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-lg">{authMsg}</p>}
+            {authErr && <p className="text-xs text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/30 p-3 rounded-lg">{authErr}</p>}
+            {authMsg && <p className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-lg">{authMsg}</p>}
 
             {apiClient.isLiveBackend() ? (
               <div className="space-y-4">
                 <button
-                  onClick={() => apiClient.signInWithGoogle().catch((e) => setAuthErr(e.message))}
-                  className="w-full py-3 rounded-xl bg-[#1B2C4E] text-[#F8FAFD] font-bold text-xs uppercase tracking-wider hover:bg-[#232F3E] transition"
+                  type="button"
+                  onClick={() => apiClient.signInWithGoogle('/admin').catch((e) => setAuthErr(e.message))}
+                  className="w-full py-3 rounded-xl bg-[#1B2C4E] dark:bg-[#2B5797] text-[#F8FAFD] font-bold text-xs uppercase tracking-wider hover:bg-[#232F3E] transition"
                 >
                   Continue with Google SSO
                 </button>
-                <div className="border-t border-[#D8E3F2] pt-4 space-y-2">
+                <div className="border-t border-[#D8E3F2] dark:border-[#243554] pt-4 space-y-2">
                   <input
                     type="email"
                     placeholder="Official Email for Magic Link"
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
+                    className={`w-full ${inputCls}`}
                   />
                   <button
+                    type="button"
                     onClick={async () => {
                       setAuthErr(null);
                       try {
-                        await apiClient.signInWithMagicLink(authEmail);
+                        await apiClient.signInWithMagicLink(authEmail, '/admin');
                         setAuthMsg('Magic sign-in link sent! Check your inbox.');
                       } catch (e: any) {
                         setAuthErr(e.message);
@@ -300,7 +313,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800">
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300">
                   Offline / Local Fallback Mode active (Supabase env vars not set). Choose a test persona:
                 </div>
                 <div className="grid grid-cols-1 gap-2">
@@ -312,8 +325,9 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
                   ].map((p) => (
                     <button
                       key={p.email}
+                      type="button"
                       onClick={() => setActor(fallbackStore.demoSignIn(p.email))}
-                      className="text-left px-3.5 py-2.5 rounded-xl bg-[#F8FAFD] border border-[#D8E3F2] hover:border-[#2B5797] hover:bg-[#D8E3F2]/40 text-xs text-[#1B2C4E] font-medium transition"
+                      className="text-left px-3.5 py-2.5 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#243554] hover:border-[#2B5797] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] font-medium transition"
                     >
                       {p.label}
                     </button>
@@ -329,29 +343,31 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
 
   if (actor.role === 'member') {
     return (
-      <div className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex flex-col">
+      <div className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] flex flex-col">
         <DockNavbar onNavigate={onNavigate} currentPage="admin" />
-        <main className="flex-1 flex items-center justify-center p-6 pt-24">
-          <div className="w-full max-w-md bg-white border border-red-500/35 rounded-2xl p-8 text-center space-y-5 shadow-xl shadow-[#1B2C4E]/10">
-            <Lock className="w-12 h-12 text-red-600 mx-auto" />
-            <h1 className="text-3xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+        <main className="flex-1 flex items-center justify-center p-4 sm:p-6 pt-24">
+          <div className="w-full max-w-md bg-white dark:bg-[#111B2E] border border-red-500/35 rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-xl shadow-[#1B2C4E]/10">
+            <Lock className="w-12 h-12 text-red-600 dark:text-red-400 mx-auto" />
+            <h1 className="text-3xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
               Access Denied
             </h1>
-            <p className="text-xs text-[#232F3E]/80 leading-relaxed">
-              You are signed in as <span className="text-[#1B2C4E] font-bold">{actor.email}</span> with the default{' '}
-              <span className="font-mono text-[#2B5797] font-bold">member</span> role. Management routes require an active role assigned by a Super Admin.
+            <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">
+              You are signed in as <span className="text-[#1B2C4E] dark:text-white font-bold">{actor.email}</span> with the default{' '}
+              <span className="font-mono text-[#2B5797] dark:text-[#60A5FA] font-bold">member</span> role. Management routes require an active role assigned by a Super Admin.
             </p>
-            {statusMsg && <p className="text-xs text-[#2B5797]">{statusMsg}</p>}
+            {statusMsg && <p className="text-xs text-[#2B5797] dark:text-[#60A5FA]">{statusMsg}</p>}
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <button
+                type="button"
                 onClick={handleRefreshPermissions}
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold transition"
               >
                 <RefreshCw className="w-3.5 h-3.5" /> Refresh Permissions
               </button>
               <button
+                type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D8E3F2] hover:bg-[#8A9EBC]/40 text-[#1B2C4E] text-xs font-bold transition"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D8E3F2] dark:bg-[#1E293B] text-[#1B2C4E] dark:text-[#E6EEF9] text-xs font-bold transition"
               >
                 <LogOut className="w-3.5 h-3.5" /> Sign Out
               </button>
@@ -365,7 +381,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
   const availableTabs: Array<{ id: AdminTab; label: string }> = [
     ...(!isTeamLead ? [{ id: 'oversight' as const, label: 'Oversight' }] : []),
     { id: 'events', label: 'Events' },
-    ...(!isTeamLead ? [{ id: 'registrations' as const, label: 'Registrations' }] : []),
+    ...(!isTeamLead ? [{ id: 'registrations' as const, label: `Registrations (${registrations.length})` }] : []),
     { id: 'recruitment', label: 'Recruitment' },
     ...(!isTeamLead ? [{ id: 'finance' as const, label: 'Finance' }] : []),
     ...(!isTeamLead ? [{ id: 'sponsors' as const, label: 'Sponsors & Inbox' }] : []),
@@ -389,49 +405,56 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
   });
 
   return (
-    <div className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex flex-col">
+    <div className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] flex flex-col">
       <DockNavbar onNavigate={onNavigate} currentPage="admin" />
 
       <main className="flex-1 pt-24 pb-16 px-4 sm:px-8 max-w-7xl mx-auto w-full space-y-6">
-        <div className="bg-white border border-[#D8E3F2] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="section-tag">{actor.role.replace('_', ' ')}</span>
               {actor.role === 'team_lead' && (
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#D8E3F2] text-[#2B5797] border border-[#8A9EBC]/40">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#D8E3F2] dark:bg-[#1E293B] text-[#2B5797] dark:text-[#60A5FA] border border-[#8A9EBC]/40">
                   Domain: {actor.leadDomain}
                 </span>
               )}
               {isReadOnly && (
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-800 border border-amber-500/30">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                   STRICT READ-ONLY OVERSIGHT
                 </span>
               )}
             </div>
-            <h1 className="text-3xl text-[#1B2C4E] mt-2 tracking-wider uppercase" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+            <h1 className="text-2xl sm:text-3xl text-[#1B2C4E] dark:text-[#E6EEF9] mt-2 tracking-wider uppercase" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
               AWS SBG Operations Console
             </h1>
-            <p className="text-xs text-[#232F3E]/80">
-              Signed in as <span className="text-[#1B2C4E] font-semibold">{actor.email}</span> ({actor.title})
+            <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80">
+              Signed in as <span className="text-[#1B2C4E] dark:text-white font-semibold">{actor.email}</span> ({actor.title})
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={handleRefreshPermissions} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D8E3F2]/75 hover:bg-[#D8E3F2] text-xs font-bold text-[#1B2C4E] transition">
-              <RefreshCw className="w-3.5 h-3.5" /> Refresh Claims
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={refreshData} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#334A6E] text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] transition">
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} /> Refresh
             </button>
-            <button onClick={handleSignOut} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-xs font-bold text-red-700 transition">
+            <button type="button" onClick={handleRefreshPermissions} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D8E3F2]/75 dark:bg-[#1E293B] text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] transition">
+              Claims
+            </button>
+            <button type="button" onClick={handleSignOut} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-xs font-bold text-red-700 dark:text-red-300 transition">
               <LogOut className="w-3.5 h-3.5" /> Sign Out
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* Scrollable Tabs for Mobile */}
+        <div className="flex gap-2 overflow-x-auto pb-1">
           {availableTabs.map((t) => (
             <button
               key={t.id}
+              type="button"
               onClick={() => setTab(t.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
-                tab === t.id ? 'bg-[#2B5797] text-[#F8FAFD] shadow-sm' : 'bg-white border border-[#D8E3F2] text-[#232F3E]/80 hover:text-[#1B2C4E] hover:border-[#8A9EBC]'
+              className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition ${
+                tab === t.id
+                  ? 'bg-[#2B5797] text-[#F8FAFD] shadow-sm'
+                  : 'bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] text-[#232F3E]/80 dark:text-[#CBD5E1] hover:text-[#1B2C4E] dark:hover:text-white'
               }`}
             >
               {t.label}
@@ -440,12 +463,12 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
         </div>
 
         {statusMsg && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-600/30 text-emerald-800 text-xs flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-600/30 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 flex-none" /> {statusMsg}
           </div>
         )}
         {errMsg && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 text-xs flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 flex-none" /> {errMsg}
           </div>
         )}
@@ -453,10 +476,11 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
         {tab === 'oversight' && oversight && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+              <h2 className="text-2xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                 Institutional Oversight Dashboard
               </h2>
               <button
+                type="button"
                 onClick={() => downloadOversightDossierPdf({ oversight, events, sponsors, settings })}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold uppercase tracking-wider transition"
               >
@@ -464,27 +488,27 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white border border-[#D8E3F2] p-5 rounded-xl shadow-sm">
+              <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-5 rounded-xl shadow-sm">
                 <p className="text-xs text-[#8A9EBC] font-bold uppercase">Events</p>
-                <p className="text-3xl font-black text-[#1B2C4E] mt-1">{oversight.events.total}</p>
-                <p className="text-[11px] text-[#2B5797] font-semibold mt-1">{oversight.events.published} Published • {oversight.events.draft} Draft</p>
+                <p className="text-3xl font-black text-[#1B2C4E] dark:text-[#E6EEF9] mt-1">{oversight.events.total}</p>
+                <p className="text-[11px] text-[#2B5797] dark:text-[#60A5FA] font-semibold mt-1">{oversight.events.published} Published • {oversight.events.draft} Draft</p>
               </div>
-              <div className="bg-white border border-[#D8E3F2] p-5 rounded-xl shadow-sm">
-                <p className="text-xs text-[#8A9EBC] font-bold uppercase">Registrations & Logistics</p>
-                <p className="text-3xl font-black text-[#1B2C4E] mt-1">{oversight.registrations.confirmed}</p>
-                <p className="text-[11px] text-[#232F3E]/80 mt-1">
+              <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-5 rounded-xl shadow-sm">
+                <p className="text-xs text-[#8A9EBC] font-bold uppercase">Registrations &amp; Logistics</p>
+                <p className="text-3xl font-black text-[#1B2C4E] dark:text-[#E6EEF9] mt-1">{oversight.registrations.confirmed}</p>
+                <p className="text-[11px] text-[#232F3E]/80 dark:text-[#CBD5E1]/80 mt-1">
                   Hostellers: {oversight.registrations.hostellers} • Day Scholars: {oversight.registrations.dayScholars} • Teams: {oversight.registrations.teamCount}
                 </p>
               </div>
-              <div className="bg-white border border-[#D8E3F2] p-5 rounded-xl shadow-sm">
+              <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-5 rounded-xl shadow-sm">
                 <p className="text-xs text-[#8A9EBC] font-bold uppercase">Recruitment</p>
-                <p className="text-3xl font-black text-[#1B2C4E] mt-1">{oversight.recruitment.total}</p>
-                <p className="text-[11px] text-emerald-700 font-semibold mt-1">Selected: {oversight.recruitment.selected} • Interview: {oversight.recruitment.interview}</p>
+                <p className="text-3xl font-black text-[#1B2C4E] dark:text-[#E6EEF9] mt-1">{oversight.recruitment.total}</p>
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">Selected: {oversight.recruitment.selected} • Interview: {oversight.recruitment.interview}</p>
               </div>
-              <div className="bg-white border border-[#D8E3F2] p-5 rounded-xl shadow-sm">
+              <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-5 rounded-xl shadow-sm">
                 <p className="text-xs text-[#8A9EBC] font-bold uppercase">Net Treasury Reserve</p>
-                <p className="text-3xl font-black text-[#2B5797] mt-1">INR {oversight.finance.netBalance.toLocaleString('en-IN')}</p>
-                <p className="text-[11px] text-[#232F3E]/75 mt-1">Sponsor Inquiries: {oversight.sponsors.total} ({oversight.sponsors.confirmed} Confirmed)</p>
+                <p className="text-3xl font-black text-[#2B5797] dark:text-[#60A5FA] mt-1">INR {oversight.finance.netBalance.toLocaleString('en-IN')}</p>
+                <p className="text-[11px] text-[#232F3E]/75 dark:text-[#CBD5E1]/75 mt-1">Sponsor Inquiries: {oversight.sponsors.total} ({oversight.sponsors.confirmed} Confirmed)</p>
               </div>
             </div>
           </div>
@@ -523,6 +547,8 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             isSuperAdmin={isSuperAdmin}
             isReadOnly={isReadOnly}
             applications={applications}
+            settings={settings}
+            onSettingsUpdated={onSettingsUpdated}
             onRefresh={refreshData}
             onStatus={setStatusMsg}
             onError={setErrMsg}
@@ -533,57 +559,57 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <Landmark className="w-5 h-5 text-[#2B5797]" />
+                <Landmark className="w-5 h-5 text-[#2B5797] dark:text-[#60A5FA]" />
                 <div>
-                  <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                  <h2 className="text-2xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                     Append-Only Treasury Ledger
                   </h2>
-                  <p className="text-xs text-[#232F3E]/80">
+                  <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80">
                     Income: INR {finance.summary.totalIncome.toLocaleString('en-IN')} • Expense: INR{' '}
                     {finance.summary.totalExpense.toLocaleString('en-IN')} • Net:{' '}
-                    <strong className="text-[#2B5797]">INR {finance.summary.netBalance.toLocaleString('en-IN')}</strong>
+                    <strong className="text-[#2B5797] dark:text-[#60A5FA]">INR {finance.summary.netBalance.toLocaleString('en-IN')}</strong>
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => downloadFinanceStatementPdf(finance.summary, finance.sheets, finance.transactions, settings)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] transition">
+                <button type="button" onClick={() => downloadFinanceStatementPdf(finance.summary, finance.sheets, finance.transactions, settings)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] transition">
                   <FileText className="w-3.5 h-3.5" /> Formal PDF Statement
                 </button>
-                <button onClick={() => exportFinanceWorkbook(finance.summary, finance.sheets, finance.transactions)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#D8E3F2] hover:border-[#2B5797] text-xs font-bold text-[#1B2C4E] transition">
+                <button type="button" onClick={() => exportFinanceWorkbook(finance.summary, finance.sheets, finance.transactions)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#334A6E] text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] transition">
                   <Download className="w-3.5 h-3.5" /> Multi-Sheet XLSX
                 </button>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => setActiveSheetId('all')} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${activeSheetId === 'all' ? 'bg-[#2B5797] text-[#F8FAFD]' : 'bg-white border border-[#D8E3F2] text-[#232F3E]/80'}`}>
+              <button type="button" onClick={() => setActiveSheetId('all')} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${activeSheetId === 'all' ? 'bg-[#2B5797] text-[#F8FAFD]' : 'bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] text-[#232F3E]/80 dark:text-[#CBD5E1]'}`}>
                 All Sheets
               </button>
               {finance.sheets.map((s) => (
-                <button key={s.sheetId} onClick={() => setActiveSheetId(s.sheetId)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${activeSheetId === s.sheetId ? 'bg-[#2B5797] text-[#F8FAFD]' : 'bg-white border border-[#D8E3F2] text-[#232F3E]/80'}`}>
+                <button type="button" key={s.sheetId} onClick={() => setActiveSheetId(s.sheetId)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${activeSheetId === s.sheetId ? 'bg-[#2B5797] text-[#F8FAFD]' : 'bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] text-[#232F3E]/80 dark:text-[#CBD5E1]'}`}>
                   {s.sheetName} (INR {s.netBalance.toLocaleString('en-IN')})
                 </button>
               ))}
             </div>
 
             {isSuperAdmin && (
-              <form onSubmit={handleAddTx} className="bg-white border border-[#D8E3F2] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 shadow-sm">
-                <select value={newTx.type} onChange={(e) => { const t = e.target.value as FinanceType; setNewTx({ ...newTx, type: t, category: t === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0] }); }} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]">
+              <form onSubmit={handleAddTx} className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 shadow-sm">
+                <select value={newTx.type} onChange={(e) => { const t = e.target.value as FinanceType; setNewTx({ ...newTx, type: t, category: t === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0] }); }} className={inputCls}>
                   <option value="income">Income (+)</option>
                   <option value="expense">Expense (-)</option>
                 </select>
-                <input required type="number" min={1} step="0.01" placeholder="Amount (INR) *" value={newTx.amount} onChange={(e) => setNewTx({ ...newTx, amount: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC]" />
-                <select value={newTx.category} onChange={(e) => setNewTx({ ...newTx, category: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]">
+                <input required type="number" min={1} step="0.01" placeholder="Amount (INR) *" value={newTx.amount} onChange={(e) => setNewTx({ ...newTx, amount: e.target.value })} className={inputCls} />
+                <select value={newTx.category} onChange={(e) => setNewTx({ ...newTx, category: e.target.value })} className={inputCls}>
                   {(newTx.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
-                <select value={newTx.paymentMode} onChange={(e) => setNewTx({ ...newTx, paymentMode: e.target.value as FinancePaymentMode })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]">
+                <select value={newTx.paymentMode} onChange={(e) => setNewTx({ ...newTx, paymentMode: e.target.value as FinancePaymentMode })} className={inputCls}>
                   {['UPI', 'Bank Transfer', 'Cash', 'Card', 'Requisition'].map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
-                <input required type="date" value={newTx.transactionDate} onChange={(e) => setNewTx({ ...newTx, transactionDate: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E]" />
-                <input placeholder="Transaction Ref / UTR" value={newTx.transactionRef} onChange={(e) => setNewTx({ ...newTx, transactionRef: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC]" />
-                <input required placeholder="Description *" value={newTx.description} onChange={(e) => setNewTx({ ...newTx, description: e.target.value })} className="px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] sm:col-span-2" />
-                <label className="sm:col-span-2 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] cursor-pointer hover:border-[#2B5797]">
-                  <Paperclip className="w-3.5 h-3.5 text-[#2B5797]" />
+                <input required type="date" value={newTx.transactionDate} onChange={(e) => setNewTx({ ...newTx, transactionDate: e.target.value })} className={inputCls} />
+                <input placeholder="Transaction Ref / UTR" value={newTx.transactionRef} onChange={(e) => setNewTx({ ...newTx, transactionRef: e.target.value })} className={inputCls} />
+                <input required placeholder="Description *" value={newTx.description} onChange={(e) => setNewTx({ ...newTx, description: e.target.value })} className={`${inputCls} sm:col-span-2`} />
+                <label className="sm:col-span-2 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#8A9EBC]/50 dark:border-[#334A6E] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] cursor-pointer hover:border-[#2B5797]">
+                  <Paperclip className="w-3.5 h-3.5 text-[#2B5797] dark:text-[#60A5FA]" />
                   <span>{invoiceFile ? invoiceFile.name : 'Attach Bill / Invoice (PDF/Image, max 5MB)'}</span>
                   <input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => setInvoiceFile(e.target.files?.[0] || null)} />
                 </label>
@@ -593,9 +619,9 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
               </form>
             )}
 
-            <div className="bg-white border border-[#D8E3F2] rounded-xl overflow-x-auto shadow-sm">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#D8E3F2]/60 text-[#1B2C4E] border-b border-[#D8E3F2]">
+            <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-xl overflow-x-auto shadow-sm">
+              <table className="w-full text-left text-xs min-w-[640px]">
+                <thead className="bg-[#D8E3F2]/60 dark:bg-[#162238] text-[#1B2C4E] dark:text-[#E6EEF9] border-b border-[#D8E3F2] dark:border-[#243554]">
                   <tr>
                     <th className="p-3">Date</th>
                     <th className="p-3">Sheet</th>
@@ -605,28 +631,29 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
                     {isSuperAdmin && <th className="p-3">Delete</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D8E3F2]">
+                <tbody className="divide-y divide-[#D8E3F2] dark:divide-[#243554]">
                   {visibleTransactions.map((tx) => (
                     <tr key={tx.id}>
-                      <td className="p-3 text-[#232F3E]/75">{tx.transactionDate}</td>
-                      <td className="p-3 text-[#1B2C4E] font-medium">{tx.sheetName}</td>
-                      <td className="p-3 text-[#232F3E]/85">{tx.category} ({tx.paymentMode})</td>
-                      <td className="p-3 text-[#1B2C4E]">
+                      <td className="p-3 text-[#232F3E]/75 dark:text-[#CBD5E1]/75">{tx.transactionDate}</td>
+                      <td className="p-3 text-[#1B2C4E] dark:text-[#E6EEF9] font-medium">{tx.sheetName}</td>
+                      <td className="p-3 text-[#232F3E]/85 dark:text-[#CBD5E1]">{tx.category} ({tx.paymentMode})</td>
+                      <td className="p-3 text-[#1B2C4E] dark:text-[#E6EEF9]">
                         {tx.description}
-                        {tx.attachmentUrl && <span className="ml-2 text-[10px] text-[#2B5797] font-semibold">[Invoice Attached]</span>}
+                        {tx.attachmentUrl && <span className="ml-2 text-[10px] text-[#2B5797] dark:text-[#60A5FA] font-semibold">[Invoice Attached]</span>}
                       </td>
-                      <td className={`p-3 font-bold ${tx.type === 'income' ? 'text-emerald-700' : 'text-red-600'}`}>
+                      <td className={`p-3 font-bold ${tx.type === 'income' ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                         {tx.type === 'income' ? '+' : '-'} INR {tx.amount.toLocaleString('en-IN')}
                       </td>
                       {isSuperAdmin && (
                         <td className="p-3">
                           <button
+                            type="button"
                             onClick={async () => {
                               await apiClient.deleteFinanceTransaction(tx.id);
                               setStatusMsg('Transaction deleted (audited).');
                               await refreshData();
                             }}
-                            className="text-red-600 hover:text-red-700"
+                            className="text-red-600 dark:text-red-400 hover:text-red-700"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -671,18 +698,19 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
         {tab === 'audit_dr' && (
           <div className="space-y-6">
             {isSuperAdmin && (
-              <div className="bg-white border border-[#D8E3F2] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+              <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
                 <div className="flex items-center gap-3">
-                  <Database className="w-5 h-5 text-[#2B5797]" />
+                  <Database className="w-5 h-5 text-[#2B5797] dark:text-[#60A5FA]" />
                   <div>
-                    <h3 className="text-lg font-bold text-[#1B2C4E]">Disaster Recovery (Backup & Safe Restore)</h3>
-                    <p className="text-xs text-[#232F3E]/75">
-                      Restores system settings & missing finance transactions while skipping server-protected collections.
+                    <h3 className="text-lg font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">Disaster Recovery (Backup &amp; Safe Restore)</h3>
+                    <p className="text-xs text-[#232F3E]/75 dark:text-[#CBD5E1]/75">
+                      Restores system settings &amp; missing finance transactions while skipping server-protected collections.
                     </p>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
+                    type="button"
                     onClick={async () => {
                       const snap = await apiClient.exportBackup();
                       const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
@@ -697,7 +725,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
                   >
                     <Download className="w-3.5 h-3.5" /> Export JSON Snapshot
                   </button>
-                  <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D8E3F2]/75 border border-[#8A9EBC]/40 hover:border-[#2B5797] text-xs font-bold text-[#1B2C4E] cursor-pointer transition">
+                  <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D8E3F2]/75 dark:bg-[#1E293B] border border-[#8A9EBC]/40 dark:border-[#334A6E] hover:border-[#2B5797] text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] cursor-pointer transition">
                     <Upload className="w-3.5 h-3.5" /> Safe Partial Restore
                     <input type="file" accept="application/json" className="hidden" onChange={handleRestoreFile} />
                   </label>
@@ -705,35 +733,36 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
               </div>
             )}
 
-            <div className="bg-white border border-[#D8E3F2] rounded-2xl p-6 space-y-3 shadow-sm">
+            <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-5 sm:p-6 space-y-3 shadow-sm">
               <div className="flex flex-wrap justify-between items-center gap-3">
-                <h2 className="text-2xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                <h2 className="text-2xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                   Immutable Audit Trail ({filteredAuditLogs.length})
                 </h2>
                 <input
                   placeholder="Filter by action, module, actor..."
                   value={auditFilter}
                   onChange={(e) => setAuditFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] w-64 focus:border-[#2B5797] focus:outline-none"
+                  className={`${inputCls} w-full sm:w-64`}
                 />
               </div>
               <div className="space-y-2 max-h-96 overflow-y-auto">
                 {filteredAuditLogs.map((log) => (
-                  <div key={log.id} className="p-3 rounded-xl bg-[#F8FAFD] border border-[#D8E3F2] text-xs flex flex-wrap justify-between items-center gap-2">
+                  <div key={log.id} className="p-3 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#243554] text-xs flex flex-wrap justify-between items-center gap-2">
                     <div>
-                      <span className="font-mono text-[#2B5797] font-bold">{log.actionType}</span>
+                      <span className="font-mono text-[#2B5797] dark:text-[#60A5FA] font-bold">{log.actionType}</span>
                       <span className="text-[#8A9EBC] font-medium"> • {log.targetModule} ({log.targetEntityId})</span>
-                      <p className="text-[#1B2C4E] mt-0.5">Actor: {log.actorEmail} ({log.actorRole})</p>
+                      <p className="text-[#1B2C4E] dark:text-[#E6EEF9] mt-0.5">Actor: {log.actorEmail} ({log.actorRole})</p>
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-[11px] text-[#8A9EBC]">{new Date(log.timestamp).toLocaleString()}</span>
                       {isSuperAdmin && (
                         <button
+                          type="button"
                           onClick={async () => {
                             await apiClient.deleteAuditLog(log.id);
                             await refreshData();
                           }}
-                          className="text-red-600 hover:text-red-700"
+                          className="text-red-600 dark:text-red-400 hover:text-red-700"
                           title="Delete audit log entry"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

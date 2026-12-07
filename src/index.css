@@ -1,11 +1,36 @@
-/* Import Plus Jakarta Sans, Cormorant Garamond, Rozha One & supporting fonts */
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Rozha+One&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Reset and base styles */
+:root {
+  color-scheme: light;
+  --bg-primary: #F8FAFD;
+  --bg-secondary: #D8E3F2;
+  --bg-surface: #FFFFFF;
+  --accent-muted: #8A9EBC;
+  --accent-primary: #2B5797;
+  --text-strong: #1B2C4E;
+  --text-ink: #232F3E;
+  --scrollbar-track: #F8FAFD;
+  --scrollbar-thumb: #8A9EBC;
+  accent-color: #2B5797;
+}
+
+:root.dark,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --bg-primary: #0B1220;
+  --bg-secondary: #121C2E;
+  --bg-surface: #162238;
+  --accent-muted: #647CA1;
+  --accent-primary: #60A5FA;
+  --text-strong: #E6EEF9;
+  --text-ink: #CBD5E1;
+  --scrollbar-track: #0B1220;
+  --scrollbar-thumb: #334A6E;
+  accent-color: #60A5FA;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -16,8 +41,9 @@ html {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: #F8FAFD;
-  color: #1B2C4E;
+  background: var(--bg-primary);
+  color: var(--text-strong);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 body {
@@ -25,12 +51,22 @@ body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: #F8FAFD;
-  color: #1B2C4E;
+  background: var(--bg-primary);
+  color: var(--text-strong);
+  overflow-x: clip;
 }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 /* Noise texture overlay */

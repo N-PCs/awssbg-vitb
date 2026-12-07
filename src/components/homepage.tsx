@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import DockNavbar from "./DockNavbar";
+import SiteFooter from "./SiteFooter";
 import SponsorSection from "./SponsorSection";
 import AnnouncementBanner from "./AnnouncementBanner";
 import LakeWaterRipple from "./LakeWaterRipple";
@@ -298,20 +299,20 @@ const Homepage: React.FC<HomepageProps> = ({
       {cards.map((card, i) => (
         <div
           key={i}
-          className="relative rounded-xl overflow-hidden border border-[#D8E3F2] bg-white hover:border-[#2B5797] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 group card-glow"
+          className="relative rounded-xl overflow-hidden border border-[#D8E3F2] dark:border-[#243554] bg-white dark:bg-[#111B2E] hover:border-[#2B5797] dark:hover:border-[#60A5FA] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 group card-glow"
         >
-          <div className="h-0.5 w-full bg-transparent group-hover:bg-[#2B5797] transition-colors duration-200" />
+          <div className="h-0.5 w-full bg-transparent group-hover:bg-[#2B5797] dark:group-hover:bg-[#60A5FA] transition-colors duration-200" />
           {/* Domain header */}
           <div className="relative z-10 p-4 flex items-center gap-3">
-            <div className="text-[#2B5797] flex-none bg-[#D8E3F2]/60 p-2.5 rounded-lg border border-[#D8E3F2] group-hover:bg-[#D8E3F2] transition-colors duration-200">{card.icon}</div>
-            <h3 className="text-[#1B2C4E] font-extrabold text-sm tracking-tight group-hover:text-[#2B5797] transition-colors duration-150">{card.title}</h3>
+            <div className="text-[#2B5797] dark:text-[#60A5FA] flex-none bg-[#D8E3F2]/60 dark:bg-[#1E293B] p-2.5 rounded-lg border border-[#D8E3F2] dark:border-[#334A6E] group-hover:bg-[#D8E3F2] dark:group-hover:bg-[#243554] transition-colors duration-200">{card.icon}</div>
+            <h3 className="text-[#1B2C4E] dark:text-[#E6EEF9] font-bold text-xl tracking-tight group-hover:text-[#2B5797] dark:group-hover:text-[#60A5FA] transition-colors duration-150">{card.title}</h3>
           </div>
           {/* AWS Service chips */}
           <div className="relative z-10 px-4 pb-4 flex flex-wrap gap-2">
             {card.awsServices.map((svc, j) => (
-              <div key={j} className="flex items-center gap-1.5 bg-[#F8FAFD] border border-[#D8E3F2] rounded-md px-2 py-1 hover:border-[#8A9EBC] transition-colors duration-150">
+              <div key={j} className="flex items-center gap-1.5 bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#243554] rounded-md px-2 py-1 hover:border-[#8A9EBC] transition-colors duration-150">
                 <img src={svc.logo} alt={svc.name} className="w-4 h-4 object-contain flex-none" loading="lazy" />
-                <span className="text-[11px] font-semibold text-[#1B2C4E] whitespace-nowrap">{svc.name}</span>
+                <span className="text-[11px] font-semibold text-[#1B2C4E] dark:text-[#CBD5E1] whitespace-nowrap">{svc.name}</span>
               </div>
             ))}
           </div>
@@ -323,19 +324,19 @@ const Homepage: React.FC<HomepageProps> = ({
   return (
     <>
       <div
-        className="min-h-screen bg-[#F8FAFD] text-[#1B2C4E] flex flex-col"
+        className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] flex flex-col"
         style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
       >
         <DockNavbar onNavigate={onNavigate} currentPage="home" />
 
-        <main className="flex-1 text-[#1B2C4E] min-w-0">
+        <main className="flex-1 text-[#1B2C4E] dark:text-[#E6EEF9] min-w-0">
 
           {/* ══════════════════════════════════════════════════════════════
               HERO SECTION — Old Bhopal Heritage Meets Modern Cloud Tech
           ══════════════════════════════════════════════════════════════ */}
           <section
             id="home"
-            className="relative w-full overflow-hidden pt-20 bg-[#F8FAFD] min-h-[100svh] flex flex-col sm:block sm:min-h-0"
+            className="relative w-full overflow-hidden pt-20 bg-[#F8FAFD] dark:bg-[#0B1220] min-h-[100svh] flex flex-col sm:block sm:min-h-0"
           >
             {/* Top-Left Soft Glacial Corner Swoosh with Masked Mughal Jali Lattice (proportional aspect prevents mobile stretch) */}
             <svg
@@ -383,12 +384,12 @@ const Homepage: React.FC<HomepageProps> = ({
               {/* Top-left sweeping pale-blue corner swoosh */}
               <path
                 d="M0,0 L430,0 C292,54 148,154 0,320 Z"
-                fill="#D8E3F2"
+                className="fill-[#D8E3F2] dark:fill-[#16243D]"
                 fillOpacity="0.68"
               />
               <path
                 d="M0,0 L285,0 C192,38 96,110 0,225 Z"
-                fill="#8A9EBC"
+                className="fill-[#8A9EBC] dark:fill-[#2B5797]"
                 fillOpacity="0.2"
               />
 
@@ -415,7 +416,7 @@ const Homepage: React.FC<HomepageProps> = ({
                 alt="VIT Bhopal University"
                 decoding="async"
                 {...({ fetchpriority: "high" } as Record<string, string>)}
-                className="h-5 sm:h-9 lg:h-10 w-auto object-contain"
+                className="h-5 sm:h-9 lg:h-10 w-auto object-contain dark:bg-white/90 dark:px-2 dark:py-0.5 dark:rounded-md"
               />
             </div>
 
@@ -423,7 +424,7 @@ const Homepage: React.FC<HomepageProps> = ({
             <svg
               viewBox="0 0 180 76"
               aria-hidden="true"
-              className={`absolute bottom-[11.5rem] right-4 sm:bottom-auto sm:top-40 sm:right-16 lg:right-24 w-16 sm:w-32 h-auto text-[#1B2C4E] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
+              className={`absolute bottom-[11.5rem] right-4 sm:bottom-auto sm:top-40 sm:right-16 lg:right-24 w-16 sm:w-32 h-auto text-[#1B2C4E] dark:text-[#93C5FD] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
                 isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 translate-x-3"
               }`}
             >
@@ -567,7 +568,7 @@ const Homepage: React.FC<HomepageProps> = ({
             <svg
               viewBox="0 0 180 76"
               aria-hidden="true"
-              className={`absolute bottom-[10rem] left-4 sm:bottom-auto sm:top-48 sm:left-16 lg:left-24 w-16 sm:w-28 h-auto text-[#1B2C4E] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
+              className={`absolute bottom-[10rem] left-4 sm:bottom-auto sm:top-48 sm:left-16 lg:left-24 w-16 sm:w-28 h-auto text-[#1B2C4E] dark:text-[#93C5FD] pointer-events-none select-none z-20 transition-all duration-[1000ms] delay-300 ${
                 isHeroRevealed ? "opacity-30 translate-x-0" : "opacity-0 -translate-x-3"
               }`}
             >
@@ -759,7 +760,7 @@ const Homepage: React.FC<HomepageProps> = ({
               */}
 
               {/* Soft Top Sky Feather */}
-              <div className="absolute inset-x-0 top-0 z-10 h-14 bg-gradient-to-b from-[#F8FAFD] to-transparent" />
+              <div className="absolute inset-x-0 top-0 z-10 h-14 bg-gradient-to-b from-[#F8FAFD] dark:from-[#0B1220] to-transparent" />
             </div>
 
             {/* Airy Centerpiece Typography Composition (fills upper mobile viewport cleanly; centered overlay on sm+) */}
@@ -769,14 +770,14 @@ const Homepage: React.FC<HomepageProps> = ({
               }`}
             >
               {/* Heritage Coordinates Kicker */}
-              <p className="text-[9.5px] sm:text-[11px] font-mono uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[#8A9EBC] mb-2 sm:mb-4">
+              <p className="text-[9.5px] sm:text-[11px] font-mono uppercase tracking-[0.16em] sm:tracking-[0.22em] text-[#8A9EBC] dark:text-[#94A3B8] mb-2 sm:mb-4">
                 23.2599° N, 77.4126° E • BHOPAL
               </p>
 
               {/* Crisp AWS Smile Mark */}
               <svg
                 viewBox="0 0 120 52"
-                className="w-11 sm:w-[4.5rem] h-auto mb-2 sm:mb-4 text-[#1B2C4E]"
+                className="w-11 sm:w-[4.5rem] h-auto mb-2 sm:mb-4 text-[#1B2C4E] dark:text-[#E6EEF9]"
                 aria-hidden="true"
               >
                 <text
@@ -810,8 +811,11 @@ const Homepage: React.FC<HomepageProps> = ({
 
               {/* Editorial Serif Display Title */}
               <h1
-                className="text-[1.95rem] sm:text-6xl md:text-7xl lg:text-[5rem] font-semibold tracking-[-0.02em] text-[#2B5797] leading-[1.05] uppercase"
-                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                className="font-semibold tracking-[-0.02em] text-[#2B5797] dark:text-[#60A5FA] leading-[1.05] uppercase"
+                style={{
+                  fontFamily: "'Cormorant Garamond', Georgia, serif",
+                  fontSize: "clamp(1.95rem, 1.5rem + 4vw, 5rem)",
+                }}
               >
                 AWS Student <br />
                 <span className="whitespace-nowrap">Builder Groups</span>
@@ -820,20 +824,20 @@ const Homepage: React.FC<HomepageProps> = ({
               {/* Ornamental Diamond-Capped Dividers Flanking Bhopal Wordmark */}
               <div className="mt-3.5 sm:mt-6 w-full max-w-[20.5rem] sm:max-w-xl flex items-center justify-center gap-2.5 sm:gap-6 px-1 sm:px-2">
                 <div className="flex-1 text-center min-w-0">
-                  <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] tracking-wide whitespace-nowrap">
+                  <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide whitespace-nowrap">
                     VIT Bhopal
                   </p>
                   <div className="flex items-center my-1.5 sm:my-2">
-                    <span className="h-[1px] flex-1 bg-[#1B2C4E]" />
-                    <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] flex-none" />
+                    <span className="h-[1px] flex-1 bg-[#1B2C4E] dark:bg-[#93C5FD]/60" />
+                    <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] dark:bg-[#93C5FD] flex-none" />
                   </div>
-                  <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] tracking-wide whitespace-nowrap">
+                  <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] dark:text-[#60A5FA] tracking-wide whitespace-nowrap">
                     AWS Cloud Club
                   </p>
                 </div>
 
                 <span
-                  className="text-[1.65rem] sm:text-4xl md:text-[2.65rem] text-[#1B2C4E] leading-none px-0.5 sm:px-1 flex-none select-none"
+                  className="text-[1.65rem] sm:text-4xl md:text-[2.65rem] text-[#1B2C4E] dark:text-[#E6EEF9] leading-none px-0.5 sm:px-1 flex-none select-none"
                   style={{ fontFamily: "'Rozha One', Georgia, serif" }}
                   aria-label="Bhopal"
                 >
@@ -841,14 +845,14 @@ const Homepage: React.FC<HomepageProps> = ({
                 </span>
 
                 <div className="flex-1 text-center min-w-0">
-                  <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] tracking-wide whitespace-nowrap">
+                  <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide whitespace-nowrap">
                     Build • Learn
                   </p>
                   <div className="flex items-center my-1.5 sm:my-2">
-                    <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] flex-none" />
-                    <span className="h-[1px] flex-1 bg-[#1B2C4E]" />
+                    <span className="w-1.5 h-1.5 rotate-45 bg-[#1B2C4E] dark:bg-[#93C5FD] flex-none" />
+                    <span className="h-[1px] flex-1 bg-[#1B2C4E] dark:bg-[#93C5FD]/60" />
                   </div>
-                  <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] tracking-wide whitespace-nowrap">
+                  <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] dark:text-[#60A5FA] tracking-wide whitespace-nowrap">
                     Innovate Together
                   </p>
                 </div>
@@ -859,7 +863,7 @@ const Homepage: React.FC<HomepageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate("events")}
-                  className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#1B2C4E] hover:bg-[#2B5797] border border-[#1B2C4E] hover:border-[#2B5797] text-[#F8FAFD] text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#1B2C4E] dark:bg-[#2B5797] hover:bg-[#2B5797] dark:hover:bg-[#3B82F6] border border-[#1B2C4E] dark:border-[#2B5797] text-[#F8FAFD] text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 whitespace-nowrap"
                 >
                   <span>Explore Events</span>
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -869,14 +873,14 @@ const Homepage: React.FC<HomepageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate("topics")}
-                  className="inline-flex items-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#D8E3F2]/80 hover:bg-[#D8E3F2] border border-[#8A9EBC]/60 text-[#1B2C4E] text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#D8E3F2]/80 dark:bg-[#162238] hover:bg-[#D8E3F2] dark:hover:bg-[#1E293B] border border-[#8A9EBC]/60 dark:border-[#334A6E] text-[#1B2C4E] dark:text-[#E6EEF9] text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 whitespace-nowrap"
                 >
                   <span>Explore Domains</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate(settings.isHiringOpen ? "recruitment" : "about")}
-                  className="inline-flex items-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#F8FAFD] hover:bg-[#D8E3F2]/45 border border-[#8A9EBC]/55 hover:border-[#2B5797] text-[#2B5797] text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-lg bg-[#F8FAFD] dark:bg-[#0F172A] hover:bg-[#D8E3F2]/45 dark:hover:bg-[#1E293B] border border-[#8A9EBC]/55 dark:border-[#334A6E] hover:border-[#2B5797] text-[#2B5797] dark:text-[#60A5FA] text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.08em] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 whitespace-nowrap"
                 >
                   <span>{settings.isHiringOpen ? "Join Core Team" : "Meet the Builders"}</span>
                 </button>
@@ -896,40 +900,40 @@ const Homepage: React.FC<HomepageProps> = ({
           {/* ══════════════════════════════════════════════════════════════
               ABOUT CLUB SECTION
           ══════════════════════════════════════════════════════════════ */}
-          <section id="about" className="py-16 px-6 lg:px-12 bg-[#D8E3F2] relative noise-bg">
+          <section id="about" className="py-14 sm:py-16 px-4 sm:px-6 lg:px-12 bg-[#D8E3F2] dark:bg-[#121C2E] relative noise-bg">
             <div className="max-w-7xl mx-auto relative z-10">
-              <h2 className="text-4xl text-[#1B2C4E] mb-10 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>About Our Club</h2>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                <div className="lg:col-span-2 space-y-6">
-                  <p className="text-base text-[#232F3E]/90 leading-relaxed">
+              <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] mb-8 sm:mb-10 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>About Our Club</h2>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-start">
+                <div className="lg:col-span-2 space-y-5">
+                  <p className="text-sm sm:text-base text-[#232F3E]/90 dark:text-[#CBD5E1] leading-relaxed">
                     The AWS Cloud Club is a vibrant community dedicated to exploring, learning, and mastering Amazon Web Services. Whether you're a beginner curious about cloud computing or an experienced developer looking to deepen your expertise, our club provides a supportive environment for growth.
                   </p>
-                  <p className="text-base text-[#232F3E]/90 leading-relaxed">
+                  <p className="text-sm sm:text-base text-[#232F3E]/90 dark:text-[#CBD5E1] leading-relaxed">
                     We organize workshops, hackathons, guest lectures, and collaborative projects to help members gain hands-on experience and prepare for industry certifications. Our goal is to foster innovation and build a strong network of cloud professionals.
                   </p>
                 </div>
-                <div className="lg:col-span-1 space-y-6">
-                  <div className="bg-[#F8FAFD] border border-[#8A9EBC]/45 rounded-xl p-6 shadow-sm hover:border-[#2B5797] transition-colors">
-                    <div className="text-[#2B5797] mb-4 bg-[#D8E3F2]/70 w-fit p-3 rounded-xl border border-[#8A9EBC]/30">
+                <div className="lg:col-span-1 space-y-5">
+                  <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] rounded-xl p-6 shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] transition-colors">
+                    <div className="text-[#2B5797] dark:text-[#60A5FA] mb-4 bg-[#D8E3F2]/70 dark:bg-[#0F172A] w-fit p-3 rounded-xl border border-[#8A9EBC]/30 dark:border-[#334A6E]">
                       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
                       </svg>
                     </div>
-                    <h3 className="text-xl text-[#1B2C4E] mb-2 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Cloud Innovation</h3>
-                    <p className="text-sm text-[#232F3E]/80 leading-relaxed">Building tomorrow's solutions with today's technology.</p>
+                    <h3 className="text-xl text-[#1B2C4E] dark:text-[#E6EEF9] mb-2 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Cloud Innovation</h3>
+                    <p className="text-sm text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">Building tomorrow's solutions with today's technology.</p>
                   </div>
 
                   {/* FAQs */}
-                  <div className="bg-[#F8FAFD] border border-[#8A9EBC]/45 rounded-xl p-6 shadow-sm hover:border-[#2B5797] transition-colors">
-                    <h4 className="text-sm font-bold text-[#1B2C4E] uppercase tracking-wider mb-4 pb-2 border-b border-[#D8E3F2]">FAQs</h4>
+                  <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] rounded-xl p-6 shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] transition-colors">
+                    <h4 className="text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider mb-4 pb-2 border-b border-[#D8E3F2] dark:border-[#243554]">FAQs</h4>
                     <div className="space-y-4">
                       <div>
-                        <h5 className="text-sm font-bold text-[#1B2C4E] mb-1">Who can join an AWS Student Builder Group?</h5>
-                        <p className="text-xs text-[#232F3E]/80 leading-relaxed">Open to any student enrolled in a post-secondary institution aged 18+ who is ready to build their tech future.</p>
+                        <h5 className="text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Who can join an AWS Student Builder Group?</h5>
+                        <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">Open to any student enrolled in a post-secondary institution aged 18+ who is ready to build their tech future.</p>
                       </div>
                       <div>
-                        <h5 className="text-sm font-bold text-[#1B2C4E] mb-1">Why should I join?</h5>
-                        <p className="text-xs text-[#232F3E]/80 leading-relaxed">To work on real-world projects, prepare for AWS certifications, and gain mentorship from cloud experts.</p>
+                        <h5 className="text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">Why should I join?</h5>
+                        <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">To work on real-world projects, prepare for AWS certifications, and gain mentorship from cloud experts.</p>
                       </div>
                     </div>
                   </div>
@@ -938,26 +942,26 @@ const Homepage: React.FC<HomepageProps> = ({
             </div>
           </section>
 
-          <SectionDivider bgClass="bg-[#D8E3F2]" />
+          <SectionDivider bgClass="bg-[#D8E3F2] dark:bg-[#121C2E]" />
 
           {/* ══════════════════════════════════════════════════════════════
               EXPLORE DOMAINS SECTION
           ══════════════════════════════════════════════════════════════ */}
-          <section id="explore-cloud" className="py-16 px-6 lg:px-12 bg-[#F8FAFD] relative grid-bg">
+          <section id="explore-cloud" className="py-14 sm:py-16 px-4 sm:px-6 lg:px-12 bg-[#F8FAFD] dark:bg-[#0B1220] relative grid-bg">
             <div className="max-w-7xl mx-auto relative z-10">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center mb-12">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center mb-10 sm:mb-12">
                 <div className="lg:col-span-2 space-y-4">
                   <span className="section-tag">Our Domains</span>
-                  <h2 className="text-4xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                  <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                     Explore the Domains We Focus On.
                   </h2>
-                  <p className="text-base text-[#232F3E]/85 leading-relaxed">
-                    Dive into the key areas our <span className="text-[#2B5797] font-semibold">AWS Club</span> specializes in —
+                  <p className="text-sm sm:text-base text-[#232F3E]/85 dark:text-[#CBD5E1] leading-relaxed">
+                    Dive into the key areas our <span className="text-[#2B5797] dark:text-[#60A5FA] font-semibold">AWS Club</span> specializes in —
                     from cloud infrastructure to cutting-edge AI and IoT solutions.
                   </p>
                 </div>
                 <div className="lg:col-span-1 flex justify-center lg:justify-end">
-                  <div className="relative w-full max-w-sm aspect-video bg-[#D8E3F2] border border-[#8A9EBC]/50 rounded-xl overflow-hidden shadow-md">
+                  <div className="relative w-full max-w-sm aspect-video bg-[#D8E3F2] dark:bg-[#162238] border border-[#8A9EBC]/50 dark:border-[#243554] rounded-xl overflow-hidden shadow-md">
                     <video
                       ref={promoVideoRef}
                       className="w-full h-full object-cover opacity-90"
@@ -980,23 +984,23 @@ const Homepage: React.FC<HomepageProps> = ({
             </div>
           </section>
 
-          <SectionDivider bgClass="bg-[#F8FAFD]" />
+          <SectionDivider bgClass="bg-[#F8FAFD] dark:bg-[#0B1220]" />
 
           {/* ══════════════════════════════════════════════════════════════
               WHY JOIN SECTION
           ══════════════════════════════════════════════════════════════ */}
-          <section className="py-16 px-6 lg:px-12 bg-[#D8E3F2] relative noise-bg">
+          <section className="py-14 sm:py-16 px-4 sm:px-6 lg:px-12 bg-[#D8E3F2] dark:bg-[#121C2E] relative noise-bg">
             <div className="max-w-7xl mx-auto relative z-10">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                 <div className="lg:col-span-2 space-y-6">
                   <span className="section-tag">Why Join?</span>
-                  <h2 className="text-4xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Why AWS Builder Group?</h2>
-                  <p className="text-base text-[#232F3E]/85 leading-relaxed">AWS Cloud Club is the best place to get a complete overview of recent insights and future trends in modern cloud development.</p>
+                  <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Why AWS Builder Group?</h2>
+                  <p className="text-sm sm:text-base text-[#232F3E]/85 dark:text-[#CBD5E1] leading-relaxed">AWS Cloud Club is the best place to get a complete overview of recent insights and future trends in modern cloud development.</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {whyJoinItems.map((item, i) => (
-                      <div key={i} className="flex items-start gap-3 bg-[#F8FAFD] p-4 border border-[#8A9EBC]/45 rounded-xl shadow-sm hover:border-[#2B5797] hover:shadow transition-all duration-150">
-                        <span className="flex-none bg-[#D8E3F2]/75 p-2 rounded-lg border border-[#8A9EBC]/30 shadow-sm mt-0.5">{item.icon}</span>
-                        <span className="text-sm text-[#1B2C4E] font-medium leading-snug">{item.text}</span>
+                      <div key={i} className="flex items-start gap-3 bg-[#F8FAFD] dark:bg-[#162238] p-4 border border-[#8A9EBC]/45 dark:border-[#243554] rounded-xl shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] hover:shadow transition-all duration-150">
+                        <span className="flex-none bg-[#D8E3F2]/75 dark:bg-[#0F172A] p-2 rounded-lg border border-[#8A9EBC]/30 dark:border-[#334A6E] shadow-sm mt-0.5">{item.icon}</span>
+                        <span className="text-sm text-[#1B2C4E] dark:text-[#E6EEF9] font-medium leading-snug">{item.text}</span>
                       </div>
                     ))}
                   </div>
@@ -1005,15 +1009,23 @@ const Homepage: React.FC<HomepageProps> = ({
                 {/* Event Photo Gallery */}
                 <div className="lg:col-span-1">
                   <div
+                    role="button"
+                    tabIndex={0}
                     onClick={onOpenGallery}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onOpenGallery();
+                      }
+                    }}
                     title="Click to open interactive gallery"
-                    className="relative h-[37.5rem] overflow-hidden rounded-2xl border border-[#8A9EBC]/50 hover:border-[#2B5797] cursor-pointer bg-[#F8FAFD] shadow-inner transition-colors"
+                    className="relative h-80 sm:h-[37.5rem] overflow-hidden rounded-2xl border border-[#8A9EBC]/50 dark:border-[#243554] hover:border-[#2B5797] dark:hover:border-[#60A5FA] cursor-pointer bg-[#F8FAFD] dark:bg-[#0F172A] shadow-inner transition-colors"
                   >
                     <div className="scrolling-gallery flex flex-col gap-3 p-3">
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
                         const ext = n === 6 ? "jpg" : "JPG";
                         return (
-                          <div key={n} className="h-32 rounded-xl overflow-hidden relative flex-none border border-[#D8E3F2] shadow-sm">
+                          <div key={n} className="h-32 rounded-xl overflow-hidden relative flex-none border border-[#D8E3F2] dark:border-[#243554] shadow-sm">
                             <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                             <div className="absolute inset-0 bg-[#1B2C4E]/10"></div>
                           </div>
@@ -1022,7 +1034,7 @@ const Homepage: React.FC<HomepageProps> = ({
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
                         const ext = n === 6 ? "jpg" : "JPG";
                         return (
-                          <div key={`dup-${n}`} className="h-32 rounded-xl overflow-hidden relative flex-none border border-[#D8E3F2] shadow-sm">
+                          <div key={`dup-${n}`} className="h-32 rounded-xl overflow-hidden relative flex-none border border-[#D8E3F2] dark:border-[#243554] shadow-sm">
                             <img src={getImageUrl(`${n}.${ext}`)} alt={`Gallery ${n}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                             <div className="absolute inset-0 bg-[#1B2C4E]/10"></div>
                           </div>
@@ -1035,21 +1047,22 @@ const Homepage: React.FC<HomepageProps> = ({
             </div>
           </section>
 
-          <SectionDivider bgClass="bg-[#D8E3F2]" />
+          <SectionDivider bgClass="bg-[#D8E3F2] dark:bg-[#121C2E]" />
 
           {/* ══════════════════════════════════════════════════════════════
               UPCOMING EVENTS SECTION
           ══════════════════════════════════════════════════════════════ */}
-          <section id="events" className="py-16 px-6 lg:px-12 bg-[#F8FAFD] relative grid-bg">
+          <section id="events" className="py-14 sm:py-16 px-4 sm:px-6 lg:px-12 bg-[#F8FAFD] dark:bg-[#0B1220] relative grid-bg">
             <div className="max-w-7xl mx-auto relative z-10">
               <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
                 <div>
                   <span className="section-tag mb-3 block">Schedule</span>
-                  <h2 className="text-4xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Upcoming Events</h2>
+                  <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Upcoming Events</h2>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onNavigate("recruitment")}
-                  className="px-4 py-2 rounded-full bg-[#D8E3F2]/80 border border-[#8A9EBC]/50 hover:border-[#2B5797] hover:bg-[#D8E3F2] text-xs font-bold text-[#1B2C4E] hover:text-[#2B5797] transition"
+                  className="px-4 py-2 rounded-full bg-[#D8E3F2]/80 dark:bg-[#162238] border border-[#8A9EBC]/50 dark:border-[#334A6E] hover:border-[#2B5797] hover:bg-[#D8E3F2] text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] hover:text-[#2B5797] transition"
                 >
                   {settings.isHiringOpen ? "Core Team Hiring Open →" : "Explore Core Team →"}
                 </button>
@@ -1089,31 +1102,58 @@ const Homepage: React.FC<HomepageProps> = ({
                             <p key={h} className="text-xs text-[#232F3E]/80 leading-relaxed">{h}</p>
                           ))}
                         </div>
-                      ) : null}
+                        <h3 className="text-2xl font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">{ev.title}</h3>
+                        <p className="text-xs text-[#2B5797] dark:text-[#93C5FD] font-bold mb-4">
+                          {new Date(ev.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} | {ev.timeDisplay} • {seatsLeft} seats left
+                        </p>
+                        <p className="text-sm text-[#232F3E]/85 dark:text-[#CBD5E1] leading-relaxed mb-4">{ev.description}</p>
+                        {ev.highlights.length > 0 ? (
+                          <div className="border-t border-[#D8E3F2] dark:border-[#243554] pt-4 mb-4 space-y-2">
+                            {ev.highlights.map((h) => (
+                              <p key={h} className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">• {h}</p>
+                            ))}
+                          </div>
+                        ) : ev.speakersList.length > 0 ? (
+                          <div className="border-t border-[#D8E3F2] dark:border-[#243554] pt-4 mb-4">
+                            <h4 className="text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider mb-2">Featured Speakers</h4>
+                            <ul className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 space-y-1 list-disc pl-4">
+                              {ev.speakersList.map((s) => (
+                                <li key={s}>{s}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onSelectEvent(ev)}
+                        className="w-full sm:w-fit px-5 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 mt-2 transition"
+                      >
+                        <span>Learn More &amp; Register</span>
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
+                      </button>
                     </div>
-                    <button
-                      onClick={() => onSelectEvent(ev)}
-                      className="text-[#2B5797] hover:text-[#1B2C4E] font-bold text-xs inline-flex items-center gap-1 mt-2"
-                    >
-                      Learn More & Register
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
-                    </button>
+                  );
+                })}
+                {events.length === 0 && (
+                  <div className="col-span-full bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-8 text-center text-sm text-[#8A9EBC]">
+                    No upcoming events published right now. Check back soon!
                   </div>
-                ))}
+                )}
               </div>
             </div>
           </section>
 
-          <SectionDivider bgClass="bg-[#F8FAFD]" />
+          <SectionDivider bgClass="bg-[#F8FAFD] dark:bg-[#0B1220]" />
 
           {/* ══════════════════════════════════════════════════════════════
               MEET THE BOARD SECTION
           ══════════════════════════════════════════════════════════════ */}
-          <section className="py-16 px-6 lg:px-12 bg-[#D8E3F2] relative noise-bg">
+          <section className="py-14 sm:py-16 px-4 sm:px-6 lg:px-12 bg-[#D8E3F2] dark:bg-[#121C2E] relative noise-bg">
             <div className="max-w-7xl mx-auto relative z-10">
               <span className="section-tag mb-3 block text-center mx-auto">Leadership</span>
-              <h2 className="text-4xl text-[#1B2C4E] text-center mb-12 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Meet the Board</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+              <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] text-center mb-10 sm:mb-12 uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Meet the Board</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 sm:gap-6">
                 {[
                   { img: getImageUrl("akash.jpeg"), name: "Akash Kharabe", role: "President", desc: "AWS Cloud Club Captain" },
                   { img: getImageUrl("shreyansh.jpeg"), name: "Shreyansh Uttam", role: "Vice President", desc: "Fostering collaboration and supporting bold club goals." },
@@ -1121,64 +1161,64 @@ const Homepage: React.FC<HomepageProps> = ({
                   { img: getImageUrl("navya.jpeg"), name: "Navya Srivastava", role: "Operational Lead", desc: "Orchestrating events and keeping the club running smoothly." },
                   { img: getImageUrl("yash.jpg"), name: "Yash Dhanraj Thakare", role: "Treasurer", desc: "Managing resources with integrity and fostering transparency." },
                 ].map((member, i) => (
-                  <div key={i} className="bg-[#F8FAFD] border border-[#8A9EBC]/45 p-6 rounded-xl text-center flex flex-col items-center hover:border-[#2B5797] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200">
-                    <div className="w-24 h-24 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 shadow-sm">
+                  <div key={i} className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] p-6 rounded-xl text-center flex flex-col items-center hover:border-[#2B5797] dark:hover:border-[#60A5FA] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200">
+                    <div className="w-24 h-24 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 dark:border-[#334A6E] shadow-sm">
                       <img src={member.img} alt={member.name} className="object-cover w-full h-full" loading="lazy" decoding="async" />
                     </div>
-                    <h3 className="text-base font-bold text-[#1B2C4E] mb-0.5">{member.name}</h3>
-                    <p className="text-xs font-bold text-[#2B5797] mb-3">{member.role}</p>
-                    <p className="text-xs text-[#232F3E]/80 leading-relaxed">{member.desc}</p>
+                    <h3 className="text-base font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-0.5">{member.name}</h3>
+                    <p className="text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] mb-3">{member.role}</p>
+                    <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">{member.desc}</p>
                   </div>
                 ))}
               </div>
             </div>
           </section>
 
-          <SectionDivider bgClass="bg-[#D8E3F2]" />
+          <SectionDivider bgClass="bg-[#D8E3F2] dark:bg-[#121C2E]" />
 
           {/* ══════════════════════════════════════════════════════════════
               SPONSOR REACH-OUT SECTION
           ══════════════════════════════════════════════════════════════ */}
           <SponsorSection events={events} />
 
-          <SectionDivider bgClass="bg-[#F8FAFD]" />
+          <SectionDivider bgClass="bg-[#F8FAFD] dark:bg-[#0B1220]" />
 
           {/* ══════════════════════════════════════════════════════════════
               CONTACT SECTION
           ══════════════════════════════════════════════════════════════ */}
-          <section id="contact" className="py-16 px-6 lg:px-12 bg-[#D8E3F2] relative">
+          <section id="contact" className="py-14 sm:py-16 px-4 sm:px-6 lg:px-12 bg-[#D8E3F2] dark:bg-[#121C2E] relative">
             <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
               <div>
                 <span className="section-tag mb-3 block mx-auto">Contact</span>
-                <h2 className="text-4xl text-[#1B2C4E] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Get in Touch</h2>
-                <p className="text-sm text-[#232F3E]/80 mt-2">Have questions or want to learn more? Reach out to us!</p>
+                <h2 className="text-3xl sm:text-4xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>Get in Touch</h2>
+                <p className="text-sm text-[#232F3E]/80 dark:text-[#CBD5E1]/80 mt-2">Have questions or want to learn more? Reach out to us!</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-[#F8FAFD] border border-[#8A9EBC]/45 p-6 rounded-xl shadow-sm hover:border-[#2B5797] transition duration-150">
-                  <h3 className="text-base font-bold text-[#1B2C4E] mb-2">Email Us</h3>
-                  <a href={`mailto:${settings.contactEmail}`} className="text-sm text-[#2B5797] font-bold hover:underline">
+                <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] p-6 rounded-xl shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] transition duration-150">
+                  <h3 className="text-base font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-2">Email Us</h3>
+                  <a href={`mailto:${settings.contactEmail}`} className="text-sm text-[#2B5797] dark:text-[#60A5FA] font-bold hover:underline break-all">
                     {settings.contactEmail}
                   </a>
                 </div>
-                <div className="bg-[#F8FAFD] border border-[#8A9EBC]/45 p-6 rounded-xl shadow-sm hover:border-[#2B5797] transition duration-150">
-                  <h3 className="text-base font-bold text-[#1B2C4E] mb-3">Follow Us</h3>
+                <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] p-6 rounded-xl shadow-sm hover:border-[#2B5797] dark:hover:border-[#60A5FA] transition duration-150">
+                  <h3 className="text-base font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-3">Follow Us</h3>
                   <div className="flex justify-center space-x-4">
-                    <a href="https://www.instagram.com/awscloudclub.vitb" className="text-[#8A9EBC] hover:text-[#2B5797] transition duration-150" target="_blank" rel="noreferrer">
+                    <a href="https://www.instagram.com/awscloudclub.vitb" aria-label="Instagram" className="text-[#8A9EBC] hover:text-[#2B5797] dark:hover:text-[#60A5FA] transition duration-150" target="_blank" rel="noreferrer">
                       <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 1.5A4.25 4.25 0 0 0 3.5 7.75v8.5A4.25 4.25 0 0 0 7.75 20.5h8.5A4.25 4.25 0 0 0 20.5 16.25v-8.5A4.25 4.25 0 0 0 16.25 3.5h-8.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM17.25 5.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z" /></svg>
                     </a>
-                    <a href="https://www.linkedin.com/company/aws-cloud-club-vitbhopaluniveristy/" className="text-[#8A9EBC] hover:text-[#2B5797] transition duration-150" target="_blank" rel="noreferrer">
+                    <a href="https://www.linkedin.com/company/aws-cloud-club-vitbhopaluniveristy/" aria-label="LinkedIn" className="text-[#8A9EBC] hover:text-[#2B5797] dark:hover:text-[#60A5FA] transition duration-150" target="_blank" rel="noreferrer">
                       <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" /></svg>
                     </a>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-[#F8FAFD] border border-[#8A9EBC]/45 rounded-xl p-6 text-left shadow-sm">
-                <h3 className="text-base font-bold text-[#1B2C4E] mb-3">Send Us a Direct Message</h3>
+              <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] rounded-xl p-5 sm:p-6 text-left shadow-sm">
+                <h3 className="text-base font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-3">Send Us a Direct Message</h3>
                 {contactSent ? (
-                  <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-600/30 text-xs text-emerald-800 flex justify-between items-center">
+                  <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-600/30 text-xs text-emerald-800 dark:text-emerald-300 flex flex-wrap justify-between items-center gap-2">
                     <span>Message received! Our team will get back to you soon.</span>
-                    <button onClick={() => setContactSent(false)} className="underline font-semibold">Send another</button>
+                    <button type="button" onClick={() => setContactSent(false)} className="underline font-semibold">Send another</button>
                   </div>
                 ) : (
                   <form
@@ -1203,13 +1243,13 @@ const Homepage: React.FC<HomepageProps> = ({
                     }}
                     className="grid grid-cols-1 sm:grid-cols-2 gap-3"
                   >
-                    {contactErr && <p className="sm:col-span-2 text-xs text-red-600">{contactErr}</p>}
+                    {contactErr && <p className="sm:col-span-2 text-xs text-red-600 dark:text-red-400">{contactErr}</p>}
                     <input
                       required
                       placeholder="Your Name *"
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
+                      className="px-3 py-2.5 rounded-lg bg-white dark:bg-[#0B1220] border border-[#8A9EBC]/50 dark:border-[#334A6E] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                     />
                     <input
                       required
@@ -1217,14 +1257,14 @@ const Homepage: React.FC<HomepageProps> = ({
                       placeholder="Your Email *"
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
-                      className="px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
+                      className="px-3 py-2.5 rounded-lg bg-white dark:bg-[#0B1220] border border-[#8A9EBC]/50 dark:border-[#334A6E] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                     />
                     <input
                       required
                       placeholder="Subject *"
                       value={contactSubject}
                       onChange={(e) => setContactSubject(e.target.value)}
-                      className="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
+                      className="sm:col-span-2 px-3 py-2.5 rounded-lg bg-white dark:bg-[#0B1220] border border-[#8A9EBC]/50 dark:border-[#334A6E] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                     />
                     <textarea
                       required
@@ -1233,12 +1273,12 @@ const Homepage: React.FC<HomepageProps> = ({
                       placeholder="Your Message (10+ characters) *"
                       value={contactBody}
                       onChange={(e) => setContactBody(e.target.value)}
-                      className="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
+                      className="sm:col-span-2 px-3 py-2.5 rounded-lg bg-white dark:bg-[#0B1220] border border-[#8A9EBC]/50 dark:border-[#334A6E] text-xs text-[#1B2C4E] dark:text-[#E6EEF9] placeholder-[#8A9EBC] focus:border-[#2B5797] focus:outline-none"
                     />
                     <div className="sm:col-span-2 flex justify-end">
                       <button
                         type="submit"
-                        className="px-5 py-2 rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold transition"
+                        className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold transition"
                       >
                         Send Message
                       </button>
@@ -1249,22 +1289,7 @@ const Homepage: React.FC<HomepageProps> = ({
             </div>
           </section>
 
-          {/* ══════════════════════════════════════════════════════════════
-              FOOTER
-          ══════════════════════════════════════════════════════════════ */}
-          <footer className="bg-[#232F3E] border-t border-[#1B2C4E] py-8 px-4 text-center text-[#8A9EBC] text-xs">
-            <div className="max-w-7xl mx-auto space-y-3">
-              <div className="flex flex-wrap justify-center gap-4 text-[11px] font-semibold text-[#D8E3F2]">
-                <button onClick={() => onNavigate("events")} className="hover:text-[#F8FAFD]">Events</button>
-                <button onClick={() => onNavigate("recruitment")} className="hover:text-[#F8FAFD]">Recruitment</button>
-                <button onClick={() => onNavigate("sponsors")} className="hover:text-[#F8FAFD]">Sponsor Us</button>
-                <button onClick={() => onNavigate("about")} className="hover:text-[#F8FAFD]">Team</button>
-                <button onClick={() => onNavigate("admin")} className="hover:text-[#F8FAFD]">Management Portal</button>
-              </div>
-              <p>&copy; {new Date().getFullYear()} AWS Student Builder Group. All rights reserved.</p>
-              <p>Designed with <span className="text-[#8A9EBC]">&hearts;</span> for cloud enthusiasts.</p>
-            </div>
-          </footer>
+          <SiteFooter onNavigate={onNavigate} />
         </main>
       </div>
     </>

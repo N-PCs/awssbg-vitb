@@ -78,6 +78,9 @@ export interface SystemSettings {
   announcementCtaTarget: string;
   contactEmail: string;
   paymentCurrency: string;
+  paymentQrUrl: string;
+  paymentUpiId: string;
+  paymentUpiName: string;
   sponsorDeckUrl: string;
   updatedAt: string;
   updatedByEmail: string | null;
@@ -140,7 +143,14 @@ export interface EventRecord {
 }
 
 export type RegistrationMode = 'individual' | 'team';
-export type RegistrationStatus = 'confirmed' | 'waitlisted' | 'pending_payment' | 'cancelled';
+export type PassType = 'free' | 'paid';
+export type RegistrationStatus =
+  | 'confirmed'
+  | 'pending_verification'
+  | 'on_hold'
+  | 'revoked'
+  | 'waitlisted'
+  | 'cancelled';
 export type PaymentStatus = 'free' | 'pending' | 'paid' | 'failed' | 'refunded';
 export type ResidenceType = 'Hosteller' | 'Day Scholar';
 
@@ -161,15 +171,18 @@ export interface RegistrationRecord extends ParticipantDetails {
   eventId: string;
   eventTitle: string;
   registrationMode: RegistrationMode;
+  passType: PassType;
+  passLabel: string;
   teamName: string | null;
   teamSize: number;
   teammates: ParticipantDetails[];
   registrationStatus: RegistrationStatus;
   paymentStatus: PaymentStatus;
   amountInr: number;
-  gatewayOrderId: string | null;
-  gatewayPaymentId: string | null;
-  gatewaySignature: string | null;
+  paymentProofUrl: string;
+  paymentProofPublicId: string;
+  transactionRef: string;
+  adminNotes: string;
   checkedIn: boolean;
   checkedInAt: string | null;
   checkedInBy: string | null;

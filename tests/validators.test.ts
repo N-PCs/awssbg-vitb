@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import {
   canRoleTransitionApplication,
   generateRegistrationCode,
+  isValidCloudinaryProofUrl,
   validateApplicationSubmission,
   validateEventForPublish,
   validateFinanceTransactionInput,
@@ -10,7 +11,6 @@ import {
   validateSponsorInquiry,
 } from '../src/shared/validators';
 import { SEEDED_SUPER_ADMIN_EMAILS } from '../src/shared/types';
-import { verifyCheckoutSignature, verifyWebhookSignature } from '../api/_lib/razorpay';
 import { verifyHs256Jwt } from '../api/_lib/auth';
 
 describe('Admin Seed & RBAC Validators', () => {
@@ -116,26 +116,19 @@ describe('Event & Registration Validators', () => {
   });
 });
 
-describe('Payment HMAC & JWT Verification', () => {
-  it('verifies checkout HMAC-SHA256 signatures and rejects tampered values', () => {
-    const secret = 'test_rzp_secret_123';
-    const orderId = 'order_ABC123';
-    const paymentId = 'pay_XYZ789';
-    const validSig = crypto
-      .createHmac('sha256', secret)
-      .update(`${orderId}|${paymentId}`)
-      .digest('hex');
-
-    expect(verifyCheckoutSignature({ orderId, paymentId, signature: validSig, secret })).toBe(true);
-    expect(verifyCheckoutSignature({ orderId, paymentId, signature: 'bad_sig', secret })).toBe(false);
-  });
-
-  it('verifies raw-body webhook HMAC signatures', () => {
-    const secret = 'whsec_test_999';
-    const raw = Buffer.from('{"event":"payment.captured"}', 'utf8');
-    const sig = crypto.createHmac('sha256', secret).update(raw).digest('hex');
-    expect(verifyWebhookSignature(raw, sig, secret)).toBe(true);
-    expect(verifyWebhookSignature(Buffer.from('tampered'), sig, secret)).toBe(false);
+describe('Cloudinary Payment Proof & JWT Verification', () => {
+  it('accepts valid HTTPS Cloudinary upload URLs and rejects invalid or local URLs', () => {
+    expect(
+      isValidCloudinaryProofUrl(
+        'https://res.cloudinary.com/ozobucet/image/upload/v1733180000/aws_scd_proof.png'
+      )
+    ).toBe(true);
+    expect(isValidCloudinaryProofUrl('http://res.cloudinary.com/ozobucet/image/upload/a.png')).toBe(
+      false
+    );
+    expect(isValidCloudinaryProofUrl('https://evil.example.com/fake.png')).toBe(false);
+    expect(isValidCloudinaryProofUrl('data:image/png;base64,abc')).toBe(false);
+    expect(isValidCloudinaryProofUrl('')).toBe(false);
   });
 
   it('verifies HS256 JWTs and rejects expired or tampered tokens', () => {

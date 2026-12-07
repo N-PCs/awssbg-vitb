@@ -1,7 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getSupabaseAdmin, isSupabaseConfigured } from './_lib/supabaseAdmin.js';
 import { sendJson, setCorsHeaders } from './_lib/http.js';
-import { isRazorpayConfigured } from './_lib/razorpay.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;
@@ -24,7 +23,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     service: 'awssbg-vitb-api',
     supabaseConfigured: supabaseReady,
     databaseReachable: dbReachable,
-    razorpayConfigured: isRazorpayConfigured(),
+    cloudinaryConfigured: Boolean(
+      (process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME) &&
+        (process.env.CLOUDINARY_UPLOAD_PRESET || process.env.VITE_CLOUDINARY_UPLOAD_PRESET)
+    ),
     timestamp: new Date().toISOString(),
   });
 }

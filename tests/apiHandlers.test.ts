@@ -26,8 +26,8 @@ vi.mock('../api/_lib/supabaseAdmin', () => ({
 import authHandler from '../api/auth';
 import financeHandler from '../api/finance';
 import recruitmentHandler from '../api/recruitment';
+import registrationsHandler from '../api/registrations';
 import settingsHandler from '../api/settings';
-import webhookHandler from '../api/payments/webhook';
 import sponsorsHandler from '../api/sponsors';
 
 function createMockRes() {
@@ -198,58 +198,128 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
     expect(res.body.error).toContain('evaluation field');
   });
 
-  it('rejects webhook with invalid HMAC signature and accepts valid payment.captured webhook', async () => {
-    process.env.RAZORPAY_WEBHOOK_SECRET = 'wh_secret_123';
-    const rawPayload = JSON.stringify({
-      event: 'payment.captured',
-      payload: { payment: { entity: { id: 'pay_999', order_id: 'order_999' } } },
-    });
-
-    const badRes = createMockRes();
-    await webhookHandler(
+  it('rejects paid registration without Cloudinary proof URL and allows admin verify action', async () => {
+    const missingProofRes = createMockRes();
+    await registrationsHandler(
       {
         method: 'POST',
-        headers: { 'x-razorpay-signature': 'invalid_sig' },
-        body: Buffer.from(rawPayload, 'utf8'),
+        headers: {},
+        query: {},
+        body: {
+          eventId: '11111111-1111-4111-8111-111111111101',
+          registrationMode: 'individual',
+          passType: 'paid',
+          fullName: 'Paid Tester',
+          regNumber: '24BCE10303',
+          email: 'paid.tester@vitbhopal.ac.in',
+          phone: '9876543210',
+          branch: 'CSE',
+          yearSemester: '2nd',
+          department: 'SCSE',
+          residenceType: 'Hosteller',
+          paymentProofUrl: 'https://not-cloudinary.invalid/shot.png',
+        },
       } as any,
-      badRes
+      missingProofRes
     );
-    expect(badRes.statusCode).toBe(400);
+    expect(missingProofRes.statusCode).toBe(400);
+    expect(missingProofRes.body.error).toContain('Cloudinary');
 
-    const validSig = crypto
-      .createHmac('sha256', 'wh_secret_123')
-      .update(Buffer.from(rawPayload, 'utf8'))
-      .digest('hex');
-
-    mockFrom.mockReturnValue({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({
-            data: { id: 'reg-uuid-1', payment_status: 'pending', version: 1 },
-            error: null,
+    // Now test super_admin verify via PATCH /api/registrations
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: 'admin-uid', email: 'neelpandeyofficial@gmail.com' } },
+      error: null,
+    });
+    mockRpc.mockResolvedValue({
+      data: {
+        removed: false,
+        registration: {
+          id: 'reg-uuid-1',
+          event_id: '11111111-1111-4111-8111-111111111101',
+          registration_code: 'AWSSBG-COMM-IND-ABCDEF',
+          registration_mode: 'individual',
+          pass_type: 'paid',
+          pass_label: 'Premium Pass (₹200)',
+          team_name: null,
+          team_size: 1,
+          full_name: 'Paid Tester',
+          reg_number: '24BCE10303',
+          email: 'paid.tester@vitbhopal.ac.in',
+          phone: '9876543210',
+          branch: 'CSE',
+          year_semester: '2nd',
+          department: 'SCSE',
+          residence_type: 'Hosteller',
+          teammates: [],
+          registration_status: 'confirmed',
+          payment_status: 'paid',
+          payment_proof_url: 'https://res.cloudinary.com/ozobucet/image/upload/v1/sample.png',
+          payment_proof_public_id: 'sample',
+          transaction_ref: 'UTR123',
+          amount_paid: 200,
+          checked_in: false,
+          checked_in_at: null,
+          checked_in_by: null,
+          admin_notes: 'Verified receipt',
+          version: 2,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+      },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'user_roles') {
+        const roleRow = {
+          id: 'r1',
+          user_id: 'admin-uid',
+          email: 'neelpandeyofficial@gmail.com',
+          full_name: 'Neel Pandey',
+          role: 'super_admin',
+          lead_domain: 'None',
+          title: 'Organizer',
+          is_active: true,
+        };
+        return {
+          select: () => ({
+            or: () => ({
+              limit: () => ({
+                maybeSingle: async () => ({ data: roleRow, error: null }),
+              }),
+            }),
+            eq: () => ({
+              maybeSingle: async () => ({ data: roleRow, error: null }),
+            }),
           }),
-        }),
-      }),
+        };
+      }
+      return {
+        insert: async () => ({ error: null }),
+      };
     });
-    mockRpc.mockResolvedValue({ data: { alreadyConfirmed: false }, error: null });
 
-    const okRes = createMockRes();
-    await webhookHandler(
+    const verifyRes = createMockRes();
+    await registrationsHandler(
       {
-        method: 'POST',
-        headers: { 'x-razorpay-signature': validSig },
-        body: Buffer.from(rawPayload, 'utf8'),
+        method: 'PATCH',
+        headers: { authorization: 'Bearer valid-admin-jwt' },
+        query: {},
+        body: {
+          id: 'reg-uuid-1',
+          action: 'verify',
+          adminNotes: 'Verified receipt',
+        },
       } as any,
-      okRes
+      verifyRes
     );
-    expect(okRes.statusCode).toBe(200);
-    expect(okRes.body.ok).toBe(true);
+    expect(verifyRes.statusCode).toBe(200);
+    expect(verifyRes.body.ok).toBe(true);
+    expect(verifyRes.body.registration.registrationStatus).toBe('confirmed');
     expect(mockRpc).toHaveBeenCalledWith(
-      'rpc_confirm_paid_registration',
+      'rpc_admin_manage_registration',
       expect.objectContaining({
         p_registration_id: 'reg-uuid-1',
-        p_gateway_order_id: 'order_999',
-        p_gateway_payment_id: 'pay_999',
+        p_action: 'verify',
       })
     );
   });

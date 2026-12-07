@@ -54,10 +54,10 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
   const ctaTarget = current?.ctaTarget || settings.announcementCtaTarget || 'events';
 
   return (
-    <div className="w-full bg-[#1B2C4E] border-y border-[#2B5797]/50 text-[#F8FAFD] py-3 px-4 sm:px-6 lg:px-12">
-      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <span className="p-1.5 rounded-lg bg-[#2B5797]/40 border border-[#8A9EBC]/30 text-[#D8E3F2] flex-none">
+    <div className="relative z-30 w-full bg-[#1B2C4E] dark:bg-[#111C33] border-y border-[#2B5797]/50 dark:border-[#2B5797]/40 text-[#F8FAFD] py-3 px-4 sm:px-6 lg:px-12">
+      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <span className="p-1.5 rounded-lg bg-[#2B5797]/40 border border-[#8A9EBC]/30 text-[#D8E3F2] flex-none mt-0.5 sm:mt-0">
             <Megaphone className="w-3.5 h-3.5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -65,7 +65,7 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
               <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#2B5797] text-[#F8FAFD]">
                 {badge}
               </span>
-              <p className="text-xs sm:text-sm font-semibold text-[#F8FAFD] truncate">
+              <p className="text-xs sm:text-sm font-semibold text-[#F8FAFD] break-words">
                 {headline}
               </p>
               {settings.isHiringOpen && countdown && (
@@ -76,18 +76,19 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
               )}
             </div>
             {subBody && (
-              <p className="text-[11px] text-[#D8E3F2]/80 truncate mt-0.5">{subBody}</p>
+              <p className="text-[11px] text-[#D8E3F2]/80 mt-0.5 break-words">{subBody}</p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-none">
+        <div className="flex items-center justify-end gap-2 flex-none">
           {activeList.length > 1 && (
             <div className="flex items-center gap-1 mr-1">
               <button
+                type="button"
                 onClick={() => setIdx((i) => (i - 1 + activeList.length) % activeList.length)}
                 aria-label="Previous announcement"
-                className="p-1 rounded-md text-[#8A9EBC] hover:text-[#F8FAFD] hover:bg-[#2B5797]/40 transition"
+                className="p-1.5 rounded-md text-[#8A9EBC] hover:text-[#F8FAFD] hover:bg-[#2B5797]/40 transition"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -95,22 +96,25 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
                 {(idx % activeList.length) + 1}/{activeList.length}
               </span>
               <button
+                type="button"
                 onClick={() => setIdx((i) => (i + 1) % activeList.length)}
                 aria-label="Next announcement"
-                className="p-1 rounded-md text-[#8A9EBC] hover:text-[#F8FAFD] hover:bg-[#2B5797]/40 transition"
+                className="p-1.5 rounded-md text-[#8A9EBC] hover:text-[#F8FAFD] hover:bg-[#2B5797]/40 transition"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
           <button
+            type="button"
             onClick={() => onAction(ctaTarget)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#F8FAFD] hover:bg-[#D8E3F2] text-[#1B2C4E] text-xs font-bold transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F8FAFD] hover:bg-[#D8E3F2] text-[#1B2C4E] text-xs font-bold transition cursor-pointer"
           >
             <span>{ctaLabel}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
           <button
+            type="button"
             onClick={() => setDismissed(true)}
             aria-label="Dismiss announcement"
             className="p-1.5 rounded-md text-[#8A9EBC] hover:text-[#F8FAFD] hover:bg-[#2B5797]/40 transition"

@@ -152,6 +152,17 @@ export function validateEventForPublish(event: Partial<EventRecord>): { ok: true
   return { ok: true };
 }
 
+export function isValidCloudinaryProofUrl(url: string): boolean {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' && parsed.hostname.endsWith('cloudinary.com');
+  } catch {
+    return false;
+  }
+}
+
 export function validateParticipant(p: Partial<ParticipantDetails>, label = 'Participant'): string | null {
   if (!p.fullName || p.fullName.trim().length < 2) return `${label} full name is required.`;
   if (!p.regNumber || p.regNumber.trim().length < 4) return `${label} registration/ID number is required.`;

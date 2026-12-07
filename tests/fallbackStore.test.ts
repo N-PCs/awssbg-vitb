@@ -59,7 +59,7 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     expect(() => fallbackStore.transitionEventLifecycle(techLead, draft.id, 'publish')).toThrow();
   });
 
-  it('handles free capacity, waitlist, cancellation + automatic waitlist promotion, and duplicate prevention', () => {
+  it('handles Free Pass confirmation, shared capacity enforcement, and duplicate prevention', () => {
     const admin = fallbackStore.demoSignIn('neelpandeyofficial@gmail.com');
     const ev = fallbackStore.createDraftEvent(admin, {
       title: 'Mini Cloud Lab',
@@ -70,17 +70,18 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       registrationDeadline: new Date(Date.now() + 86400000 * 4).toISOString(),
       timeDisplay: '3:00 PM IST',
       venue: 'Lab 1',
-      description: 'Hands-on AWS cloud lab with limited 1-seat test capacity.',
+      description: 'Hands-on AWS cloud lab with limited 1-seat shared capacity.',
       longBio:
-        'A tightly capped hands-on AWS cloud engineering lab demonstrating atomic seat reservation and waitlist auto-promotion.',
+        'A tightly capped hands-on AWS cloud engineering lab demonstrating atomic seat reservation across Free and Premium passes.',
       maxCapacity: 1,
-      registrationFee: 0,
+      registrationFee: 200,
     });
     fallbackStore.transitionEventLifecycle(admin, ev.id, 'publish');
 
     const r1 = fallbackStore.registerForEvent({
       eventId: ev.id,
       registrationMode: 'individual',
+      passType: 'free',
       fullName: 'First Student',
       regNumber: '24BCE10001',
       email: 'first@vitbhopal.ac.in',
@@ -91,12 +92,15 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       residenceType: 'Hosteller',
     });
     expect(r1.registration.registrationStatus).toBe('confirmed');
+    expect(r1.registration.paymentStatus).toBe('free');
+    expect(r1.registration.passType).toBe('free');
 
     // Duplicate email rejected
     expect(() =>
       fallbackStore.registerForEvent({
         eventId: ev.id,
         registrationMode: 'individual',
+        passType: 'free',
         fullName: 'First Student Dup',
         regNumber: '24BCE10001',
         email: 'first@vitbhopal.ac.in',
@@ -108,29 +112,32 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       })
     ).toThrow();
 
-    // Second student gets waitlisted
-    const r2 = fallbackStore.registerForEvent({
-      eventId: ev.id,
-      registrationMode: 'individual',
-      fullName: 'Second Student',
-      regNumber: '24BCE10002',
-      email: 'second@vitbhopal.ac.in',
-      phone: '9876543211',
-      branch: 'CSE',
-      yearSemester: '2nd',
-      department: 'SCSE',
-      residenceType: 'Day Scholar',
-    });
-    expect(r2.registration.registrationStatus).toBe('waitlisted');
+    // Second student rejected because shared capacity (1) is exhausted
+    expect(() =>
+      fallbackStore.registerForEvent({
+        eventId: ev.id,
+        registrationMode: 'individual',
+        passType: 'paid',
+        paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/sample.png',
+        fullName: 'Second Student',
+        regNumber: '24BCE10002',
+        email: 'second@vitbhopal.ac.in',
+        phone: '9876543211',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Day Scholar',
+      })
+    ).toThrow(/All available seats/i);
 
-    // Cancel r1 -> automatically promotes r2!
-    const cancelled = fallbackStore.cancelAndPromoteWaitlist(admin, r1.registration.id, 'Dropped');
-    expect(cancelled.registration.registrationStatus).toBe('cancelled');
-    expect(cancelled.promoted?.id).toBe(r2.registration.id);
-    expect(cancelled.promoted?.registrationStatus).toBe('confirmed');
+    // Revoke frees seat, then admin can remove
+    const revoked = fallbackStore.manageRegistration(admin, r1.registration.id, 'revoke', 'Dropped');
+    expect(revoked.registration?.registrationStatus).toBe('revoked');
+    const updatedEv = fallbackStore.getEvents(admin).find((e) => e.id === ev.id)!;
+    expect(updatedEv.currentRegistrations).toBe(0);
   });
 
-  it('handles paid event idempotent confirmation and sponsor-to-finance sync', () => {
+  it('handles Premium Pass QR + Cloudinary verification flow, hold/verify/remove, and sponsor-to-finance sync', () => {
     const admin = fallbackStore.demoSignIn('neel.24bce10303@vitbhopal.ac.in');
     const paidEvent = fallbackStore
       .getEvents(admin)
@@ -139,6 +146,10 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     const intake = fallbackStore.registerForEvent({
       eventId: paidEvent.id,
       registrationMode: 'team',
+      passType: 'paid',
+      paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/receipt.png',
+      paymentProofPublicId: 'receipt_1',
+      transactionRef: 'UTR987654321',
       teamName: 'Cloud Squad',
       teamSize: 2,
       fullName: 'Leader One',
@@ -162,25 +173,35 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
         },
       ],
     });
-    expect(intake.paymentRequired).toBe(true);
-    expect(intake.registration.registrationStatus).toBe('pending_payment');
+    expect(intake.registration.registrationStatus).toBe('pending_verification');
+    expect(intake.registration.passType).toBe('paid');
+    expect(intake.registration.paymentProofUrl).toContain('res.cloudinary.com/ozobucet');
 
-    // First confirmation wins
-    const c1 = fallbackStore.confirmPaidRegistration(
+    // Hold -> Verify -> Lookup by email -> Remove
+    const held = fallbackStore.manageRegistration(
+      admin,
       intake.registration.id,
-      intake.checkout!.orderId,
-      'pay_001'
+      'hold',
+      'Awaiting screenshot check'
     );
-    expect(c1.alreadyConfirmed).toBe(false);
-    expect(c1.registration.registrationStatus).toBe('confirmed');
+    expect(held.registration?.registrationStatus).toBe('on_hold');
 
-    // Concurrent duplicate confirmation is idempotent
-    const c2 = fallbackStore.confirmPaidRegistration(
+    const verified = fallbackStore.manageRegistration(
+      admin,
       intake.registration.id,
-      intake.checkout!.orderId,
-      'pay_001'
+      'verify',
+      'Payment matched UTR987654321'
     );
-    expect(c2.alreadyConfirmed).toBe(true);
+    expect(verified.registration?.registrationStatus).toBe('confirmed');
+    expect(verified.registration?.paymentStatus).toBe('paid');
+    expect(verified.registration?.amountInr).toBe(paidEvent.registrationFee);
+
+    const lookedUp = fallbackStore.lookupRegistration('leader1@vitbhopal.ac.in');
+    expect(lookedUp?.registrationCode).toBe(intake.registration.registrationCode);
+
+    const removed = fallbackStore.manageRegistration(admin, intake.registration.id, 'remove');
+    expect(removed.removed).toBe(true);
+    expect(fallbackStore.lookupRegistration(intake.registration.registrationCode)).toBeNull();
 
     // Sponsor inquiry + sync to Finance
     const sp = fallbackStore.submitSponsorInquiry({

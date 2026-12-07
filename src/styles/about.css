@@ -1,9 +1,9 @@
-/* === About Page — Editorial Cloud Navy & Ice Theme === */
+/* === About Page — Editorial Cloud Navy & Ice Theme (Light + Dark) === */
 
 body {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  background: #F8FAFD;
-  color: #1B2C4E;
+  background: var(--bg-primary);
+  color: var(--text-strong);
 }
 
 h1, h2, h3 {
@@ -17,15 +17,14 @@ h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
-/* Section label kicker style */
 .section-tag {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 800;
   font-size: 0.68rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #2B5797;
-  border-bottom: 2px solid rgba(43, 87, 151, 0.35);
+  color: var(--accent-primary);
+  border-bottom: 2px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
   padding-bottom: 3px;
   display: inline-block;
 }
