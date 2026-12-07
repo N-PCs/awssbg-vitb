@@ -208,7 +208,7 @@ function createInitialDb(): FallbackDatabase {
         'Single-day flagship student community summit on 24 Dec 2026 at Auditorium AB-1, VIT Bhopal with keynotes, hands-on workshops, and builder networking.',
       longBio:
         'AWS Student Community Day (ASCD) Bhopal on Monday, 28th December 2026 at Auditorium AB-1, VIT Bhopal University brings 500+ student builders, practitioners, and industry mentors together for keynotes, technical sessions, hands-on workshops, and project showcases.',
-      maxCapacity: 500,
+      maxCapacity: 250,
       currentRegistrations: 0,
       registrationDeadline: '2026-12-27T23:59:59+05:30',
       isRegistrationOpen: true,
@@ -855,6 +855,20 @@ export const fallbackStore = {
 
     if (ev.maxCapacity > 0 && activeSeats >= ev.maxCapacity) {
       throw new Error('All available seats for this event are currently filled.');
+    }
+
+    const tierSeats = db.registrations.filter(
+      (r) =>
+        r.eventId === ev.id &&
+        r.passType === passType &&
+        ['confirmed', 'pending_verification', 'on_hold'].includes(r.registrationStatus)
+    ).length;
+
+    if (passType === 'free' && tierSeats >= 200) {
+      throw new Error('All 200 Free Passes are currently filled.');
+    }
+    if (passType === 'paid' && tierSeats >= 50) {
+      throw new Error('All 50 Premium Passes are currently filled.');
     }
 
     const proofUrl = (payload.paymentProofUrl || '').trim();

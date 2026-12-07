@@ -139,7 +139,7 @@ INSERT INTO public.events (
   '["Free Pass (Standard Ticket) & Premium Pass (INR 200 — Swag Kit, Priority Seating & Workshop Access)", "Keynotes, live serverless & GenAI demos, and hands-on cloud booths", "Manual verification — tickets stay On Hold until approved"]'::jsonb,
   'Join student builders and cloud professionals on 24 Dec 2026 for AWS Student Community Day at VIT Bhopal.',
   'AWS Student Community Day at VIT Bhopal on 24 Dec 2026 brings together student developers, AWS Community Builders, and cloud architects for keynotes, serverless engineering, Amazon Bedrock GenAI, DevOps, and cloud security.',
-  400,
+  250,
   0,
   '2026-12-23T23:59:59+05:30',
   true,

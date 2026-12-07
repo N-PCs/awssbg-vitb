@@ -32,7 +32,6 @@ import type {
   ParticipantDetails,
   PassType,
   PublicTicketVerification,
-  RegistrationMode,
   RegistrationRecord,
   ResidenceType,
   SystemSettings,
@@ -139,11 +138,7 @@ function CommunityDayPage({
     }
     return 'free';
   });
-  const [mode, setMode] = useState<RegistrationMode>('individual');
-  const [teamName, setTeamName] = useState('');
-  const [teamSize, setTeamSize] = useState(2);
   const [leader, setLeader] = useState<ParticipantDetails>(emptyParticipant);
-  const [teammates, setTeammates] = useState<ParticipantDetails[]>([emptyParticipant()]);
 
   // Premium Payment Proof State
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -183,7 +178,10 @@ function CommunityDayPage({
         setLoadingMine(true);
         try {
           const mine = await apiClient.getMyRegistrations();
-          setMyRegistrations(mine);
+          const uniqueMine = Array.from(
+            new Map(mine.map((r) => [r.registrationCode || r.id, r])).values()
+          );
+          setMyRegistrations(uniqueMine);
         } catch {
           setMyRegistrations([]);
         } finally {
@@ -250,20 +248,6 @@ function CommunityDayPage({
       page.classList.remove('cd-motion-ready');
     };
   }, []);
-
-  const handleTeamSizeChange = (nextSize: number) => {
-    setTeamSize(nextSize);
-    const needed = Math.max(0, nextSize - 1);
-    setTeammates((prev) => {
-      const copy = [...prev];
-      while (copy.length < needed) copy.push(emptyParticipant());
-      return copy.slice(0, needed);
-    });
-  };
-
-  const updateTeammate = (idx: number, field: keyof ParticipantDetails, val: string) => {
-    setTeammates((prev) => prev.map((m, i) => (i === idx ? { ...m, [field]: val } : m)));
-  };
 
   const handleProofFileChange = async (file: File | null) => {
     if (!file) return;
@@ -343,20 +327,6 @@ function CommunityDayPage({
       return;
     }
 
-    if (mode === 'team') {
-      if (teamName.trim().length < 2) {
-        setFormError('Team name must be at least 2 characters.');
-        return;
-      }
-      for (let i = 0; i < teammates.length; i++) {
-        const err = validateParticipant(teammates[i], `Teammate ${i + 1}`, { requireVitBhopal: true });
-        if (err) {
-          setFormError(err);
-          return;
-        }
-      }
-    }
-
     if (passType === 'paid' && !proofUrl) {
       setFormError('Upload your payment screenshot before submitting the Premium Pass.');
       return;
@@ -366,11 +336,10 @@ function CommunityDayPage({
     try {
       const res = await apiClient.registerForEvent({
         eventId: resolvedEvent.id,
-        registrationMode: mode,
+        registrationMode: 'individual',
         passType,
-        teamName: mode === 'team' ? teamName.trim() : undefined,
-        teamSize: mode === 'team' ? teamSize : 1,
-        teammates: mode === 'team' ? teammates : [],
+        teamSize: 1,
+        teammates: [],
         paymentProofUrl: passType === 'paid' ? proofUrl : '',
         paymentProofPublicId: passType === 'paid' ? proofPublicId : '',
         transactionRef: passType === 'paid' ? transactionRef.trim() : '',
@@ -378,7 +347,10 @@ function CommunityDayPage({
       });
       setBookedReg(res.registration);
       const mine = await apiClient.getMyRegistrations().catch(() => [res.registration]);
-      setMyRegistrations(mine);
+      const uniqueMine = Array.from(
+        new Map(mine.map((r) => [r.registrationCode || r.id, r])).values()
+      );
+      setMyRegistrations(uniqueMine);
       onRegistered?.();
     } catch (err: any) {
       setFormError(err?.message || 'Registration failed.');
@@ -403,6 +375,16 @@ function CommunityDayPage({
         setVerifyError('No ticket found with that Pass Code.');
       } else {
         setVerifyResult(found);
+        if (found.registration) {
+          const updated = found.registration;
+          setMyRegistrations((prev) =>
+            prev.map((r) =>
+              r.id === updated.id || r.registrationCode.toUpperCase() === updated.registrationCode.toUpperCase()
+                ? updated
+                : r
+            )
+          );
+        }
       }
     } catch (err: any) {
       setVerifyError(err?.message || 'Ticket verification lookup failed.');
@@ -467,7 +449,7 @@ function CommunityDayPage({
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><MapPin aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Venue</p><h2>Auditorium AB-1, VIT Bhopal</h2><p>{seatsRemaining === null ? '500+ Attendees' : `${seatsRemaining} seats left`}</p></div>
+              <div><p className="cd-card-label">Venue</p><h2>Auditorium AB-1, VIT Bhopal</h2><p>{seatsRemaining === null ? '250 Seats (200 Free / 50 Premium)' : `${seatsRemaining} of ${resolvedEvent.maxCapacity} seats left`}</p></div>
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><Ticket aria-hidden="true" size={19} /></span>
@@ -691,7 +673,7 @@ function CommunityDayPage({
                         <span className="cd-pass-icon"><Ticket aria-hidden="true" size={20} /></span>
                       </div>
                       <h3>Free Pass</h3>
-                      <p className="cd-pass-price">₹0 <span> / attendee</span></p>
+                      <p className="cd-pass-price">₹0 <span> / attendee • 200 passes</span></p>
                       <p className="cd-pass-description">General entry with an ordinary digital ticket.</p>
                       <ul className="cd-pass-benefits">
                         <li><Check aria-hidden="true" size={16} /> General Community Entry</li>
@@ -755,7 +737,7 @@ function CommunityDayPage({
                         <span className="cd-pass-icon !text-amber-300"><Sparkles aria-hidden="true" size={20} /></span>
                       </div>
                       <h3 className="!text-white">Premium Pass</h3>
-                      <p className="cd-pass-price !text-amber-300">₹{premiumPrice} <span className="!text-[#D8E3F2]/80"> / attendee</span></p>
+                      <p className="cd-pass-price !text-amber-300">₹{premiumPrice} <span className="!text-[#D8E3F2]/80"> / attendee • 50 passes</span></p>
                       <p className="cd-pass-description !text-[#D8E3F2]/85">Priority access, swag kit, and a designed Premium Ticket.</p>
                       <ul className="cd-pass-benefits !border-white/15">
                         <li className="!text-[#E6EEF9]"><Check aria-hidden="true" size={16} className="!text-amber-300" /> Everything in Free Pass</li>
@@ -831,53 +813,10 @@ function CommunityDayPage({
                   </div>
                 )}
 
-                {/* Individual vs Team */}
-                <div className="flex items-center gap-2 bg-[#D8E3F2]/60 p-1 rounded-xl border border-[#8A9EBC]/40 w-fit">
-                  {(['individual', 'team'] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setMode(m)}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-bold capitalize transition ${mode === m ? 'bg-[#2B5797] text-white' : 'text-[#1B2C4E]/80 hover:text-[#1B2C4E]'
-                        }`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-
-                {mode === 'team' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-white border border-[#D8E3F2]">
-                    <div>
-                      <label htmlFor="cd-team-name" className="block text-xs font-bold text-[#1B2C4E] mb-1">
-                        Team Name *
-                      </label>
-                      <input
-                        id="cd-team-name"
-                        required
-                        placeholder="Cloud Builders"
-                        value={teamName}
-                        onChange={(e) => setTeamName(e.target.value)}
-                        className={fieldInputCls}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="cd-team-size" className="block text-xs font-bold text-[#1B2C4E] mb-1">
-                        Team Size *
-                      </label>
-                      <select
-                        id="cd-team-size"
-                        value={teamSize}
-                        onChange={(e) => handleTeamSizeChange(Number(e.target.value))}
-                        className={fieldInputCls}
-                      >
-                        {[2, 3, 4, 5].map((n) => (
-                          <option key={n} value={n}>{n} Members</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                )}
+                {/* Individual Registration */}
+                <p className="text-xs font-bold uppercase tracking-wider text-[#2B5797]">
+                  Individual Registration
+                </p>
 
                 {/* Participant Details */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -970,44 +909,6 @@ function CommunityDayPage({
                     </select>
                   </div>
                 </div>
-
-                {mode === 'team' &&
-                  teammates.map((mate, idx) => (
-                    <div key={idx} className="p-4 rounded-xl bg-white border border-[#D8E3F2] space-y-3">
-                      <h4 className="text-xs font-bold uppercase text-[#2B5797]">Teammate {idx + 2}</h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input
-                          required
-                          placeholder="Full Name *"
-                          value={mate.fullName}
-                          onChange={(e) => updateTeammate(idx, 'fullName', e.target.value)}
-                          className={fieldInputCls}
-                        />
-                        <input
-                          required
-                          placeholder="Reg Number *"
-                          value={mate.regNumber}
-                          onChange={(e) => updateTeammate(idx, 'regNumber', e.target.value)}
-                          className={fieldInputCls}
-                        />
-                        <input
-                          required
-                          type="email"
-                          placeholder="Teammate @vitbhopal.ac.in Email *"
-                          value={mate.email}
-                          onChange={(e) => updateTeammate(idx, 'email', e.target.value)}
-                          className={fieldInputCls}
-                        />
-                        <input
-                          required
-                          placeholder="Phone *"
-                          value={mate.phone}
-                          onChange={(e) => updateTeammate(idx, 'phone', e.target.value)}
-                          className={fieldInputCls}
-                        />
-                      </div>
-                    </div>
-                  ))}
 
                 {/* Premium Pass Payment QR & Cloudinary Upload */}
                 {selectedPass === 'premium' && (
@@ -1184,13 +1085,29 @@ function CommunityDayPage({
                 {verifyError && (
                   <p role="alert" className="text-xs text-red-600 font-medium">{verifyError}</p>
                 )}
-                {verifyResult && (
-                  <TicketPassCard
-                    registration={verifyResult.registration}
-                    verification={verifyResult.verification}
-                    settings={resolvedSettings}
-                  />
-                )}
+                {verifyResult && (() => {
+                  const lookupCode = (verifyResult.registration?.registrationCode || verifyResult.verification.registrationCode).toUpperCase();
+                  const alreadyInMyPasses = myRegistrations.some(
+                    (r) =>
+                      r.registrationCode.toUpperCase() === lookupCode ||
+                      (verifyResult.registration?.id && r.id === verifyResult.registration.id)
+                  );
+                  if (alreadyInMyPasses) {
+                    return (
+                      <div role="status" className="rounded-xl border border-[#D8E3F2] bg-[#F8FAFD] px-4 py-3 text-xs font-semibold text-[#1B2C4E]">
+                        Pass <span className="font-mono">{lookupCode}</span> is{' '}
+                        <span className="uppercase">{verifyResult.verification.registrationStatus.replace(/_/g, ' ')}</span> — synced with your pass card above.
+                      </div>
+                    );
+                  }
+                  return (
+                    <TicketPassCard
+                      registration={verifyResult.registration}
+                      verification={verifyResult.verification}
+                      settings={resolvedSettings}
+                    />
+                  );
+                })()}
               </form>
             </search>
           </div>

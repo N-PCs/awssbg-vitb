@@ -71,7 +71,7 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
   // Shared seat pool editor state
   const primaryEvent = events.find((e) => e.id === eventFilter) || events[0] || null;
   const [seatInput, setSeatInput] = useState<string>(() =>
-    primaryEvent ? String(primaryEvent.maxCapacity) : '400'
+    primaryEvent ? String(primaryEvent.maxCapacity) : '250'
   );
   const [savingSeats, setSavingSeats] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);

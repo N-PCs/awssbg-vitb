@@ -31,7 +31,7 @@ const SCD_STATS = [
   { label: "Date", value: "24 Dec 2026", sub: "Monday" },
   { label: "Time", value: "10:00 AM – 5:30 PM", sub: "10 AM Onwards" },
   { label: "Venue", value: "Auditorium AB-1", sub: "VIT Bhopal University" },
-  { label: "Audience", value: "500+ Builders", sub: "In-Person Summit" },
+  { label: "Audience", value: "250 Builders", sub: "200 Free • 50 Premium" },
 ];
 
 const SCD_SCHEDULE = [
@@ -343,7 +343,7 @@ const Homepage: React.FC<HomepageProps> = ({
                   <span className="h-[1px] flex-1 bg-[#1B2C4E] dark:bg-[#93C5FD]/60" />
                 </div>
                 <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] dark:text-[#60A5FA] tracking-wide whitespace-nowrap">
-                  500+ Builders
+                  250 Builders
                 </p>
               </div>
             </div>
