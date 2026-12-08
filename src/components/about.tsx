@@ -45,7 +45,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     { id: 19, name: "Uchit Jain", role: "Member" },
 
     // PR and Outreach Team
-    { id: 20, name: "Aarya Kishor Jadhav", role: " Team Lead" },
+    { id: 20, name: "Aarya Kishor Jadhav", role: "Team Lead" },
     { id: 21, name: "Pranshu Pedgaonkar", role: "Member" },
     { id: 22, name: "Janani B", role: "Member" },
     { id: 23, name: "Shaurya Mishra", role: "Member" },
@@ -221,21 +221,29 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
                           className="w-full h-auto object-contain"
                           style={{ maxHeight: "700px" }}
                         />
-                        {hotspotPositions[section.title]?.map((pos, i) => (
-                          <div
-                            key={i}
-                            className="absolute cursor-pointer hover:bg-[#2B5797]/15 rounded transition-colors duration-150"
-                            style={{
-                              left: pos.left,
-                              top: pos.top,
-                              width: pos.width,
-                              height: pos.height,
-                            }}
-                            onMouseEnter={(e) => handleMouseEnter(teamMembers[section.members[i] - 1], e)}
-                            onMouseMove={handleMouseMove}
-                            onMouseLeave={handleMouseLeave}
-                          />
-                        ))}
+{hotspotPositions[section.title]?.map((pos, i) => (
+  <div
+    key={i}
+    className="absolute cursor-pointer hover:bg-[#2B5797]/15 rounded transition-colors duration-150"
+    style={{
+      left: pos.left,
+      top: pos.top,
+      width: pos.width,
+      height: pos.height,
+    }}
+    onMouseEnter={(e) => {
+      const member = teamMembers.find(
+        (member) => member.id === section.members[i]
+      );
+
+      if (member) {
+        handleMouseEnter(member, e);
+      }
+    }}
+    onMouseMove={handleMouseMove}
+    onMouseLeave={handleMouseLeave}
+  />
+))}
                       </div>
                     </div>
                   </div>
