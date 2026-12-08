@@ -10,117 +10,290 @@ import type {
   SystemSettings,
 } from '../shared/types';
 
+function getPdfStatusTheme(status: RegistrationRecord['registrationStatus']) {
+  if (status === 'confirmed') {
+    return {
+      label: 'VERIFIED TICKET',
+      rgb: [5, 150, 105] as [number, number, number],
+      softRgb: [236, 253, 245] as [number, number, number],
+      darkSoftRgb: [6, 36, 28] as [number, number, number],
+      isRevoked: false,
+    };
+  }
+  if (status === 'on_hold' || status === 'pending_verification') {
+    return {
+      label: 'ON HOLD — PENDING VERIFICATION',
+      rgb: [217, 119, 6] as [number, number, number],
+      softRgb: [255, 251, 235] as [number, number, number],
+      darkSoftRgb: [38, 25, 7] as [number, number, number],
+      isRevoked: false,
+    };
+  }
+  if (status === 'revoked' || status === 'cancelled') {
+    return {
+      label: status.toUpperCase(),
+      rgb: [220, 38, 38] as [number, number, number],
+      softRgb: [254, 242, 242] as [number, number, number],
+      darkSoftRgb: [44, 10, 17] as [number, number, number],
+      isRevoked: true,
+    };
+  }
+  return {
+    label: status.toUpperCase().replace(/_/g, ' '),
+    rgb: [43, 87, 151] as [number, number, number],
+    softRgb: [248, 250, 253] as [number, number, number],
+    darkSoftRgb: [17, 27, 46] as [number, number, number],
+    isRevoked: false,
+  };
+}
+
+function hashTicketCode(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function drawPdfQrMatrix(doc: jsPDF, code: string, x: number, y: number, size: number) {
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(1);
+  doc.roundedRect(x - 6, y - 6, size + 12, size + 12, 6, 6, 'FD');
+
+  const cells = 11;
+  const cellSize = size / cells;
+  let seed = hashTicketCode(code);
+  doc.setFillColor(27, 44, 78);
+  for (let r = 0; r < cells; r++) {
+    for (let c = 0; c < cells; c++) {
+      const isCorner = (r < 3 && c < 3) || (r < 3 && c >= cells - 3) || (r >= cells - 3 && c < 3);
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const filled = isCorner
+        ? !(r === 1 && c === 1) && !(r === 1 && c === cells - 2) && !(r === cells - 2 && c === 1)
+        : (seed & 1) === 1;
+      if (filled) {
+        doc.rect(x + c * cellSize, y + r * cellSize, cellSize - 0.6, cellSize - 0.6, 'F');
+      }
+    }
+  }
+}
+
+function drawHeroBhopalHorizon(doc: jsPDF, x: number, baseY: number, width: number, isPremium: boolean) {
+  // Subtle Upper Lake & Bhopal skyline silhouette matching the Homepage Hero
+  doc.setDrawColor(isPremium ? 96 : 138, isPremium ? 165 : 158, isPremium ? 250 : 188);
+  doc.setLineWidth(0.9);
+  // Horizon baseline
+  doc.line(x, baseY, x + width, baseY);
+  // Lake shimmer lines
+  doc.setLineWidth(0.5);
+  doc.line(x + 28, baseY + 5, x + width * 0.42, baseY + 5);
+  doc.line(x + width * 0.55, baseY + 5, x + width - 24, baseY + 5);
+  doc.line(x + width * 0.22, baseY + 10, x + width * 0.78, baseY + 10);
+
+  // Minimalist Bhopal dome & minarets silhouette on the right side of the horizon
+  const mx = x + width - 115;
+  doc.setFillColor(isPremium ? 30 : 216, isPremium ? 41 : 227, isPremium ? 59 : 242);
+  doc.rect(mx + 12, baseY - 14, 46, 14, 'F');
+  doc.circle(mx + 35, baseY - 14, 11, 'F'); // central dome
+  doc.rect(mx + 4, baseY - 24, 5, 24, 'F'); // left minaret
+  doc.rect(mx + 61, baseY - 24, 5, 24, 'F'); // right minaret
+  doc.triangle(mx + 4, baseY - 24, mx + 9, baseY - 24, mx + 6.5, baseY - 30, 'F');
+  doc.triangle(mx + 61, baseY - 24, mx + 66, baseY - 24, mx + 63.5, baseY - 30, 'F');
+}
+
 export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: SystemSettings): void {
   const isVerified = reg.registrationStatus === 'confirmed';
   const isPremium = reg.passType === 'paid';
-  const statusLabel =
-    reg.registrationStatus === 'confirmed'
-      ? 'VERIFIED TICKET'
-      : reg.registrationStatus === 'on_hold' || reg.registrationStatus === 'pending_verification'
-        ? 'ON HOLD — PENDING MANUAL VERIFICATION'
-        : reg.registrationStatus.toUpperCase();
+  const statusTheme = getPdfStatusTheme(reg.registrationStatus);
+  const passTierLabel = isPremium ? 'PREMIUM ALL-ACCESS PASS (INR 200)' : 'FREE STANDARD PASS (INR 0)';
 
-  const passTierLabel = isPremium ? 'Premium All-Access Pass (INR 200)' : 'Free Pass (INR 0)';
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const pageW = 595;
+  const cardX = 24;
+  const cardY = 24;
+  const cardW = pageW - 48; // 547
+  const cardH = 794;
 
+  // Outer page background tint matching Hero Ice (#F8FAFD) or Premium Obsidian (#0B1220)
   if (isPremium) {
-    // Rich Obsidian & Gold Premium Pass PDF
-    doc.setDrawColor(217, 119, 6);
-    doc.setLineWidth(2);
-    doc.rect(20, 20, 555, 802);
-
     doc.setFillColor(11, 18, 32);
-    doc.rect(20, 20, 555, 134, 'F');
-    doc.setFillColor(245, 158, 11);
-    doc.rect(20, 20, 555, 6, 'F');
-
-    doc.setTextColor(253, 224, 71);
-    doc.setFontSize(10);
-    doc.text(`${settings.organizationName.toUpperCase()}  •  24 DEC 2026`, 42, 52);
-
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(23);
-    doc.text(isVerified ? 'PREMIUM EVENT TICKET' : 'PREMIUM PASS RECEIPT', 42, 84);
-
-    doc.setFontSize(11);
-    doc.setTextColor(253, 224, 71);
-    doc.text(`${passTierLabel.toUpperCase()}   |   ${statusLabel}`, 42, 112);
-
-    doc.setFontSize(10);
-    doc.setTextColor(203, 213, 225);
-    doc.text('Perks: General Entry • Community Swag Kit • Priority Seating • Workshop Access', 42, 136);
-
-    autoTable(doc, {
-      startY: 174,
-      margin: { left: 42, right: 42 },
-      head: [['Premium Pass Credential', 'Details']],
-      body: [
-        ['Event', reg.eventTitle],
-        ['Date & Venue', '24 Dec 2026 | Auditorium AB-1, VIT Bhopal University'],
-        ['Attendee Name', reg.fullName],
-        ['Reg Number', reg.regNumber],
-        ['Pass Code', reg.registrationCode],
-        ['Verification Status', statusLabel],
-      ],
-      theme: 'grid',
-      headStyles: { fillColor: [180, 83, 9], textColor: [255, 255, 255] },
-      alternateRowStyles: { fillColor: [255, 251, 235] },
-      styles: { fontSize: 11, cellPadding: 10 },
-    });
+    doc.rect(0, 0, pageW, 842, 'F');
+    doc.setFillColor(15, 23, 42);
+    doc.setDrawColor(...statusTheme.rgb);
+    doc.setLineWidth(1.8);
+    doc.roundedRect(cardX, cardY, cardW, cardH, 14, 14, 'FD');
   } else {
-    // Ordinary, simple standard Free Pass PDF
-    doc.setFillColor(226, 232, 240);
-    doc.rect(0, 0, 595, 96, 'F');
-
-    doc.setTextColor(30, 41, 59);
-    doc.setFontSize(10);
-    doc.text(`${settings.organizationName.toUpperCase()}  |  24 Dec 2026`, 40, 32);
-
-    doc.setFontSize(18);
-    doc.text(isVerified ? 'STANDARD EVENT PASS' : 'STANDARD PASS STATUS', 40, 58);
-
-    doc.setFontSize(10);
-    doc.setTextColor(71, 85, 105);
-    doc.text(`${passTierLabel}  |  ${statusLabel}  |  ${reg.registrationCode}`, 40, 80);
-
-    autoTable(doc, {
-      startY: 120,
-      head: [['Field', 'Value']],
-      body: [
-        ['Event', reg.eventTitle],
-        ['Date', '24 Dec 2026'],
-        ['Name', reg.fullName],
-        ['Reg Number', reg.regNumber],
-        ['Pass Code', reg.registrationCode],
-        ['Status', statusLabel],
-      ],
-      theme: 'grid',
-      headStyles: { fillColor: [71, 85, 105] },
-      styles: { fontSize: 10, cellPadding: 8 },
-    });
+    doc.setFillColor(248, 250, 253);
+    doc.rect(0, 0, pageW, 842, 'F');
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(...statusTheme.rgb);
+    doc.setLineWidth(1.5);
+    doc.roundedRect(cardX, cardY, cardW, cardH, 14, 14, 'FD');
   }
 
+  // Hero Header Banner
+  const headerH = 166;
+  if (isPremium) {
+    doc.setFillColor(17, 27, 46);
+    doc.roundedRect(cardX, cardY, cardW, headerH, 14, 14, 'F');
+    doc.rect(cardX, cardY + headerH - 14, cardW, 14, 'F');
+    // Hero-inspired top-left glacial swoosh in deep navy/blue
+    doc.setFillColor(22, 36, 61);
+    doc.triangle(cardX, cardY, cardX + 210, cardY, cardX, cardY + 120, 'F');
+    doc.setFillColor(43, 87, 151);
+    doc.triangle(cardX, cardY, cardX + 135, cardY, cardX, cardY + 78, 'F');
+  } else {
+    doc.setFillColor(240, 245, 252);
+    doc.roundedRect(cardX, cardY, cardW, headerH, 14, 14, 'F');
+    doc.rect(cardX, cardY + headerH - 14, cardW, 14, 'F');
+    // Hero-inspired top-left glacial swoosh (#D8E3F2 & #8A9EBC)
+    doc.setFillColor(216, 227, 242);
+    doc.triangle(cardX, cardY, cardX + 220, cardY, cardX, cardY + 125, 'F');
+    doc.setFillColor(186, 204, 228);
+    doc.triangle(cardX, cardY, cardX + 140, cardY, cardX, cardY + 80, 'F');
+  }
+
+  // Top status accent bar
+  doc.setFillColor(...statusTheme.rgb);
+  doc.rect(cardX, cardY, cardW, 6, 'F');
+
+  // Co-branding strip matching Hero Section
+  doc.setFontSize(8.5);
+  doc.setTextColor(isPremium ? 147 : 43, isPremium ? 197 : 87, isPremium ? 253 : 151);
+  doc.text('VIT BHOPAL UNIVERSITY   |   STUDENT COMMUNITY DAY BHOPAL   |   AWS SBG VIT BHOPAL', cardX + 24, cardY + 28);
+
+  // Organization & Date
+  doc.setFontSize(9.5);
+  doc.setTextColor(isPremium ? 253 : 27, isPremium ? 224 : 44, isPremium ? 71 : 78);
+  doc.text(`${settings.organizationName.toUpperCase()}  •  24 DEC 2026`, cardX + 24, cardY + 52);
+
+  // Main Pass Headline
+  doc.setFontSize(22);
+  doc.setTextColor(isPremium ? 255 : 27, isPremium ? 255 : 44, isPremium ? 255 : 78);
+  doc.text(
+    isPremium ? (isVerified ? 'PREMIUM EVENT TICKET' : 'PREMIUM PASS CREDENTIAL') : (isVerified ? 'STANDARD EVENT PASS' : 'STANDARD PASS CREDENTIAL'),
+    cardX + 24,
+    cardY + 82
+  );
+
+  // Tier & Status Pill
+  doc.setFillColor(...(isPremium ? statusTheme.darkSoftRgb : statusTheme.softRgb));
+  doc.setDrawColor(...statusTheme.rgb);
+  doc.setLineWidth(1);
+  doc.roundedRect(cardX + 24, cardY + 96, cardW - 48, 26, 6, 6, 'FD');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...statusTheme.rgb);
+  doc.text(`${passTierLabel}   •   ${statusTheme.label}`, cardX + 34, cardY + 113);
+
+  // Hero Bhopal Lake & Skyline Silhouette at bottom of header
+  drawHeroBhopalHorizon(doc, cardX + 24, cardY + headerH - 18, cardW - 48, isPremium);
+
+  // Credential Table
+  autoTable(doc, {
+    startY: cardY + headerH + 20,
+    margin: { left: cardX + 24, right: cardX + 24 },
+    head: [[isPremium ? 'Premium Pass Credential' : 'Standard Pass Credential', 'Details']],
+    body: [
+      ['Event', reg.eventTitle],
+      ['Date & Venue', '24 Dec 2026  |  Auditorium AB-1, VIT Bhopal University'],
+      ['Attendee Name', reg.fullName],
+      ['Reg Number', reg.regNumber],
+      ['Pass Code', reg.registrationCode],
+      ['Entry Check-In', reg.checkedIn ? 'Checked In' : 'Pending Entry'],
+      ['Verification Status', statusTheme.label],
+    ],
+    theme: 'grid',
+    headStyles: {
+      fillColor: isPremium ? [180, 83, 9] : [27, 44, 78],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+    },
+    bodyStyles: {
+      fillColor: isPremium ? [19, 31, 56] : [255, 255, 255],
+      textColor: isPremium ? [248, 250, 253] : [27, 44, 78],
+      lineColor: isPremium ? [51, 65, 85] : [216, 227, 242],
+    },
+    alternateRowStyles: {
+      fillColor: isPremium ? [15, 23, 42] : [248, 250, 253],
+    },
+    styles: { fontSize: 10.5, cellPadding: 9 },
+  });
+
+  let nextY = ((doc as any).lastAutoTable?.finalY || 430) + 18;
+
+  // Perks / Access Banner
+  if (isPremium) doc.setFillColor(30, 41, 59);
+  else doc.setFillColor(240, 245, 252);
+  doc.roundedRect(cardX + 24, nextY, cardW - 48, 40, 8, 8, 'F');
+  doc.setFontSize(9.5);
+  doc.setTextColor(isPremium ? 253 : 43, isPremium ? 224 : 87, isPremium ? 71 : 151);
+  doc.text(
+    isPremium
+      ? 'PREMIUM PERKS: Priority Seating  •  Official AWS Swag Kit  •  Workshop Access  •  Networking Lounge'
+      : 'STANDARD ACCESS: General Keynote & Sessions  •  Community Networking  •  Digital Certificate',
+    cardX + 36,
+    nextY + 24
+  );
+  nextY += 56;
+
   if (reg.teammates.length > 0) {
-    const finalY = (doc as any).lastAutoTable?.finalY || 360;
     autoTable(doc, {
-      startY: finalY + 20,
-      margin: isPremium ? { left: 42, right: 42 } : undefined,
+      startY: nextY,
+      margin: { left: cardX + 24, right: cardX + 24 },
       head: [['Teammate Name', 'Reg Number']],
       body: reg.teammates.map((m) => [m.fullName, m.regNumber]),
       theme: 'striped',
-      headStyles: { fillColor: isPremium ? [120, 53, 15] : [71, 85, 105] },
+      headStyles: { fillColor: isPremium ? [120, 53, 15] : [43, 87, 151], textColor: [255, 255, 255] },
+      bodyStyles: {
+        fillColor: isPremium ? [19, 31, 56] : [255, 255, 255],
+        textColor: isPremium ? [248, 250, 253] : [27, 44, 78],
+      },
+      styles: { fontSize: 9.5, cellPadding: 7 },
     });
+    nextY = ((doc as any).lastAutoTable?.finalY || nextY + 80) + 18;
   }
 
-  doc.setFontSize(9);
-  doc.setTextColor(100, 116, 139);
+  // Perforated Tear-Off Stub at bottom with QR Verification Matrix
+  const stubY = Math.max(nextY + 8, 638);
+  doc.setDrawColor(isPremium ? 100 : 138, isPremium ? 116 : 158, isPremium ? 139 : 188);
+  doc.setLineDashPattern([6, 4], 0);
+  doc.line(cardX + 16, stubY, cardX + cardW - 16, stubY);
+  doc.setLineDashPattern([], 0);
+
+  drawPdfQrMatrix(doc, reg.registrationCode, cardX + 32, stubY + 22, 86);
+
+  doc.setFontSize(9.5);
+  doc.setTextColor(isPremium ? 148 : 100, isPremium ? 163 : 116, isPremium ? 184 : 139);
+  doc.text('CHECK-IN VERIFICATION STUB', cardX + 142, stubY + 34);
+
+  doc.setFontSize(16);
+  doc.setTextColor(...statusTheme.rgb);
+  doc.text(reg.registrationCode, cardX + 142, stubY + 58);
+
+  doc.setFontSize(9.5);
+  doc.setTextColor(isPremium ? 203 : 71, isPremium ? 213 : 85, isPremium ? 225 : 105);
   doc.text(
     isVerified
-      ? 'Present this Verified Ticket & Pass Code at the check-in desk.'
-      : 'On Hold — manual verification in progress. Check live status on /community-day.',
-    40,
-    790
+      ? 'Present this Verified Ticket & Pass Code at the Auditorium AB-1 check-in desk.'
+      : statusTheme.isRevoked
+        ? 'This ticket is no longer active. Please contact the organizing team for assistance.'
+        : 'Manual verification in progress. Check live status anytime on /community-day.',
+    cardX + 142,
+    stubY + 82,
+    { maxWidth: cardW - 170 }
   );
+
+  if (statusTheme.isRevoked) {
+    doc.setFontSize(54);
+    doc.setTextColor(220, 38, 38);
+    doc.saveGraphicsState();
+    doc.setGState(new (doc as any).GState({ opacity: 0.14 }));
+    doc.text(statusTheme.label, pageW / 2, 460, { align: 'center', angle: 28 });
+    doc.restoreGraphicsState();
+  }
+
   doc.save(`${reg.registrationCode}-${isPremium ? 'premium' : 'free'}-ticket.pdf`);
 }
 
