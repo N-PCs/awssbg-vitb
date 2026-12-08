@@ -235,14 +235,14 @@ export function validateParticipant(
   if (phoneDigits.length < 10 || phoneDigits.length > 15) {
     return `${label} valid 10-digit phone number is required.`;
   }
-  if (branch.length < 2 || branch.length > 80) {
-    return `${label} branch/major is required.`;
+  if (branch.length > 80) {
+    return `${label} branch/major must be 80 characters or fewer.`;
   }
-  if (yearSemester.length < 1 || yearSemester.length > 60) {
-    return `${label} year/semester is required.`;
+  if (yearSemester.length > 60) {
+    return `${label} year/semester must be 60 characters or fewer.`;
   }
-  if (department.length < 2 || department.length > 80) {
-    return `${label} department is required.`;
+  if (department.length > 80) {
+    return `${label} department must be 80 characters or fewer.`;
   }
   if (p.residenceType !== 'Hosteller' && p.residenceType !== 'Day Scholar') {
     return `${label} residence type must be Hosteller or Day Scholar.`;

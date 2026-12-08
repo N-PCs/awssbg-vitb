@@ -53,9 +53,9 @@ const emptyParticipant = (): ParticipantDetails => ({
   regNumber: '',
   email: '',
   phone: '',
-  branch: 'CSE',
-  yearSemester: '2nd Year / Sem 4',
-  department: 'SCSE',
+  branch: '',
+  yearSemester: '',
+  department: '',
   residenceType: 'Hosteller',
 });
 
@@ -600,27 +600,6 @@ const EventModal: React.FC<EventModalProps> = ({
                         onChange={(e) => setLeader({ ...leader, phone: e.target.value })}
                         className={inputCls}
                       />
-                      <input
-                        required
-                        placeholder="Branch / Major *"
-                        value={leader.branch}
-                        onChange={(e) => setLeader({ ...leader, branch: e.target.value })}
-                        className={inputCls}
-                      />
-                      <input
-                        required
-                        placeholder="Year / Semester *"
-                        value={leader.yearSemester}
-                        onChange={(e) => setLeader({ ...leader, yearSemester: e.target.value })}
-                        className={inputCls}
-                      />
-                      <input
-                        required
-                        placeholder="Department / School *"
-                        value={leader.department}
-                        onChange={(e) => setLeader({ ...leader, department: e.target.value })}
-                        className={inputCls}
-                      />
                       <select
                         value={leader.residenceType}
                         onChange={(e) =>
@@ -671,13 +650,6 @@ const EventModal: React.FC<EventModalProps> = ({
                             placeholder="Phone *"
                             value={mate.phone}
                             onChange={(e) => updateTeammate(idx, 'phone', e.target.value)}
-                            className={inputCls}
-                          />
-                          <input
-                            required
-                            placeholder="Branch *"
-                            value={mate.branch}
-                            onChange={(e) => updateTeammate(idx, 'branch', e.target.value)}
                             className={inputCls}
                           />
                           <select

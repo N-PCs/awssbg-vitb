@@ -85,9 +85,9 @@ const emptyParticipant = (): ParticipantDetails => ({
   regNumber: '',
   email: '',
   phone: '',
-  branch: 'CSE',
-  yearSemester: '2nd Year / Sem 4',
-  department: 'SCSE',
+  branch: '',
+  yearSemester: '',
+  department: '',
   residenceType: 'Hosteller',
 });
 
@@ -540,8 +540,22 @@ function CommunityDayPage({
                 Book Your Community Day Pass
               </h2>
               <p className="text-sm text-[#475569] mt-1">
-                Verify your @vitbhopal.ac.in Google account first, then pick Free or Premium Pass and submit.
+                Follow the 3 quick steps below — 1 pass per student, limited to 250 seats total (200 Free • 50 Premium).
               </p>
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className={`rounded-xl border px-3.5 py-2.5 flex items-center gap-2 ${studentUser ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-[#D8E3F2] bg-[#F8FAFD] text-[#1B2C4E]'}`}>
+                  <span className="w-5 h-5 rounded-full bg-[#1B2C4E] text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                  <span className="font-semibold">{studentUser ? 'Email Verified ✓' : 'Verify @vitbhopal.ac.in'}</span>
+                </div>
+                <div className="rounded-xl border border-[#D8E3F2] bg-[#F8FAFD] px-3.5 py-2.5 flex items-center gap-2 text-[#1B2C4E]">
+                  <span className="w-5 h-5 rounded-full bg-[#2B5797] text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                  <span className="font-semibold">Pick {selectedPass === 'premium' ? `Premium (₹${premiumPrice})` : 'Free (₹0)'} Pass</span>
+                </div>
+                <div className="rounded-xl border border-[#D8E3F2] bg-[#F8FAFD] px-3.5 py-2.5 flex items-center gap-2 text-[#1B2C4E]">
+                  <span className="w-5 h-5 rounded-full bg-[#64748B] text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+                  <span className="font-semibold">{bookedReg ? 'Pass Generated ✓' : 'Fill Details & Submit'}</span>
+                </div>
+              </div>
             </div>
 
             {/* Step 1: Supabase @vitbhopal.ac.in Student Auth Gate */}
@@ -674,7 +688,7 @@ function CommunityDayPage({
                       </div>
                       <h3>Free Pass</h3>
                       <p className="cd-pass-price">₹0 <span> / attendee • 200 passes</span></p>
-                      <p className="cd-pass-description">General entry with an ordinary digital ticket.</p>
+                      <p className="cd-pass-description">General entry with an interactive digital pass.</p>
                       <ul className="cd-pass-benefits">
                         <li><Check aria-hidden="true" size={16} /> General Community Entry</li>
                         <li><Check aria-hidden="true" size={16} /> Keynotes &amp; Live Demos</li>
@@ -781,6 +795,18 @@ function CommunityDayPage({
               </div>
             )}
 
+            {!studentUser && !bookedReg && (
+              <div className="rounded-2xl border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-5 text-center space-y-1.5">
+                <p className="text-sm font-bold text-[#1B2C4E]">
+                  Step 3: Registration Form Locked
+                </p>
+                <p className="text-xs text-[#475569]">
+                  Please complete <strong>Step 1 (Verify @vitbhopal.ac.in)</strong> above to unlock the registration form for your selected{' '}
+                  <strong>{selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass'}</strong>.
+                </p>
+              </div>
+            )}
+
             {/* Booking Form */}
             {studentUser && !bookedReg && (
               <form
@@ -863,36 +889,6 @@ function CommunityDayPage({
                       placeholder="9876543210"
                       value={leader.phone}
                       onChange={(e) => setLeader({ ...leader, phone: e.target.value })}
-                      className={fieldInputCls}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="cd-branch" className="block text-xs font-bold text-[#1B2C4E] mb-1">Branch *</label>
-                    <input
-                      id="cd-branch"
-                      required
-                      value={leader.branch}
-                      onChange={(e) => setLeader({ ...leader, branch: e.target.value })}
-                      className={fieldInputCls}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="cd-year" className="block text-xs font-bold text-[#1B2C4E] mb-1">Year / Semester *</label>
-                    <input
-                      id="cd-year"
-                      required
-                      value={leader.yearSemester}
-                      onChange={(e) => setLeader({ ...leader, yearSemester: e.target.value })}
-                      className={fieldInputCls}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="cd-dept" className="block text-xs font-bold text-[#1B2C4E] mb-1">School / Department *</label>
-                    <input
-                      id="cd-dept"
-                      required
-                      value={leader.department}
-                      onChange={(e) => setLeader({ ...leader, department: e.target.value })}
                       className={fieldInputCls}
                     />
                   </div>

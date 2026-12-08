@@ -1,0 +1,5 @@
+- bro max seat capacity is 250 i.e 200 free and 50 premium , make sure you update this throughout the website 
+- in registration form remove the branch, year and department field.
+- and please make sure the website ticket show different gradient colours for hold , revoke, verified cuz as of now its hard to indetify 
+- in team section remove old member data and remove the hover effect which shows name too
+- and make sure people dont get confused in registarion section for any reason
