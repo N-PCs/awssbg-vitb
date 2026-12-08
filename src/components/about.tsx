@@ -266,6 +266,14 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     </p>
   </div>
 )}
+
+          </div>
+        </section>
+      </main>
+    </div>
+  </>
+  );
 };
 
 export default About;
+
