@@ -20,9 +20,10 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
   const teamMembers: TeamMember[] = [
     // Board
     { id: 1, name: "Shreyansh Uttam", role: "Team Leader" },
-    { id: 2, name: "Aditya Naganathan", role: "General Secretary" },
+    { id: 2, name: "Aditya Nagathan", role: "General Secretary" },
     { id: 3, name: "Arsh Bakshi", role: "Joint Secretary" },
     { id: 4, name: "Navya Gupta", role: "Operational Lead" },
+    { id: 5, name: "Navya Srivastava" , role: "Board Member" },
 
     // Technical Team
     { id: 5, name: "Neel Pandey", role: "Technical Team Lead" },
@@ -41,10 +42,10 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     { id: 16, name: "Yuvank Bhargava", role: "Member" },
     { id: 17, name: "Pratha Jain", role: "Member" },
     { id: 18, name: "Aman Ankur", role: "Member" },
-    { id: 19, name: "Uchit", role: "Member" },
+    { id: 19, name: "Uchit Jain", role: "Member" },
 
     // PR and Outreach Team
-    { id: 20, name: "Aarya Kishor Jadhav", role: "Lead" },
+    { id: 20, name: "Aarya Kishor Jadhav", role: " Team Lead" },
     { id: 21, name: "Pranshu Pedgaonkar", role: "Member" },
     { id: 22, name: "Janani B", role: "Member" },
     { id: 23, name: "Shaurya Mishra", role: "Member" },
@@ -73,22 +74,26 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     {
         title: "Technical Team",
         image: getImageUrl("technical-team.png"),
-        members: [5, 6, 7, 8, 9, 10],
+        // Poster order: top row left-to-right, then bottom row left-to-right
+        members: [5, 8, 9, 6, 7, 10],
     },
     {
         title: "Design Team",
         image: getImageUrl("designteam.png"),
-        members: [24, 25],
+        // Poster order: left-to-right
+        members: [25, 24],
     },
     {
         title: "Event Management Team",
         image: getImageUrl("event team .png"),
-        members: [11, 12, 13, 14, 15, 16, 17, 18, 19],
+        // Poster order: top row left-to-right, then bottom row left-to-right
+        members: [17, 19, 12, 13, 15, 18, 14, 11, 16],
     },
     {
         title: "PR and Outreach Team",
         image: getImageUrl("pr team.png"),
-        members: [20, 21, 22, 23],
+        // Poster order: left-to-right
+        members: [22, 20, 23, 21],
     },
 ];
   
@@ -97,57 +102,44 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
   { left: string; top: string; width: string; height: string }[]
 > = {
   "Technical Team": [
-    // Neel Pandey
+    // Top row: Neel, Naiteek, Akshat
     { left: "36.1%", top: "9.7%", width: "18%", height: "38.1%" },
-    // Aryan Kumar
-    { left: "31.4%", top: "52.9%", width: "17.6%", height: "38.6%" },
-    // Sanskruti Chanekar
-    { left: "52%", top: "55.8%", width: "18.3%", height: "38.2%" },
-    // Naiteek Papriwal
     { left: "56.8%", top: "7.2%", width: "17.4%", height: "38.2%" },
-    // Akshat Mishra
     { left: "77.3%", top: "9.8%", width: "19.4%", height: "38%" },
-    // Nityay Bhavsar
+
+    // Bottom row: Aryan, Sanskruti, Nityay
+    { left: "31.4%", top: "52.9%", width: "17.6%", height: "38.6%" },
+    { left: "52%", top: "55.8%", width: "18.3%", height: "38.2%" },
     { left: "72.7%", top: "52.9%", width: "18%", height: "38.6%" },
   ],
 
   "PR and Outreach Team": [
-    // Aarya
-    { left: "27.3%", top: "31.4%", width: "22.1%", height: "63.3%" },
-    // Pranshu
-    { left: "75.4%", top: "31.4%", width: "21.6%", height: "63.3%" },
-    // Janani
+    // Left-to-right: Janani, Aarya, Shaurya, Pranshu
     { left: "3.7%", top: "31.4%", width: "21.7%", height: "63.3%" },
-    // Shaurya
+    { left: "27.3%", top: "31.4%", width: "22.1%", height: "63.3%" },
     { left: "51.3%", top: "31.4%", width: "22.1%", height: "63.3%" },
+    { left: "75.4%", top: "31.4%", width: "21.6%", height: "63.3%" },
   ],
 
   "Event Management Team": [
-    // Devansh
-    { left: "50.8%", top: "60.4%", width: "22.5%", height: "36.2%" },
-    // Agrima
-    { left: "41.2%", top: "20.2%", width: "17.7%", height: "37.2%" },
-    // Mekhla
-    { left: "60.5%", top: "20.2%", width: "17.7%", height: "37.2%" },
-    // Mahee
-    { left: "26.7%", top: "60.4%", width: "22.5%", height: "36.2%" },
-    // Aryan
-    { left: "79.8%", top: "20.2%", width: "17.7%", height: "37.2%" },
-    // Yuvank
-    { left: "74.8%", top: "60.4%", width: "22.5%", height: "36.2%" },
-    // Pratha
+    // Top row: Pratha, Uchit, Agrima, Mekhla, Aryan
     { left: "2.4%", top: "20.2%", width: "17.8%", height: "37.2%" },
-    // Aman
-    { left: "2.5%", top: "60.4%", width: "22.5%", height: "36.2%" },
-    // Uchit
     { left: "21.8%", top: "20.2%", width: "17.8%", height: "37.2%" },
+    { left: "41.2%", top: "20.2%", width: "17.7%", height: "37.2%" },
+    { left: "60.5%", top: "20.2%", width: "17.7%", height: "37.2%" },
+    { left: "79.8%", top: "20.2%", width: "17.7%", height: "37.2%" },
+
+    // Bottom row: Aman, Mahee, Devansh, Yuvank
+    { left: "2.5%", top: "60.4%", width: "22.5%", height: "36.2%" },
+    { left: "26.7%", top: "60.4%", width: "22.5%", height: "36.2%" },
+    { left: "50.8%", top: "60.4%", width: "22.5%", height: "36.2%" },
+    { left: "74.8%", top: "60.4%", width: "22.5%", height: "36.2%" },
   ],
 
   "Design Team": [
-    // Gayatri
-    { left: "73.6%", top: "15.3%", width: "23.3%", height: "75%" },
-    // Manasvi
+    // Left-to-right: Manasvi, Gayatri
     { left: "47%", top: "10.5%", width: "25.4%", height: "79.6%" },
+    { left: "73.6%", top: "15.3%", width: "23.3%", height: "75%" },
   ],
 };
   return (
@@ -190,13 +182,17 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
   {
     img: getImageUrl("navya-gupta.jpg"),
     name: "Navya Gupta",
-    role: "Operatinal Lead ",
+    role: "Operational Lead",
     desc: "Contributing to the leadership and direction of the team.",
   },
+  {
+    img: getTmageUrl("navya-srivastava.png"),
+    name: "Navya Srivastava",
+    role: "Board Member",
+    desc: "Supporting the leadership team in guiding the club’s vision, decisions, and initiatives.”,
+   },
 ].map((member, i) => (
                 
-  
- 
                   <div key={i} className="bg-white border border-[#D8E3F2] p-6 rounded-xl text-center w-full max-w-xs flex flex-col items-center hover:border-[#2B5797] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 transform hover:-translate-y-1">
                     <div className="w-32 h-32 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 shadow-sm">
                       <img src={member.img} alt={member.name} className="object-cover w-full h-full" />
@@ -235,7 +231,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
                               width: pos.width,
                               height: pos.height,
                             }}
-                            onMouseEnter={(e) => handleMouseEnter(teamMembers[section.members[i]], e)}
+                            onMouseEnter={(e) => handleMouseEnter(teamMembers[section.members[i] - 1], e)}
                             onMouseMove={handleMouseMove}
                             onMouseLeave={handleMouseLeave}
                           />
@@ -277,3 +273,5 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
 
 export default About;
 
+   
+          
