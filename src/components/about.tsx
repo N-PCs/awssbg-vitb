@@ -23,7 +23,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     { id: 2, name: "Aditya Nagathan", role: "General Secretary" },
     { id: 3, name: "Arsh Bakshi", role: "Joint Secretary" },
     { id: 4, name: "Navya Gupta", role: "Operational Lead" },
-    { id: 5, name: "Navya Srivastava" , role: "Board Member" },
+    { id: 26, name: "Navya Srivastava" , role: "Board Member" },
 
     // Technical Team
     { id: 5, name: "Neel Pandey", role: "Technical Team Lead" },
@@ -169,7 +169,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
   },
   {
     img: getImageUrl("aditya-naganathan.png"),
-    name: "Aditya Naganathan",
+    name: "Aditya Nagathan",
     role: "General Secretary",
     desc: "Coordinating the team's initiatives and operations.",
   },
@@ -186,10 +186,10 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
     desc: "Contributing to the leadership and direction of the team.",
   },
   {
-    img: getTmageUrl("navya-srivastava.png"),
+    img: getImageUrl("navya-srivastava.png"),
     name: "Navya Srivastava",
     role: "Board Member",
-    desc: "Supporting the leadership team in guiding the club’s vision, decisions, and initiatives.”,
+    desc: "Supporting the leadership team in guiding the club's vision, decisions, and initiatives.",
    },
 ].map((member, i) => (
                 
