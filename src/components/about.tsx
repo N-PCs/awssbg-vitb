@@ -91,39 +91,63 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
         members: [20, 21, 22, 23],
     },
 ];
-
- const hotspotPositions: Record<string, { left: string; top: string; width: string; height: string }[]> = {
+  
+ const hotspotPositions: Record<
+  string,
+  { left: string; top: string; width: string; height: string }[]
+> = {
   "Technical Team": [
-    { left: "20%", top: "48%", width: "5%", height: "18%" },
-    { left: "18%", top: "62%", width: "10%", height: "25%" },
-    { left: "35%", top: "58%", width: "15%", height: "25%" },
-    { left: "60%", top: "60%", width: "15%", height: "20%" },
-    { left: "70%", top: "80%", width: "15%", height: "25%" },
-    { left: "72%", top: "55%", width: "15%", height: "20%" },
-  ],
-
-  "Design Team": [
-    { left: "8%", top: "43%", width: "14%", height: "22%" },
-    { left: "30%", top: "40%", width: "10%", height: "20%" },
-  ],
-
-  "Event Management Team": [
-    { left: "20%", top: "40%", width: "10%", height: "15%" },
-    { left: "30%", top: "42%", width: "10%", height: "25%" },
-    { left: "15%", top: "50%", width: "15%", height: "15%" },
-    { left: "15%", top: "60%", width: "8%", height: "10%" },
-    { left: "14%", top: "80%", width: "15%", height: "25%" },
-    { left: "40%", top: "60%", width: "10%", height: "10%" },
-    { left: "50%", top: "50%", width: "20%", height: "35%" },
-    { left: "70%", top: "80%", width: "10%", height: "15%" },
-    { left: "75%", top: "65%", width: "15%", height: "25%" },
+    // Neel Pandey
+    { left: "36.1%", top: "9.7%", width: "18%", height: "38.1%" },
+    // Aryan Kumar
+    { left: "31.4%", top: "52.9%", width: "17.6%", height: "38.6%" },
+    // Sanskruti Chanekar
+    { left: "52%", top: "55.8%", width: "18.3%", height: "38.2%" },
+    // Naiteek Papriwal
+    { left: "56.8%", top: "7.2%", width: "17.4%", height: "38.2%" },
+    // Akshat Mishra
+    { left: "77.3%", top: "9.8%", width: "19.4%", height: "38%" },
+    // Nityay Bhavsar
+    { left: "72.7%", top: "52.9%", width: "18%", height: "38.6%" },
   ],
 
   "PR and Outreach Team": [
-    { left: "12%", top: "44%", width: "15%", height: "25%" },
-    { left: "32%", top: "60%", width: "15%", height: "25%" },
-    { left: "55%", top: "58%", width: "15%", height: "20%" },
-    { left: "70%", top: "40%", width: "15%", height: "25%" },
+    // Aarya
+    { left: "27.3%", top: "31.4%", width: "22.1%", height: "63.3%" },
+    // Pranshu
+    { left: "75.4%", top: "31.4%", width: "21.6%", height: "63.3%" },
+    // Janani
+    { left: "3.7%", top: "31.4%", width: "21.7%", height: "63.3%" },
+    // Shaurya
+    { left: "51.3%", top: "31.4%", width: "22.1%", height: "63.3%" },
+  ],
+
+  "Event Management Team": [
+    // Devansh
+    { left: "50.8%", top: "60.4%", width: "22.5%", height: "36.2%" },
+    // Agrima
+    { left: "41.2%", top: "20.2%", width: "17.7%", height: "37.2%" },
+    // Mekhla
+    { left: "60.5%", top: "20.2%", width: "17.7%", height: "37.2%" },
+    // Mahee
+    { left: "26.7%", top: "60.4%", width: "22.5%", height: "36.2%" },
+    // Aryan
+    { left: "79.8%", top: "20.2%", width: "17.7%", height: "37.2%" },
+    // Yuvank
+    { left: "74.8%", top: "60.4%", width: "22.5%", height: "36.2%" },
+    // Pratha
+    { left: "2.4%", top: "20.2%", width: "17.8%", height: "37.2%" },
+    // Aman
+    { left: "2.5%", top: "60.4%", width: "22.5%", height: "36.2%" },
+    // Uchit
+    { left: "21.8%", top: "20.2%", width: "17.8%", height: "37.2%" },
+  ],
+
+  "Design Team": [
+    // Gayatri
+    { left: "73.6%", top: "15.3%", width: "23.3%", height: "75%" },
+    // Manasvi
+    { left: "47%", top: "10.5%", width: "25.4%", height: "79.6%" },
   ],
 };
   return (
