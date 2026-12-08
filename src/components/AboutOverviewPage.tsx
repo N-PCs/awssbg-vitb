@@ -4,7 +4,8 @@ import DockNavbar from "./DockNavbar";
 import SiteFooter from "./SiteFooter";
 import { SocialCard, InstagramIcon, LinkedInIcon, MeetupIcon } from "./ui/social-card";
 import GlassFolder, { type FolderArt, type FolderFile, type FolderTechLogo } from "./ui/glass-folder-cards";
-import { getImageUrl, getServiceUrl } from "../utils/assets";
+import { getServiceUrl } from "../utils/assets";
+import communityDayTeamWebp from "../assets/images/community-day-team.webp";
 import "../styles/about.css";
 
 interface AboutOverviewPageProps {
@@ -398,13 +399,14 @@ const AboutOverviewPage: React.FC<AboutOverviewPageProps> = ({ onNavigate }) => 
             </div>
 
             {/* Group Image */}
-            <div className="mb-10 sm:mb-12 overflow-hidden rounded-2xl border border-[#D8E3F2] dark:border-[#243554] bg-white dark:bg-[#111B2E] shadow-md">
+            <div className="mb-10 sm:mb-12 max-w-4xl mx-auto overflow-hidden rounded-2xl border border-[#D8E3F2] dark:border-[#243554] bg-white dark:bg-[#111B2E] shadow-md">
               <div className="relative w-full overflow-hidden">
                 <img
-                  src={getImageUrl("1.JPG")}
+                  src={communityDayTeamWebp}
                   alt="AWS Student Builder Group VIT Bhopal community members"
-                  className="h-auto max-h-[540px] w-full object-cover object-center"
+                  className="h-auto w-full object-contain"
                   loading="eager"
+                  decoding="async"
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F1A2E]/80 via-[#0F1A2E]/30 to-transparent px-5 py-4">
                   <p className="text-xs sm:text-sm font-semibold text-white">
