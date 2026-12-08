@@ -21,7 +21,7 @@ const NAV_ITEMS: Array<{ id: string; label: string; href: string; icon: React.Re
   {
     id: "overview",
     label: "About",
-    href: "#about",
+    href: "/overview",
     icon: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -86,6 +86,7 @@ const NAV_ITEMS: Array<{ id: string; label: string; href: string; icon: React.Re
 
 const PAGE_TO_HREF: Record<string, string> = {
   home: "/",
+  overview: "/overview",
   recruitment: "/recruitment",
   about: "/about",
   gallery: "/gallery",

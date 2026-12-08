@@ -1,57 +1,102 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Heart, Lock } from 'lucide-react';
+import HalftoneWordmarkFooter, { type FooterColumn } from './ui/halftone-wordmark-footer';
 
 interface SiteFooterProps {
   onNavigate: (page: string) => void;
 }
 
 /**
- * Shared site footer housing primary page links and the Admin / Management Portal entry.
+ * Shared site footer powered by HalftoneWordmarkFooter for awsvitb,
+ * housing navigation links, social links, N-PCs & tech team credit, and the discreet Management Portal lock icon.
  */
 const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate }) => {
+  const columns: FooterColumn[] = [
+    {
+      title: 'Explore',
+      links: [
+        { label: 'Home', onClick: () => onNavigate('home') },
+        { label: 'About', onClick: () => onNavigate('overview') },
+        { label: 'Gallery', onClick: () => onNavigate('gallery') },
+        { label: 'Events', onClick: () => onNavigate('events') },
+      ],
+    },
+    {
+      title: 'Community',
+      links: [
+        { label: 'Recruitment', onClick: () => onNavigate('recruitment') },
+        { label: 'Team', onClick: () => onNavigate('about') },
+        { label: 'Sponsor Us', onClick: () => onNavigate('sponsors') },
+        { label: 'Connect', onClick: () => onNavigate('connect') },
+      ],
+    },
+    {
+      title: 'Socials',
+      links: [
+        {
+          label: 'Instagram',
+          href: 'https://www.instagram.com/awsbuilders.vitb/',
+          external: true,
+        },
+        {
+          label: 'LinkedIn',
+          href: 'https://www.linkedin.com/company/aws-cloud-club-vitbhopaluniveristy',
+          external: true,
+        },
+        {
+          label: 'Meetup',
+          href: 'https://www.meetup.com/aws-sbg-at-vellore-institute-of-technology-bhopal/',
+          external: true,
+        },
+      ],
+    },
+  ];
+
   return (
-    <footer className="bg-[#232F3E] dark:bg-[#070B14] border-t border-[#1B2C4E] dark:border-[#1E293B] py-8 px-4 text-center text-[#8A9EBC] text-xs">
-      <div className="max-w-7xl mx-auto space-y-3.5">
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] font-semibold text-[#D8E3F2]">
-          <button type="button" onClick={() => onNavigate('home')} className="hover:text-[#F8FAFD] transition">
-            Home
-          </button>
-          <button type="button" onClick={() => onNavigate('overview')} className="hover:text-[#F8FAFD] transition">
-            About
-          </button>
-          <button type="button" onClick={() => onNavigate('gallery')} className="hover:text-[#F8FAFD] transition">
-            Gallery
-          </button>
-          <button type="button" onClick={() => onNavigate('events')} className="hover:text-[#F8FAFD] transition">
-            Events
-          </button>
-          <button type="button" onClick={() => onNavigate('recruitment')} className="hover:text-[#F8FAFD] transition">
-            Recruitment
-          </button>
-          <button type="button" onClick={() => onNavigate('about')} className="hover:text-[#F8FAFD] transition">
-            Team
-          </button>
-          <button type="button" onClick={() => onNavigate('sponsors')} className="hover:text-[#F8FAFD] transition">
-            Sponsor Us
-          </button>
-          <button type="button" onClick={() => onNavigate('connect')} className="hover:text-[#F8FAFD] transition">
-            Connect
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('admin')}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1B2C4E] hover:bg-[#2B5797] border border-[#8A9EBC]/30 text-[#F8FAFD] font-bold transition"
+    <HalftoneWordmarkFooter
+      wordmark="awsvitb"
+      label="AWS Student Builder Group"
+      meta={`©${new Date().getFullYear()} · VIT Bhopal University`}
+      columns={columns}
+      preset="cobalt"
+      palette={{
+        background: '#0F1A2E',
+        ink: '#F8FAFD',
+        warm: '#60A5FA',
+      }}
+      height="clamp(440px, 52vw, 540px)"
+      dotGap={5}
+      radius={85}
+      crop={0.08}
+      fontWeight={900}
+      bottomLeft={
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <span>Made with</span>
+          <Heart className="w-3.5 h-3.5 text-[#A855F7] fill-[#A855F7]" aria-label="love" />
+          <span>by</span>
+          <a
+            href="https://github.com/N-PCs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-current/40 underline-offset-4 hover:opacity-100 font-semibold"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#7DA7FF]" />
-            <span>Management Portal</span>
-          </button>
-        </div>
-        <p>&copy; {new Date().getFullYear()} AWS Student Builder Group. All rights reserved.</p>
-        <p>
-          Designed with <span className="text-[#8A9EBC]">&hearts;</span> for cloud enthusiasts.
-        </p>
-      </div>
-    </footer>
+            N-PCs
+          </a>
+          <span>and the tech team</span>
+        </span>
+      }
+      bottomRight={
+        <button
+          type="button"
+          onClick={() => onNavigate('admin')}
+          aria-label="Management Portal"
+          title="Management Portal"
+          className="p-1 text-[#E6EEF9]/20 hover:text-[#E6EEF9]/75 transition-colors"
+        >
+          <Lock className="w-3 h-3" />
+        </button>
+      }
+    />
   );
 };
 

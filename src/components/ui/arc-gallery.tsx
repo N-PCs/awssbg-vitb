@@ -13,6 +13,13 @@ export type ArcItem = {
   href?: string;
 };
 
+export type ArcLoadProgress = {
+  loaded: number;
+  total: number;
+  percent: number;
+  loadedBytes: number;
+};
+
 type Props = {
   items: ArcItem[];
   /** How far the strip curves when you scroll fast. 0 keeps it flat. */
@@ -33,6 +40,8 @@ type Props = {
   captionWeight?: number;
   /** The round button that follows the pointer over a panel. Leave it out for none. */
   cursor?: ReactNode;
+  /** Optional callback reporting lazy-loaded resource progress. */
+  onLoadProgress?: (progress: ArcLoadProgress) => void;
   /** Layers inside the screen, under the strip: a background, a heading. */
   children?: ReactNode;
   className?: string;
@@ -123,12 +132,14 @@ void main() {
  * into colour; stop, and it eases flat again. The pictures drift inside their frames as they cross the screen, the
  * panels wipe in one after another on load, and a round button follows the pointer over the panels.
  */
-export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 1.48, accent = "#9db4ff", ink = "rgba(255,255,255,0.7)", titleWeight = 500, captionWeight = 400, cursor, children, className = "" }: Props) {
+export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 1.48, accent = "#9db4ff", ink = "rgba(255,255,255,0.7)", titleWeight = 500, captionWeight = 400, cursor, onLoadProgress, children, className = "" }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const settings = useRef({ curve, split, parallax });
+  const progressCb = useRef(onLoadProgress);
   useEffect(() => {
     settings.current = { curve, split, parallax };
+    progressCb.current = onLoadProgress;
   });
 
   useEffect(() => {
@@ -179,18 +190,49 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     const U = { view: u("uView"), center: u("uCenter"), size: u("uSize"), bend: u("uBend"), dist: u("uDist"), split: u("uSplit"), reveal: u("uReveal"), text: u("uText"), photo: u("uPhoto"), img: u("uImg"), radius: u("uRadius"), aspect: u("uPhotoAspect"), par: u("uPar") };
 
     // Each panel has two textures: its name and caption drawn on a canvas, and the photo itself, so the photo can
-    // drift inside its frame while everything bends as one.
-    const pictures = items.map((it) => {
+    // drift inside its frame while everything bends as one. Images are lazy-loaded in priority order (visible first,
+    // then background queue) while reporting resource download progress.
+    const pictures = items.map(() => {
       const img = new Image();
       img.crossOrigin = "anonymous"; // so WebGL may read pictures from another server that allows it
       img.decoding = "async";
-      img.src = it.image;
       return img;
     });
+    const loadStates: Array<"idle" | "loading" | "loaded" | "error"> = items.map(() => "idle");
     const textures = items.map(() => gl.createTexture()!);
     const photos = items.map(() => gl.createTexture()!);
     // Set on cleanup, so late image loads from an unmounted run never write into textures that are gone.
     let disposed = false;
+
+    const reportProgress = () => {
+      if (disposed || !progressCb.current) return;
+      let loaded = 0;
+      let loadedBytes = 0;
+      for (let i = 0; i < n; i++) {
+        if (loadStates[i] === "loaded" || loadStates[i] === "error") {
+          loaded++;
+          if (loadStates[i] === "loaded" && typeof performance !== "undefined" && performance.getEntriesByName) {
+            const entries = performance.getEntriesByName(pictures[i].src) as PerformanceResourceTiming[];
+            const last = entries[entries.length - 1];
+            if (last) {
+              loadedBytes += last.transferSize || last.encodedBodySize || 0;
+            }
+          }
+        }
+      }
+      progressCb.current({
+        loaded,
+        total: n,
+        percent: n > 0 ? Math.round((loaded / n) * 100) : 100,
+        loadedBytes,
+      });
+    };
+
+    const ensureLoaded = (i: number) => {
+      if (disposed || i < 0 || i >= n || loadStates[i] !== "idle") return;
+      loadStates[i] = "loading";
+      pictures[i].src = items[i].image;
+    };
     const upload = (i: number) => {
       const img = pictures[i];
       if (disposed || !img.complete || !img.naturalWidth) return;
@@ -220,11 +262,13 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       c.width = cw;
       c.height = ch;
       const g = c.getContext("2d")!;
-      const name = size.name * dpr;
-      g.font = `${titleWeight} ${name}px ${family}`;
-      g.fillStyle = accent;
-      g.textBaseline = "top";
-      g.fillText(it.title, 0, 0);
+      if (it.title) {
+        const name = size.name * dpr;
+        g.font = `${titleWeight} ${name}px ${family}`;
+        g.fillStyle = accent;
+        g.textBaseline = "top";
+        g.fillText(it.title, 0, 0);
+      }
       const top = size.top * dpr;
       const ih = size.img * dpr;
       if (it.caption) {
@@ -346,6 +390,10 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       const since = reduced ? 99 : (performance.now() - born) / 1000;
       const base = Math.floor(pos.x);
       const reach = Math.ceil((W / 2 + size.w) / stepPx) + 1;
+      for (let k = base - reach - 1; k <= base + reach + 1; k++) {
+        const idxNear = ((k % n) + n) % n;
+        ensureLoaded(idxNear);
+      }
       for (let k = base - reach; k <= base + reach; k++) {
         const i = ((k % n) + n) % n;
         const x = (k - pos.x) * stepPx;
@@ -409,18 +457,49 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
 
     layout();
     const loaders = pictures.map((img, i) => {
-      const fn = () => {
+      const onLoad = () => {
+        loadStates[i] = "loaded";
         upload(i);
+        reportProgress();
         wake();
       };
-      img.addEventListener("load", fn);
-      return fn;
+      const onError = () => {
+        loadStates[i] = "error";
+        reportProgress();
+        wake();
+      };
+      img.addEventListener("load", onLoad);
+      img.addEventListener("error", onError);
+      return { onLoad, onError };
     });
-    // The reveal starts once the pictures and the type are ready, so nothing pops in half drawn.
-    Promise.all([document.fonts.ready, ...pictures.map((img) => img.decode().catch(() => undefined))]).then(() => {
+
+    // Prioritize initial visible panels around index 0, then progressively lazy-load the rest.
+    const initialIndices = Array.from(new Set([0, 1, 2, n - 1, n - 2].filter((idx) => idx >= 0 && idx < n)));
+    initialIndices.forEach((idx) => ensureLoaded(idx));
+    reportProgress();
+
+    const bgInterval = window.setInterval(() => {
+      if (disposed) return;
+      let startedBatch = 0;
+      for (let i = 0; i < n && startedBatch < 2; i++) {
+        if (loadStates[i] === "idle") {
+          ensureLoaded(i);
+          startedBatch++;
+        }
+      }
+      if (startedBatch === 0) {
+        window.clearInterval(bgInterval);
+      }
+    }, 280);
+
+    // The reveal starts once the initial visible pictures and the type are ready, so nothing pops in half drawn.
+    Promise.all([
+      document.fonts.ready,
+      ...initialIndices.map((idx) => pictures[idx].decode().catch(() => undefined)),
+    ]).then(() => {
       if (disposed) return;
       paintAll();
-      items.forEach((_, i) => upload(i));
+      initialIndices.forEach((idx) => upload(idx));
       born = performance.now();
       wake();
     });
@@ -517,7 +596,11 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     el.addEventListener("click", onClick);
     return () => {
       disposed = true;
-      pictures.forEach((img, i) => img.removeEventListener("load", loaders[i]));
+      window.clearInterval(bgInterval);
+      pictures.forEach((img, i) => {
+        img.removeEventListener("load", loaders[i].onLoad);
+        img.removeEventListener("error", loaders[i].onError);
+      });
       cancelAnimationFrame(raf);
       io.disconnect();
       clearTimeout(timer);

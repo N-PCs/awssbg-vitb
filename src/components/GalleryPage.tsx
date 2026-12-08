@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import DockNavbar from './DockNavbar';
-import { ArcGallery, type ArcItem } from './ui/arc-gallery';
+import { ArcGallery, type ArcItem, type ArcLoadProgress } from './ui/arc-gallery';
 import { getGalleryMediaUrl } from '../utils/assets';
 
 interface GalleryPageProps {
@@ -60,33 +60,33 @@ const RAW_GALLERY_ITEMS = [
   },
   {
     file: '1.JPG',
-    title: 'Campus Cloud Keynote',
-    caption: 'AWS Student Builder Group — Campus Cloud Keynote',
+    title: 'Organizers & Speakers',
+    caption: 'AWS Cloud Club VIT Bhopal team with guest speakers and faculty on stage',
   },
   {
     file: '2.JPG',
-    title: 'Cloud Lab Session',
-    caption: 'Interactive Hands-on Cloud Lab & Architecture Session',
+    title: 'Leads & Guest Speakers',
+    caption: 'Club leads alongside AWS community speakers after the keynote',
   },
   {
     file: '3.JPG',
-    title: 'Peer Mentoring',
-    caption: 'Community Builders Networking & Peer Mentoring',
+    title: 'Auditorium Selfie',
+    caption: 'Speaker capturing a selfie with the full auditorium at VIT Bhopal',
   },
   {
     file: '5.JPG',
-    title: 'Speaker Spotlight',
-    caption: 'Student Speaker Spotlight & Certification Guidance',
+    title: 'Club Team & Faculty',
+    caption: 'AWS Cloud Club VIT Bhopal members and faculty coordinators in the auditorium',
   },
   {
     file: '6.jpg',
-    title: 'VIT Bhopal Workshop',
-    caption: 'Full-House Workshop Session at VIT Bhopal',
+    title: 'Builders Community',
+    caption: 'AWS Student Builder Group VIT Bhopal organizers and members together',
   },
   {
     file: '8.JPG',
-    title: 'Core Organizers',
-    caption: 'AWS SBG VITB Core Organizers & Volunteers',
+    title: 'Speaker Felicitation',
+    caption: 'Presenting AWS appreciation mementos to guest speakers on stage',
   },
 ];
 
@@ -96,7 +96,23 @@ const GALLERY_ARC_ITEMS: ArcItem[] = RAW_GALLERY_ITEMS.map((item) => ({
   caption: item.caption,
 }));
 
+function formatBytes(bytes: number): string {
+  if (bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 const GalleryPage: React.FC<GalleryPageProps> = ({ onNavigate }) => {
+  const [loadProgress, setLoadProgress] = useState<ArcLoadProgress>({
+    loaded: 0,
+    total: GALLERY_ARC_ITEMS.length,
+    percent: 0,
+    loadedBytes: 0,
+  });
+  const bytesLabel = formatBytes(loadProgress.loadedBytes);
+  const isComplete = loadProgress.loaded >= loadProgress.total && loadProgress.total > 0;
+
   return (
     <div
       className="min-h-svh w-full bg-[#111111] text-[#f2f2f2] overflow-hidden"
@@ -114,19 +130,41 @@ const GalleryPage: React.FC<GalleryPageProps> = ({ onNavigate }) => {
           ink="rgba(242,242,242,0.66)"
           titleWeight={500}
           captionWeight={400}
+          onLoadProgress={setLoadProgress}
           cursor={
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f2f2f2] text-[12px] font-semibold text-[#111111] shadow-[0_16px_36px_-12px_rgba(0,0,0,0.7)]">
               Drag
             </span>
           }
         >
-          <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto max-w-[1448px] px-5 pt-24 sm:pt-28 md:px-8">
-            <h1 className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.09] font-medium tracking-[-0.025em]">
-              AWS SBG Gallery.{' '}
-              <span className="text-[#8e8e93] pointer-coarse:hidden">Scroll or Drag.</span>
-              <span className="hidden text-[#8e8e93] pointer-coarse:inline">Swipe to Browse.</span>
-            </h1>
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[1448px] px-5 pt-20 sm:pt-28 md:px-8">
+            <div>
+              <h1 className="text-[clamp(1.65rem,3.6vw,2.75rem)] leading-[1.09] font-medium tracking-[-0.025em]">
+                AWS SBG Gallery.{' '}
+                <span className="hidden md:inline text-[#8e8e93]">Scroll or Drag.</span>
+                <span className="inline md:hidden text-[#8e8e93]">Swipe to Browse.</span>
+              </h1>
+              <p className="mt-1.5 text-xs text-[#a1a1aa] md:hidden flex items-center gap-1.5">
+                <span aria-hidden="true">&larr;</span>
+                <span>Swipe left or right across the screen to explore photos</span>
+                <span aria-hidden="true">&rarr;</span>
+              </p>
+            </div>
           </div>
+
+          {!isComplete && (
+            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+              <div className="flex flex-col items-center gap-3 rounded-2xl bg-[#18181b]/85 border border-white/10 px-6 py-5 backdrop-blur-md shadow-2xl">
+                <span
+                  className="h-9 w-9 rounded-full border-[3px] border-white/15 border-t-[#60A5FA] animate-spin"
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-medium tabular-nums text-[#e4e4e7] whitespace-nowrap">
+                  {loadProgress.percent}%{bytesLabel ? ` · ${bytesLabel}` : ''}
+                </span>
+              </div>
+            </div>
+          )}
         </ArcGallery>
       </main>
     </div>

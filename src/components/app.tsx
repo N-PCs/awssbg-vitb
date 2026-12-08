@@ -15,12 +15,13 @@ import type {
 
 const CommunityDayPage = lazy(() => import('./CommunityDayPage'));
 const About = lazy(() => import('./about'));
+const AboutOverviewPage = lazy(() => import('./AboutOverviewPage'));
 const RecruitmentPage = lazy(() => import('./RecruitmentPage'));
 const ManagementPanel = lazy(() => import('./ManagementPanel'));
 const GalleryPage = lazy(() => import('./GalleryPage'));
 const EventModal = lazy(() => import('./EventModal'));
 
-type PageRoute = 'home' | 'about' | 'recruitment' | 'admin' | 'community-day' | 'gallery';
+type PageRoute = 'home' | 'about' | 'overview' | 'recruitment' | 'admin' | 'community-day' | 'gallery';
 
 const SCROLL_TARGETS: Record<string, string> = {
   connect: 'contact',
@@ -31,6 +32,7 @@ const SCROLL_TARGETS: Record<string, string> = {
 
 function resolvePageFromPath(pathname: string): PageRoute {
   const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (clean === 'overview' || clean === 'about-us') return 'overview';
   if (clean === 'about' || clean === 'team') return 'about';
   if (clean === 'recruitment' || clean === 'join') return 'recruitment';
   if (clean === 'admin' || clean === 'portal') return 'admin';
@@ -88,7 +90,11 @@ function AppContent() {
       ? 'AWS Student Community Day — VIT Bhopal'
       : currentPage === 'gallery'
         ? 'Gallery — AWS SBG VITB'
-        : 'AWS SBG - VITB';
+        : currentPage === 'overview'
+          ? 'About — AWS SBG VITB'
+          : currentPage === 'about'
+            ? 'Team — AWS SBG VITB'
+            : 'AWS SBG - VITB';
   }, [currentPage]);
 
   useEffect(() => {
@@ -181,9 +187,11 @@ function AppContent() {
       }
 
       const nextPage: PageRoute =
-        normalized === 'about' || normalized === 'team' || normalized === 'overview' || normalized === 'about-section'
-          ? 'about'
-          : normalized === 'recruitment' || normalized === 'join'
+        normalized === 'overview' || normalized === 'about-section'
+          ? 'overview'
+          : normalized === 'about' || normalized === 'team'
+            ? 'about'
+            : normalized === 'recruitment' || normalized === 'join'
             ? 'recruitment'
             : normalized === 'admin' || normalized === 'portal'
               ? 'admin'
@@ -238,6 +246,7 @@ function AppContent() {
           />
         )}
         <Suspense fallback={<div className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220]" />}>
+          {currentPage === 'overview' && <AboutOverviewPage onNavigate={handleNavigation} />}
           {currentPage === 'about' && <About onNavigate={handleNavigation} />}
           {currentPage === 'gallery' && <GalleryPage onNavigate={handleNavigation} />}
           {currentPage === 'recruitment' && (
