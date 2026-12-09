@@ -9,7 +9,7 @@ interface AboutProps {
 }
 
 const TEAM_SECTIONS = [
-  { title: "Technical Team", image: getImageUrl("techteam.png") },
+  { title: "Technical Team", image: getImageUrl("technical-team.png") },
   { title: "Design Team", image: getImageUrl("designteam.png") },
   { title: "Event Management Team", image: getImageUrl("event team .png") },
   { title: "PR and Outreach Team", image: getImageUrl("pr team.png") },
@@ -35,47 +35,16 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
               Admin <span className="text-[#2B5797] dark:text-[#60A5FA]">Board</span>
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 sm:gap-6 justify-items-center">
-              {[
-                {
-                  img: getImageUrl("shreyansh.png"),
-                  name: "Shreyansh Uttam",
-                  role: "Team Leader",
-                  desc: "Leading the AWS Student Builder Group.",
-                },
-                {
-                  img: getImageUrl("aditya-naganathan.png"),
-                  name: "Aditya Naganathan",
-                  role: "General Secretary",
-                  desc: "Coordinating the team's initiatives and operations.",
-                },
-                {
-                  img: getImageUrl("arsh.png"),
-                  name: "Arsh Bakshi",
-                  role: "Joint Secretary",
-                  desc: "Supporting coordination and team activities.",
-                },
-                {
-                  img: getImageUrl("navya-shrivastava.png"),
-                  name: "Navya Shrivastava",
-                  role: "Board Member",
-                  desc: "Contributing to the leadership and direction of the team.",
-                },
-              ].map((member, i) => (
-                <div
-                  key={i}
-                  className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-6 rounded-xl text-center w-full max-w-xs flex flex-col items-center hover:border-[#2B5797] dark:hover:border-[#60A5FA] shadow-sm hover:shadow-lg hover:shadow-[#2B5797]/10 transition duration-200 transform hover:-translate-y-1"
-                >
-                  <div className="w-28 h-28 sm:w-32 sm:h-32 mb-4 rounded-full overflow-hidden border-2 border-[#8A9EBC]/60 dark:border-[#334A6E] shadow-sm">
-                    <img src={member.img} alt={member.name} className="object-cover w-full h-full" loading="lazy" />
-                  </div>
-                  <h3 className="text-xl text-[#1B2C4E] dark:text-[#E6EEF9] mb-1 tracking-wide" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-                    {member.name}
-                  </h3>
-                  <p className="text-sm font-bold text-[#2B5797] dark:text-[#60A5FA] mb-2">{member.role}</p>
-                  <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/80 leading-relaxed">{member.desc}</p>
-                </div>
-              ))}
+            <div className="max-w-4xl mx-auto">
+              <div className="bg-[#D8E3F2]/50 dark:bg-[#162238] rounded-2xl overflow-hidden border border-[#8A9EBC]/45 dark:border-[#243554] shadow-sm">
+                <img
+                  src={getImageUrl("Team_Collage_Admin_Panel.png")}
+                  alt="AWS SBG Admin Board Members"
+                  className="w-full h-auto object-contain"
+                  style={{ maxHeight: "700px" }}
+                  loading="lazy"
+                />
+              </div>
             </div>
           </div>
         </section>
