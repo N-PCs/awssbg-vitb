@@ -2,10 +2,10 @@ import cloudinaryManifest from './cloudinaryManifest.json';
 
 const manifest = cloudinaryManifest as Record<string, string>;
 
-// Keep tiny lazy fallback map only for offline/unlisted assets without bloating the main bundle
+// Eager URL map ensures unlisted local assets still resolve to hashed /assets/ URLs in production builds
 const imageModules = import.meta.glob<string>(
   '/src/assets/images/**/*.{png,jpg,jpeg,webp,svg,mp4,JPG}',
-  { eager: false, query: '?url', import: 'default' }
+  { eager: true, query: '?url', import: 'default' }
 );
 
 export function getImageUrl(pathOrName: string): string {
@@ -15,8 +15,8 @@ export function getImageUrl(pathOrName: string): string {
     return manifest[manifestKey];
   }
   const exactKey = `/src/assets/images/${filename}`;
-  if (exactKey in imageModules) {
-    return exactKey;
+  if (imageModules[exactKey]) {
+    return imageModules[exactKey];
   }
   return `/src/assets/images/${filename}`;
 }
