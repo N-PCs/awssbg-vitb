@@ -32,19 +32,9 @@ h4, h5, h6 {
   display: inline-block;
 }
 
-/* Scrollbar fallback for browsers without scrollbar-color */
-@supports not (scrollbar-color: auto) {
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 4px;
-  }
+/* Hide native vertical scrollbar in favor of top horizontal scroll progress bar */
+::-webkit-scrollbar {
+  display: none;
 }
 
 /* Scrolling gallery animation */

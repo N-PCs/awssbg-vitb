@@ -22,7 +22,12 @@ export function getImageUrl(pathOrName: string): string {
 }
 
 export function getGalleryMediaUrl(pathOrName: string, variant: 'main' | 'thumb' = 'main'): string {
-  const url = getImageUrl(pathOrName);
+  const filename = pathOrName.replace(/^\/?(src\/assets\/images\/|images\/)/, '');
+  const manifestKey = `images/${filename}`;
+  if (!manifest[manifestKey]) {
+    return `/gallery%20images/${encodeURIComponent(filename)}`;
+  }
+  const url = manifest[manifestKey];
   if (!url.includes('res.cloudinary.com') || url.includes('/video/upload/')) {
     return url;
   }

@@ -1158,6 +1158,8 @@
   color: #fff;
   font-size: 0.7rem;
   font-weight: 800;
+  object-fit: cover;
+  overflow: hidden;
 }
 
 .cd-footer-brand div {

@@ -5,7 +5,7 @@ import SiteFooter from "./SiteFooter";
 import { SocialCard, InstagramIcon, LinkedInIcon, MeetupIcon } from "./ui/social-card";
 import GlassFolder, { type FolderArt, type FolderFile, type FolderTechLogo } from "./ui/glass-folder-cards";
 import { getServiceUrl } from "../utils/assets";
-import communityDayTeamWebp from "../assets/images/community-day-team.webp";
+import aboutGroupWebp from "../assets/images/about-group.webp";
 import "../styles/about.css";
 
 interface AboutOverviewPageProps {
@@ -402,7 +402,7 @@ const AboutOverviewPage: React.FC<AboutOverviewPageProps> = ({ onNavigate }) => 
             <div className="mb-10 sm:mb-12 max-w-4xl mx-auto overflow-hidden rounded-2xl border border-[#D8E3F2] dark:border-[#243554] bg-white dark:bg-[#111B2E] shadow-md">
               <div className="relative w-full overflow-hidden">
                 <img
-                  src={communityDayTeamWebp}
+                  src={aboutGroupWebp}
                   alt="AWS Student Builder Group VIT Bhopal community members"
                   className="h-auto w-full object-contain"
                   loading="eager"

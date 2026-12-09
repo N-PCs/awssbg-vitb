@@ -30,6 +30,8 @@ export interface HalftoneWordmarkFooterProps {
   wordmark?: string
   /** Top-left studio line. */
   label?: string
+  /** Optional logo image rendered beside the brand label. */
+  logoSrc?: string
   /** The muted line under it. */
   meta?: string
   /** Link columns along the top. */
@@ -167,6 +169,7 @@ const HWF_CSS = `
 export default function HalftoneWordmarkFooter({
   wordmark = "halden",
   label = "Halden Studio",
+  logoSrc,
   meta = "©2026 · Oslo / Lisbon",
   columns = DEFAULT_COLUMNS,
   backToTop = true,
@@ -450,8 +453,19 @@ export default function HalftoneWordmarkFooter({
       <span className="hwf-sr">{wordmark}</span>
       <div className="hwf-top">
         <div className="hwf-brand">
-          <strong>{label}</strong>
-          <span>{meta}</span>
+          <div className="flex items-center gap-3">
+            {logoSrc ? (
+              <img
+                src={logoSrc}
+                alt=""
+                className="w-9 h-9 rounded-lg object-cover shrink-0 border border-white/15"
+              />
+            ) : null}
+            <div className="flex flex-col">
+              <strong>{label}</strong>
+              <span>{meta}</span>
+            </div>
+          </div>
         </div>
         {columns.map((col) => (
           <nav className="hwf-col" key={col.title} aria-label={col.title}>

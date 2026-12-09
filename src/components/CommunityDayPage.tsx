@@ -421,7 +421,6 @@ function CommunityDayPage({
         <section className="cd-hero" aria-labelledby="event-title">
           <div className="cd-hero-inner">
             <div className="cd-hero-copy">
-              <span className="cd-eyebrow"><span className="cd-live-dot" /> 24 Dec 2026 <span aria-hidden="true">•</span> Auditorium AB-1, VIT Bhopal</span>
               <h1 id="event-title">AWS Student<br /><span>Community Day</span></h1>
               <p className="cd-hero-subtitle">Flagship Campus Cloud Summit — Free Pass &amp; Premium Pass (₹{premiumPrice})</p>
               <p className="cd-hero-description">Keynotes, hands-on AWS workshops, and builder networking at VIT Bhopal.</p>
@@ -667,9 +666,8 @@ function CommunityDayPage({
                   spotlight={0.45}
                   glow={0.35}
                   radius={14}
-                  className={`cd-pass-card !w-full !h-auto !place-items-stretch cursor-pointer transition ${
-                    selectedPass === 'free' ? 'ring-2 ring-[#2B5797] ring-offset-2' : 'opacity-90 hover:opacity-100'
-                  }`}
+                  className={`cd-pass-card !w-full !h-auto !place-items-stretch cursor-pointer transition ${selectedPass === 'free' ? 'ring-2 ring-[#2B5797] ring-offset-2' : 'opacity-90 hover:opacity-100'
+                    }`}
                   style={{ overflow: 'hidden' }}
                 >
                   <div
@@ -726,9 +724,8 @@ function CommunityDayPage({
                   glow={0.55}
                   radius={14}
                   introDelay={120}
-                  className={`cd-pass-card cd-pass-card-featured !w-full !h-auto !place-items-stretch cursor-pointer transition ${
-                    selectedPass === 'premium' ? 'ring-2 ring-amber-400 ring-offset-2' : 'opacity-90 hover:opacity-100'
-                  }`}
+                  className={`cd-pass-card cd-pass-card-featured !w-full !h-auto !place-items-stretch cursor-pointer transition ${selectedPass === 'premium' ? 'ring-2 ring-amber-400 ring-offset-2' : 'opacity-90 hover:opacity-100'
+                    }`}
                   style={{
                     '--pixel-card-surface': 'linear-gradient(160deg, #1B2C4E 0%, #0F172A 100%)',
                     '--pixel-card-edge': 'rgba(251, 191, 36, 0.35)',
@@ -761,11 +758,10 @@ function CommunityDayPage({
                       </ul>
                     </div>
                     <button
-                      className={`cd-button cd-button-primary ${
-                        selectedPass === 'premium'
-                          ? '!bg-amber-400 !text-[#0F172A] hover:!bg-amber-300'
-                          : '!bg-white/15 !text-white hover:!bg-amber-400 hover:!text-[#0F172A]'
-                      }`}
+                      className={`cd-button cd-button-primary ${selectedPass === 'premium'
+                        ? '!bg-amber-400 !text-[#0F172A] hover:!bg-amber-300'
+                        : '!bg-white/15 !text-white hover:!bg-amber-400 hover:!text-[#0F172A]'
+                        }`}
                       type="button"
                       aria-pressed={selectedPass === 'premium'}
                       onClick={(e) => {
@@ -818,11 +814,10 @@ function CommunityDayPage({
                   <h3 id="book-form-heading" className="text-base font-bold text-[#1B2C4E]">
                     Step 3: Registration Details
                   </h3>
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${
-                    selectedPass === 'premium'
-                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                      : 'bg-[#D8E3F2]/70 text-[#1B2C4E] border border-[#8A9EBC]/40'
-                  }`}>
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${selectedPass === 'premium'
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                    : 'bg-[#D8E3F2]/70 text-[#1B2C4E] border border-[#8A9EBC]/40'
+                    }`}>
                     {selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'}
                   </span>
                 </div>
@@ -1139,10 +1134,10 @@ function CommunityDayPage({
 
       <footer className="cd-footer">
         <div className="cd-footer-inner">
-          <div className="cd-footer-brand"><span className="cd-footer-monogram">AWS</span><div><strong>AWS Student Builder Group</strong><span>VIT Bhopal</span></div></div>
-        <p>24 Dec 2026 <span aria-hidden="true">·</span> Auditorium AB-1, VIT Bhopal</p>
-        <a href="/" onClick={(e) => goHome(e, 'home')}>AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
-    </div>
+          <div className="cd-footer-brand"><img src="/favicon.png" alt="AWS Student Builder Group" className="cd-footer-monogram" /><div><strong>AWS Student Builder Group</strong><span>VIT Bhopal</span></div></div>
+          <p>24 Dec 2026 <span aria-hidden="true">·</span> Auditorium AB-1, VIT Bhopal</p>
+          <a href="/" onClick={(e) => goHome(e, 'home')}>AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
+        </div>
       </footer >
     </div >
   );

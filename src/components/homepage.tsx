@@ -511,12 +511,11 @@ const Homepage: React.FC<HomepageProps> = ({
                 Event Leads &amp; Inquiries
               </h2>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] p-5 rounded-xl shadow-sm">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#2B5797] dark:text-[#60A5FA] mb-1">Event Leads</h3>
                 <p className="text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9]">Shreyansh Uttam • 7905170950</p>
-                <p className="text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] mt-1">Navya Srivastava • 9262349432</p>
+                <p className="text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] mt-1">Navya Gupta • 81711 80217</p>
               </div>
               <div className="bg-[#F8FAFD] dark:bg-[#162238] border border-[#8A9EBC]/45 dark:border-[#243554] p-5 rounded-xl shadow-sm">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#2B5797] dark:text-[#60A5FA] mb-1">Email</h3>

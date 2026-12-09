@@ -42,6 +42,8 @@ type Props = {
   cursor?: ReactNode;
   /** Optional callback reporting lazy-loaded resource progress. */
   onLoadProgress?: (progress: ArcLoadProgress) => void;
+  /** Optional callback when a panel is clicked/tapped. */
+  onSelect?: (index: number, item: ArcItem) => void;
   /** Layers inside the screen, under the strip: a background, a heading. */
   children?: ReactNode;
   className?: string;
@@ -93,7 +95,7 @@ out vec4 o;
 vec2 photoUv(vec2 local) {
   float rect = uImg.z / uImg.w;
   vec2 fit = rect > uPhotoAspect ? vec2(1.0, uPhotoAspect / rect) : vec2(rect / uPhotoAspect, 1.0);
-  fit /= 1.38;
+  fit /= 1.06;
   return (local - 0.5) * fit + 0.5 + vec2(uPar * (1.0 - fit.x) * 0.5, 0.0);
 }
 
@@ -132,14 +134,16 @@ void main() {
  * into colour; stop, and it eases flat again. The pictures drift inside their frames as they cross the screen, the
  * panels wipe in one after another on load, and a round button follows the pointer over the panels.
  */
-export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 1.48, accent = "#9db4ff", ink = "rgba(255,255,255,0.7)", titleWeight = 500, captionWeight = 400, cursor, onLoadProgress, children, className = "" }: Props) {
+export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 1.48, accent = "#9db4ff", ink = "rgba(255,255,255,0.7)", titleWeight = 500, captionWeight = 400, cursor, onLoadProgress, onSelect, children, className = "" }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const settings = useRef({ curve, split, parallax });
   const progressCb = useRef(onLoadProgress);
+  const selectCb = useRef(onSelect);
   useEffect(() => {
     settings.current = { curve, split, parallax };
     progressCb.current = onLoadProgress;
+    selectCb.current = onSelect;
   });
 
   useEffect(() => {
@@ -573,8 +577,14 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
         const hit = hits.find((h) => Math.abs(tx - h.x) < size.w / 2 && ty > top && ty < top + size.img);
         if (hit) at = hit.i;
       }
-      const href = at >= 0 ? items[at].href : undefined;
-      if (href) window.location.assign(href);
+      if (at >= 0) {
+        if (selectCb.current) {
+          selectCb.current(at, items[at]);
+          return;
+        }
+        const href = items[at].href;
+        if (href) window.location.assign(href);
+      }
     };
     // The wheel or trackpad over the section moves the strip, either way, without end.
     const onWheel = (e: WheelEvent) => {

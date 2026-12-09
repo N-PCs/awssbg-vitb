@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Megaphone, ArrowRight, ChevronLeft, ChevronRight, Clock, Sparkles, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { AnnouncementRecord, SystemSettings } from '../shared/types';
 
 interface AnnouncementBannerProps {
@@ -81,32 +81,20 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
       onClick={() => setDismissed(true)}
     >
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-[#60A5FA]/30 bg-gradient-to-br from-[#1B2C4E] via-[#12203A] to-[#0B1220] text-[#F8FAFD] shadow-[0_32px_80px_-20px_rgba(0,0,0,0.85),0_0_48px_-12px_rgba(43,87,151,0.6)]"
+        className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-white/15 bg-[#0F1A2E] text-[#F8FAFD] shadow-[0_32px_80px_-20px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top gradient shimmer accent */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#60A5FA] via-[#FBBF24] to-[#2B5797]" />
-
-        {/* Subtle ambient glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-[#2B5797]/35 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl"
-        />
+        {/* Top cobalt accent bar matching footer */}
+        <div className="h-1 w-full bg-gradient-to-r from-[#2B5797] via-[#60A5FA] to-[#2B5797]" />
 
         <div className="relative p-6 sm:p-8 space-y-5">
           {/* Header row: badge + close */}
           <div className="flex items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold uppercase tracking-widest">
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2.5">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#60A5FA]/15 border border-[#60A5FA]/35 text-[#60A5FA] text-[10px] font-bold uppercase tracking-widest">
                 {badge}
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#93C5FD]">
-                <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#F8FAFD]/60">
                 Announcement
               </span>
             </div>
@@ -115,7 +103,7 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
               type="button"
               onClick={() => setDismissed(true)}
               aria-label="Dismiss announcement"
-              className="p-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-[#CBD5E1] hover:text-white transition"
+              className="p-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-[#F8FAFD]/70 hover:text-[#F8FAFD] transition cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -125,25 +113,24 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
           <div className="space-y-2.5">
             <h2
               id="announcement-popup-title"
-              className="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug break-words"
+              className="text-xl sm:text-2xl font-bold tracking-tight text-[#F8FAFD] leading-snug break-words"
             >
               {headline}
             </h2>
             {subBody && (
-              <p className="text-xs sm:text-sm text-[#D8E3F2]/85 leading-relaxed break-words">
+              <p className="text-xs sm:text-sm text-[#F8FAFD]/75 leading-relaxed break-words">
                 {subBody}
               </p>
             )}
             {settings.isHiringOpen && countdown && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2B5797]/40 border border-[#60A5FA]/30 text-xs text-[#E6EEF9] font-semibold">
-                <Clock className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+              <div className="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/5 border border-white/12 text-xs text-[#F8FAFD]/85 font-medium">
                 <span>Recruitment window closes in {countdown}</span>
               </div>
             )}
           </div>
 
           {/* Footer actions */}
-          <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10">
+          <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/12">
             <div className="flex items-center gap-2">
               {activeList.length > 1 && (
                 <div className="flex items-center gap-1">
@@ -151,18 +138,18 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
                     type="button"
                     onClick={() => setIdx((i) => (i - 1 + activeList.length) % activeList.length)}
                     aria-label="Previous announcement"
-                    className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#D8E3F2] transition"
+                    className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#F8FAFD]/80 transition cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="text-[11px] text-[#D8E3F2] font-bold px-1">
+                  <span className="text-[11px] text-[#F8FAFD]/80 font-semibold px-1 tabular-nums">
                     {(idx % activeList.length) + 1}/{activeList.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => setIdx((i) => (i + 1) % activeList.length)}
                     aria-label="Next announcement"
-                    className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#D8E3F2] transition"
+                    className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#F8FAFD]/80 transition cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -171,7 +158,7 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
               <button
                 type="button"
                 onClick={() => setDismissed(true)}
-                className="text-xs font-semibold text-[#94A3B8] hover:text-white transition px-2 py-1"
+                className="text-xs font-medium text-[#F8FAFD]/60 hover:text-[#F8FAFD] transition px-2 py-1 cursor-pointer"
               >
                 Maybe later
               </button>
@@ -183,7 +170,7 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
                 setDismissed(true);
                 onAction(ctaTarget);
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-[#0B1220] text-xs sm:text-sm font-extrabold shadow-lg shadow-amber-500/20 hover:-translate-y-0.5 transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] text-[#0F1A2E] text-xs sm:text-sm font-bold shadow-lg shadow-[#60A5FA]/15 transition cursor-pointer"
             >
               <span>{ctaLabel}</span>
               <ArrowRight className="w-4 h-4" />

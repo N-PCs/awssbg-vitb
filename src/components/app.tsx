@@ -4,6 +4,8 @@ import 'lenis/dist/lenis.css';
 import Homepage from './homepage';
 import ErrorBoundary from './ErrorBoundary';
 import IntroSplash, { IntroPhaseContext, type IntroSplashPhase } from './IntroSplash';
+import ScrollProgressBar from './ui/scroll-progress-bar';
+import GtaHalftoneCursor from './ui/gta-halftone-cursor';
 import { apiClient, readCachedPublicBootstrap } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import type {
@@ -221,6 +223,8 @@ function AppContent() {
   if (currentPage === 'community-day') {
     return (
       <Suspense fallback={<div className="min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220]" />}>
+        <GtaHalftoneCursor />
+        <ScrollProgressBar />
         <CommunityDayPage
           event={activeCommunityDayEvent}
           settings={settings}
@@ -234,6 +238,8 @@ function AppContent() {
   return (
     <IntroPhaseContext.Provider value={introPhase}>
       <div className="App min-h-screen bg-[#F8FAFD] dark:bg-[#0B1220] text-[#1B2C4E] dark:text-[#E6EEF9] transition-colors duration-200">
+        <GtaHalftoneCursor />
+        <ScrollProgressBar />
         {currentPage !== 'admin' && <IntroSplash onPhaseChange={setIntroPhase} />}
 
         {currentPage === 'home' && (

@@ -56,6 +56,7 @@ const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate }) => {
     <HalftoneWordmarkFooter
       wordmark="awsvitb"
       label="AWS Student Builder Group"
+      logoSrc="/favicon.png"
       meta={`©${new Date().getFullYear()} · VIT Bhopal University`}
       columns={columns}
       preset="cobalt"

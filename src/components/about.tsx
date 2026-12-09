@@ -35,13 +35,12 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
               Admin <span className="text-[#2B5797] dark:text-[#60A5FA]">Board</span>
             </h2>
 
-            <div className="max-w-4xl mx-auto">
+            <div className="w-fit max-w-4xl mx-auto">
               <div className="bg-[#D8E3F2]/50 dark:bg-[#162238] rounded-2xl overflow-hidden border border-[#8A9EBC]/45 dark:border-[#243554] shadow-sm">
                 <img
                   src={getImageUrl("Team_Collage_Admin_Panel.png")}
                   alt="AWS SBG Admin Board Members"
-                  className="w-full h-auto object-contain"
-                  style={{ maxHeight: "700px" }}
+                  className="block max-w-full w-auto h-auto max-h-[700px]"
                   loading="lazy"
                 />
               </div>
