@@ -2,6 +2,8 @@ import React from "react";
 import DockNavbar from "./DockNavbar";
 import SiteFooter from "./SiteFooter";
 import { getImageUrl } from "../utils/assets";
+import adminBoardImg from "../assets/images/Team_Collage_Admin_Panel.png";
+import technicalTeamImg from "../assets/images/technical-team.png";
 import "../styles/about.css";
 
 interface AboutProps {
@@ -9,7 +11,7 @@ interface AboutProps {
 }
 
 const TEAM_SECTIONS = [
-  { title: "Technical Team", image: getImageUrl("technical-team.png") },
+  { title: "Technical Team", image: technicalTeamImg },
   { title: "Design Team", image: getImageUrl("designteam.png") },
   { title: "Event Management Team", image: getImageUrl("event team .png") },
   { title: "PR and Outreach Team", image: getImageUrl("pr team.png") },
@@ -38,7 +40,7 @@ const About: React.FC<AboutProps> = ({ onNavigate }) => {
             <div className="w-fit max-w-4xl mx-auto">
               <div className="bg-[#D8E3F2]/50 dark:bg-[#162238] rounded-2xl overflow-hidden border border-[#8A9EBC]/45 dark:border-[#243554] shadow-sm">
                 <img
-                  src={getImageUrl("Team_Collage_Admin_Panel.png")}
+                  src={adminBoardImg}
                   alt="AWS SBG Admin Board Members"
                   className="block max-w-full w-auto h-auto max-h-[700px]"
                   loading="lazy"
