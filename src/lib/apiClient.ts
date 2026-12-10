@@ -11,6 +11,9 @@ import type {
   FinanceType,
   ParticipantDetails,
   PassType,
+  PremiumQueuePublicSummary,
+  PremiumQueueRecord,
+  PremiumQueueStatus,
   PublicTicketVerification,
   RecruitmentDomain,
   RegistrationMode,
@@ -1220,5 +1223,78 @@ export const apiClient = {
       body: JSON.stringify({ snapshot }),
     });
     return res.result;
+  },
+
+  async getPremiumQueueSummary(eventId: string): Promise<PremiumQueuePublicSummary> {
+    if (!isSupabaseClientConfigured()) {
+      const actor = fallbackStore.getCurrentActor();
+      return fallbackStore.getPremiumQueueSummary(eventId, actor?.email ?? null);
+    }
+    const res = await apiFetch<{ ok: true; summary: PremiumQueuePublicSummary }>(
+      `/api/premium-queue?eventId=${encodeURIComponent(eventId)}`
+    );
+    return res.summary;
+  },
+
+  async joinPremiumQueue(input: {
+    eventId: string;
+    fullName: string;
+    regNumber: string;
+    email: string;
+    phone: string;
+    branch: string;
+    yearSemester: string;
+    department: string;
+    residenceType: string;
+    alreadyPaid?: boolean;
+    transactionRef?: string;
+    paymentProofUrl?: string;
+    notes?: string;
+  }) {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.joinPremiumQueue(input);
+    }
+    return apiFetch<{
+      ok: true;
+      entry: PremiumQueueRecord;
+      waitingCount: number;
+      alreadyPaidCount: number;
+      position: number;
+    }>('/api/premium-queue', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async listPremiumQueue(eventId = 'all'): Promise<PremiumQueueRecord[]> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.listPremiumQueue(fallbackStore.getCurrentActor()!, eventId);
+    }
+    const res = await apiFetch<{ ok: true; entries: PremiumQueueRecord[] }>(
+      `/api/premium-queue?scope=admin&eventId=${encodeURIComponent(eventId)}`
+    );
+    return res.entries;
+  },
+
+  async updatePremiumQueueEntry(
+    id: string,
+    patch: { status?: PremiumQueueStatus; notes?: string }
+  ): Promise<PremiumQueueRecord> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.updatePremiumQueueEntry(fallbackStore.getCurrentActor()!, id, patch);
+    }
+    const res = await apiFetch<{ ok: true; entry: PremiumQueueRecord }>('/api/premium-queue', {
+      method: 'PATCH',
+      body: JSON.stringify({ id, ...patch }),
+    });
+    return res.entry;
+  },
+
+  async deletePremiumQueueEntry(id: string): Promise<void> {
+    if (!isSupabaseClientConfigured()) {
+      fallbackStore.deletePremiumQueueEntry(fallbackStore.getCurrentActor()!, id);
+      return;
+    }
+    await apiFetch(`/api/premium-queue?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 };

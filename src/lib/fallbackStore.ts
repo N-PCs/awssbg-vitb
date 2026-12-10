@@ -18,6 +18,9 @@ import {
   type LeadDomain,
   type ParticipantDetails,
   type PassType,
+  type PremiumQueuePublicSummary,
+  type PremiumQueueRecord,
+  type PremiumQueueStatus,
   type PublicTicketVerification,
   type RecruitmentDomain,
   type RegistrationMode,
@@ -62,6 +65,7 @@ interface FallbackDatabase {
   userRoles: UserRoleRecord[];
   events: EventRecord[];
   registrations: RegistrationRecord[];
+  premiumQueue: PremiumQueueRecord[];
   recruitmentDomains: RecruitmentDomain[];
   applications: ApplicationRecord[];
   financeTransactions: FinanceTransaction[];
@@ -425,6 +429,7 @@ function createInitialDb(): FallbackDatabase {
       premiumPassPrice: 249,
       isPremiumPassOpen: true,
       isFreePassOpen: true,
+      isPremiumQueueOpen: false,
       updatedAt: now,
       updatedByEmail: 'neelpandeyofficial@gmail.com',
       version: 1,
@@ -448,6 +453,7 @@ function createInitialDb(): FallbackDatabase {
     userRoles: adminRoles,
     events,
     registrations: [],
+    premiumQueue: [],
     recruitmentDomains,
     applications: [],
     financeTransactions,
@@ -482,6 +488,12 @@ function loadDb(): FallbackDatabase {
           parsed.announcements = createInitialDb().announcements;
         } else {
           parsed.announcements = parsed.announcements.map(normalizeAnnouncementCopy);
+        }
+        if (!Array.isArray(parsed.premiumQueue)) {
+          parsed.premiumQueue = [];
+        }
+        if (parsed.settings && typeof parsed.settings.isPremiumQueueOpen !== 'boolean') {
+          parsed.settings.isPremiumQueueOpen = false;
         }
         if (Array.isArray(parsed.events)) {
           parsed.events = parsed.events.map(normalizeEventPassPricing);
@@ -1712,5 +1724,128 @@ export const fallbackStore = {
     });
     saveDb(db);
     return { restoredSettings, insertedFinance, skippedFinance, skippedProtectedCollections };
+  },
+
+  getPremiumQueueSummary(eventId: string, studentEmail?: string | null): PremiumQueuePublicSummary {
+    const db = loadDb();
+    const active = db.premiumQueue
+      .filter((q) => q.eventId === eventId && (q.status === 'waiting' || q.status === 'invited'))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+    let myEntry: PremiumQueuePublicSummary['myEntry'] = null;
+    if (studentEmail) {
+      const norm = normalizeEmail(studentEmail);
+      const idx = active.findIndex((q) => normalizeEmail(q.email) === norm);
+      if (idx >= 0) {
+        const mine = active[idx];
+        myEntry = {
+          id: mine.id,
+          status: mine.status,
+          position: idx + 1,
+          alreadyPaid: mine.alreadyPaid,
+          transactionRef: mine.transactionRef,
+          createdAt: mine.createdAt,
+        };
+      }
+    }
+
+    return {
+      isOpen: Boolean(db.settings.isPremiumQueueOpen),
+      waitingCount: active.length,
+      alreadyPaidCount: active.filter((q) => q.alreadyPaid).length,
+      myEntry,
+    };
+  },
+
+  joinPremiumQueue(input: {
+    eventId: string;
+    fullName: string;
+    regNumber: string;
+    email: string;
+    phone: string;
+    branch: string;
+    yearSemester: string;
+    department: string;
+    residenceType: string;
+    alreadyPaid?: boolean;
+    transactionRef?: string;
+    paymentProofUrl?: string;
+    notes?: string;
+  }) {
+    const db = loadDb();
+    if (!db.settings.isPremiumQueueOpen) {
+      throw new Error('Premium Pass Queue is currently closed by administrators.');
+    }
+    const email = normalizeEmail(input.email);
+    const existing = db.premiumQueue.find(
+      (q) => q.eventId === input.eventId && normalizeEmail(q.email) === email && q.status !== 'removed'
+    );
+    if (existing) {
+      throw new Error('You are already in the Premium Pass Queue for this event.');
+    }
+    const now = new Date().toISOString();
+    const entry: PremiumQueueRecord = {
+      id: uuid(),
+      eventId: input.eventId,
+      fullName: input.fullName.trim(),
+      regNumber: input.regNumber.trim().toUpperCase(),
+      email,
+      phone: input.phone.trim(),
+      branch: input.branch.trim(),
+      yearSemester: input.yearSemester.trim(),
+      department: input.department.trim(),
+      residenceType: input.residenceType.trim() || 'Hosteller',
+      alreadyPaid: Boolean(input.alreadyPaid),
+      transactionRef: (input.transactionRef || '').trim(),
+      paymentProofUrl: (input.paymentProofUrl || '').trim(),
+      status: 'waiting',
+      notes: (input.notes || '').trim(),
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.premiumQueue.push(entry);
+    saveDb(db);
+    const active = db.premiumQueue.filter(
+      (q) => q.eventId === input.eventId && (q.status === 'waiting' || q.status === 'invited')
+    );
+    return {
+      entry,
+      waitingCount: active.length,
+      alreadyPaidCount: active.filter((q) => q.alreadyPaid).length,
+      position: active.length,
+    };
+  },
+
+  listPremiumQueue(actor: AuthenticatedActor, eventId?: string): PremiumQueueRecord[] {
+    if (!actor) throw new Error('Unauthorized.');
+    const db = loadDb();
+    return db.premiumQueue
+      .filter((q) => !eventId || eventId === 'all' || q.eventId === eventId)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  },
+
+  updatePremiumQueueEntry(
+    actor: AuthenticatedActor,
+    id: string,
+    patch: { status?: PremiumQueueStatus; notes?: string }
+  ): PremiumQueueRecord {
+    if (actor.role !== 'super_admin') throw new Error('Only Super Admins can update Premium Queue entries.');
+    const db = loadDb();
+    const item = db.premiumQueue.find((q) => q.id === id);
+    if (!item) throw new Error('Queue entry not found.');
+    if (patch.status) item.status = patch.status;
+    if (typeof patch.notes === 'string') item.notes = patch.notes;
+    item.updatedAt = new Date().toISOString();
+    logAudit(db, actor, 'UPDATE_PREMIUM_QUEUE', 'premium_queue', id, patch);
+    saveDb(db);
+    return item;
+  },
+
+  deletePremiumQueueEntry(actor: AuthenticatedActor, id: string): void {
+    if (actor.role !== 'super_admin') throw new Error('Only Super Admins can remove Premium Queue entries.');
+    const db = loadDb();
+    db.premiumQueue = db.premiumQueue.filter((q) => q.id !== id);
+    logAudit(db, actor, 'DELETE_PREMIUM_QUEUE', 'premium_queue', id, {});
+    saveDb(db);
   },
 };

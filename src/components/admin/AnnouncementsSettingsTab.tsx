@@ -634,7 +634,8 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               try {
                 const updated = await apiClient.updateSettings({ 
                   premiumPassPrice: settingsForm.premiumPassPrice,
-                  isPremiumPassOpen: settingsForm.isPremiumPassOpen
+                  isPremiumPassOpen: settingsForm.isPremiumPassOpen,
+                  isPremiumQueueOpen: settingsForm.isPremiumQueueOpen
                 });
                 onSettingsUpdated(updated);
                 onStatus(`Premium pass settings updated successfully! Refreshing...`);
@@ -677,6 +678,22 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                   {settingsForm.isPremiumPassOpen 
                     ? '✅ Users can register for premium passes' 
                     : '🚫 Premium registrations blocked - users will see "CLOSED" message'}
+                </p>
+
+                <label className="flex items-center gap-3 text-sm text-[#1B2C4E] dark:text-[#E6EEF9] font-medium cursor-pointer pt-2">
+                  <input
+                    type="checkbox"
+                    disabled={!isSuperAdmin}
+                    checked={settingsForm.isPremiumQueueOpen ?? false}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, isPremiumQueueOpen: e.target.checked })}
+                    className="w-4 h-4"
+                  />
+                  <span>Launch Premium Pass Queue</span>
+                </label>
+                <p className="text-xs text-[#8A9EBC] ml-7">
+                  {settingsForm.isPremiumQueueOpen
+                    ? '🟡 Premium Queue LIVE — users can join the queue & see how many are ready to pay'
+                    : '⏸️ Premium Queue closed'}
                 </p>
               </div>
 

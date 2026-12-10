@@ -273,10 +273,10 @@ describe('Recruitment, Finance & Sponsor Validators', () => {
       version: 1,
     });
 
-    expect(normalized.registrationFee).toBe(179);
-    expect(normalized.tagline).toContain('INR 179');
-    expect(normalized.highlights[0]).toContain('₹179');
-    expect(resolvePremiumPassPrice({ id: COMMUNITY_DAY_EVENT_ID, registrationFee: 200 })).toBe(179);
+    expect(normalized.registrationFee).toBe(249);
+    expect(normalized.tagline).toContain('INR 249');
+    expect(normalized.highlights[0]).toContain('₹249');
+    expect(resolvePremiumPassPrice({ id: COMMUNITY_DAY_EVENT_ID, registrationFee: 200 })).toBe(249);
     expect(resolvePremiumPassPrice({ id: COMMUNITY_DAY_EVENT_ID, registrationFee: 249 })).toBe(249);
   });
 
@@ -321,8 +321,8 @@ describe('Recruitment, Finance & Sponsor Validators', () => {
       version: 1,
     });
     expect(normalizedEvent.title).toBe('AWS Student Community Day');
-    expect(normalizedEvent.tagline).toBe('AWS Student Community Day — INR 179');
-    expect(normalizedEvent.highlights[0]).toBe('AWS Student Community Day Pass (₹179)');
+    expect(normalizedEvent.tagline).toBe('AWS Student Community Day — INR 249');
+    expect(normalizedEvent.highlights[0]).toBe('AWS Student Community Day Pass (₹249)');
     expect(normalizedEvent.description).toBe('Welcome to AWS Student Community Day');
     expect(normalizedEvent.longBio).toBe('About AWS Student Community Day at VIT Bhopal');
 

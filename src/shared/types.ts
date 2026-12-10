@@ -93,6 +93,7 @@ export interface SystemSettings {
   premiumPassPrice: number;
   isPremiumPassOpen: boolean;
   isFreePassOpen: boolean;
+  isPremiumQueueOpen: boolean;
   updatedAt: string;
   updatedByEmail: string | null;
   version: number;
@@ -362,4 +363,40 @@ export interface ActivityLog {
   targetModule: string;
   targetEntityId: string;
   details: Record<string, unknown>;
+}
+
+export type PremiumQueueStatus = 'waiting' | 'invited' | 'converted' | 'removed';
+
+export interface PremiumQueueRecord {
+  id: string;
+  eventId: string;
+  fullName: string;
+  regNumber: string;
+  email: string;
+  phone: string;
+  branch: string;
+  yearSemester: string;
+  department: string;
+  residenceType: string;
+  alreadyPaid: boolean;
+  transactionRef: string;
+  paymentProofUrl: string;
+  status: PremiumQueueStatus;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PremiumQueuePublicSummary {
+  isOpen: boolean;
+  waitingCount: number;
+  alreadyPaidCount: number;
+  myEntry: {
+    id: string;
+    status: PremiumQueueStatus;
+    position: number | null;
+    alreadyPaid: boolean;
+    transactionRef: string;
+    createdAt: string;
+  } | null;
 }

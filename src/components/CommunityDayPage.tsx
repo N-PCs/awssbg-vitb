@@ -20,6 +20,7 @@ import {
   Sparkles,
   Ticket,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import TicketPassCard from './TicketPassCard';
@@ -46,6 +47,7 @@ import {
   type EventRecord,
   type ParticipantDetails,
   type PassType,
+  type PremiumQueuePublicSummary,
   type PublicTicketVerification,
   type RegistrationRecord,
   type ResidenceType,
@@ -222,6 +224,7 @@ function CommunityDayPage({
   const paymentUpiId = resolvedSettings.paymentUpiId || DEFAULT_PAYMENT_UPI_ID;
   const isPremiumPassOpen = resolvedSettings.isPremiumPassOpen ?? true;
   const isFreePassOpen = resolvedSettings.isFreePassOpen ?? true;
+  const isPremiumQueueOpen = resolvedSettings.isPremiumQueueOpen ?? false;
   const effectiveCapacity = getEffectiveEventCapacity(resolvedEvent);
   const seatsRemaining =
     effectiveCapacity === 0
@@ -252,6 +255,13 @@ function CommunityDayPage({
     return readPreferredPass() || 'free';
   });
   const [leader, setLeader] = useState<ParticipantDetails>(emptyParticipant);
+  const [queueSummary, setQueueSummary] = useState<PremiumQueuePublicSummary | null>(null);
+  const [joinQueueMode, setJoinQueueMode] = useState(false);
+  const [queueAlreadyPaid, setQueueAlreadyPaid] = useState(false);
+  const [queueTransactionRef, setQueueTransactionRef] = useState('');
+  const [queueNotes, setQueueNotes] = useState('');
+  const [queueSubmitting, setQueueSubmitting] = useState(false);
+  const [queueError, setQueueError] = useState<string | null>(null);
 
   // Premium Payment Proof State
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -345,6 +355,28 @@ function CommunityDayPage({
     activeLoadRef.current = task;
     return task;
   }, []);
+
+  const loadQueueSummary = useCallback(async () => {
+    if (!resolvedEvent?.id) return;
+    try {
+      const summary = await apiClient.getPremiumQueueSummary(resolvedEvent.id);
+      setQueueSummary(summary);
+    } catch {
+      // Non-blocking
+    }
+  }, [resolvedEvent?.id]);
+
+  useEffect(() => {
+    if (!isPremiumPassOpen && selectedPass === 'premium' && isFreePassOpen) {
+      setSelectedPass('free');
+    } else if (!isFreePassOpen && selectedPass === 'free' && isPremiumPassOpen) {
+      setSelectedPass('premium');
+    }
+  }, [isPremiumPassOpen, isFreePassOpen, selectedPass]);
+
+  useEffect(() => {
+    void loadQueueSummary();
+  }, [loadQueueSummary, studentUser]);
 
   useEffect(() => {
     if (typeof navigator === 'undefined') return;
@@ -558,6 +590,49 @@ function CommunityDayPage({
     });
   };
 
+  const handleJoinQueueSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setQueueError(null);
+    if (!studentUser) {
+      setQueueError('Sign in with your @vitbhopal.ac.in email before joining the Premium Queue.');
+      return;
+    }
+    const leaderData: ParticipantDetails = { ...leader, email: studentUser.email };
+    const leaderErr = validateParticipant(leaderData, 'Participant', { requireVitBhopal: true });
+    if (leaderErr) {
+      setQueueError(leaderErr);
+      return;
+    }
+    if (queueAlreadyPaid && !queueTransactionRef.trim()) {
+      setQueueError('Enter your UPI Transaction ID / UTR if you have already paid.');
+      return;
+    }
+    setQueueSubmitting(true);
+    try {
+      await apiClient.joinPremiumQueue({
+        eventId: resolvedEvent.id,
+        fullName: leaderData.fullName,
+        regNumber: leaderData.regNumber,
+        email: leaderData.email,
+        phone: leaderData.phone,
+        branch: leaderData.branch,
+        yearSemester: leaderData.yearSemester,
+        department: leaderData.department,
+        residenceType: leaderData.residenceType,
+        alreadyPaid: queueAlreadyPaid,
+        transactionRef: queueAlreadyPaid ? queueTransactionRef.trim() : '',
+        paymentProofUrl: queueAlreadyPaid ? proofUrl : '',
+        notes: queueNotes.trim(),
+      });
+      await loadQueueSummary();
+      setJoinQueueMode(false);
+    } catch (err: any) {
+      setQueueError(err?.message || 'Could not join Premium Queue.');
+    } finally {
+      setQueueSubmitting(false);
+    }
+  };
+
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -576,11 +651,11 @@ function CommunityDayPage({
     
     // Check if pass type is closed
     if (passType === 'paid' && !isPremiumPassOpen) {
-      setFormError('Premium Pass registrations are currently closed by administrators.');
+      setFormError('Premium Pass is currently sold out.');
       return;
     }
     if (passType === 'free' && !isFreePassOpen) {
-      setFormError('Free Pass registrations are currently closed by administrators.');
+      setFormError('Free Pass is currently sold out.');
       return;
     }
     
@@ -1182,7 +1257,7 @@ function CommunityDayPage({
                       onClick={(e) => {
                         e.stopPropagation();
                         if (!isFreePassOpen) {
-                          setFormError('Free Pass registrations are currently closed.');
+                          setFormError('Free Pass is currently sold out.');
                           return;
                         }
                         selectPassAndAdvance('free', true);
@@ -1192,12 +1267,12 @@ function CommunityDayPage({
                       {selectedPass === 'free' && isFreePassOpen && <Check aria-hidden="true" size={16} />}
                       {isFreePassOpen 
                         ? 'Register Free Pass'
-                        : 'Free Pass CLOSED'}
+                        : 'Free Pass Sold Out'}
                       {isFreePassOpen && <ArrowRight aria-hidden="true" size={17} />}
                     </button>
                     {!isFreePassOpen && (
                       <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-2 text-center">
-                        ⚠️ Free Pass registrations are currently closed by administrators.
+                        Free Pass is currently sold out.
                       </p>
                     )}
                   </div>
@@ -1248,37 +1323,74 @@ function CommunityDayPage({
                         <li className="!text-[#E6EEF9]"><Check aria-hidden="true" size={16} className="!text-amber-300" /> Workshop Access</li>
                       </ul>
                     </div>
-                    <button
-                      className={`cd-button cd-button-primary ${
-                        !isPremiumPassOpen
-                          ? '!bg-red-500/20 !text-red-600 dark:!text-red-400 !cursor-not-allowed'
-                          : selectedPass === 'premium'
-                          ? '!bg-amber-400 !text-[#0F172A] hover:!bg-amber-300'
-                          : '!bg-white/15 !text-white hover:!bg-amber-400 hover:!text-[#0F172A]'
-                        }`}
-                      type="button"
-                      disabled={!isPremiumPassOpen}
-                      aria-pressed={selectedPass === 'premium'}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!isPremiumPassOpen) {
-                          setFormError('Premium Pass registrations are currently closed.');
-                          return;
-                        }
-                        selectPassAndAdvance('premium', true);
-                      }}
-                    >
-                      {!isPremiumPassOpen && <X aria-hidden="true" size={16} />}
-                      {selectedPass === 'premium' && isPremiumPassOpen && <Check aria-hidden="true" size={16} />}
-                      {isPremiumPassOpen 
-                        ? `Get Premium Pass (₹${premiumPrice})`
-                        : 'Premium Pass CLOSED'}
-                      {isPremiumPassOpen && <ArrowRight aria-hidden="true" size={17} />}
-                    </button>
-                    {!isPremiumPassOpen && (
-                      <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-2 text-center">
-                        ⚠️ Premium Pass registrations are currently closed by administrators.
-                      </p>
+                    {!isPremiumPassOpen && (isPremiumQueueOpen || queueSummary?.isOpen) ? (
+                      <div className="space-y-2.5">
+                        <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs text-amber-200 flex items-center gap-2">
+                          <Users aria-hidden="true" size={14} className="shrink-0 text-amber-300" />
+                          <span>
+                            <strong>{queueSummary?.waitingCount ?? 0}</strong>{' '}
+                            {(queueSummary?.waitingCount ?? 0) === 1 ? 'builder is' : 'builders are'} in the Premium Queue ready to pay along with you
+                            {(queueSummary?.alreadyPaidCount ?? 0) > 0
+                              ? ` (${queueSummary?.alreadyPaidCount} already paid)`
+                              : ''}
+                            .
+                          </span>
+                        </div>
+                        <button
+                          className="cd-button cd-button-primary !bg-amber-400 !text-[#0F172A] hover:!bg-amber-300"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setJoinQueueMode(true);
+                            requestAnimationFrame(() => {
+                              const el = document.getElementById('step-3-form') || document.getElementById('step-1-auth');
+                              el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            });
+                          }}
+                        >
+                          <Users aria-hidden="true" size={16} />
+                          {queueSummary?.myEntry
+                            ? `In Premium Queue (#${queueSummary.myEntry.position ?? '—'})`
+                            : 'Join Premium Queue'}
+                          <ArrowRight aria-hidden="true" size={17} />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          className={`cd-button cd-button-primary ${
+                            !isPremiumPassOpen
+                              ? '!bg-red-500/20 !text-red-600 dark:!text-red-400 !cursor-not-allowed'
+                              : selectedPass === 'premium'
+                              ? '!bg-amber-400 !text-[#0F172A] hover:!bg-amber-300'
+                              : '!bg-white/15 !text-white hover:!bg-amber-400 hover:!text-[#0F172A]'
+                            }`}
+                          type="button"
+                          disabled={!isPremiumPassOpen}
+                          aria-pressed={selectedPass === 'premium'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!isPremiumPassOpen) {
+                              setFormError('Premium Pass is currently sold out.');
+                              return;
+                            }
+                            setJoinQueueMode(false);
+                            selectPassAndAdvance('premium', true);
+                          }}
+                        >
+                          {!isPremiumPassOpen && <X aria-hidden="true" size={16} />}
+                          {selectedPass === 'premium' && isPremiumPassOpen && <Check aria-hidden="true" size={16} />}
+                          {isPremiumPassOpen 
+                            ? `Get Premium Pass (₹${premiumPrice})`
+                            : 'Premium Pass Sold Out'}
+                          {isPremiumPassOpen && <ArrowRight aria-hidden="true" size={17} />}
+                        </button>
+                        {!isPremiumPassOpen && (
+                          <p className="text-xs text-red-400 font-semibold mt-2 text-center">
+                            Premium Pass is currently sold out.
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                 </PixelCard>
@@ -1327,11 +1439,13 @@ function CommunityDayPage({
                 return (
                   <div id="step-3-form" className="rounded-2xl border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-5 text-center space-y-2">
                     <p className="text-sm font-bold text-[#1B2C4E]">
-                      Step 3: Sign In Above to Register
+                      {joinQueueMode ? 'Step 3: Sign In Above to Join Premium Queue' : 'Step 3: Sign In Above to Register'}
                     </p>
                     <p className="text-xs text-[#475569]">
-                      Complete <strong>Step 1 (Sign In with @vitbhopal.ac.in)</strong> above to register for your{' '}
-                      <strong>{selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'}</strong> or view any existing pass.
+                      Complete <strong>Step 1 (Sign In with @vitbhopal.ac.in)</strong> above to{' '}
+                      {joinQueueMode
+                        ? 'join the Premium Pass Queue'
+                        : `register for your ${selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'} or view any existing pass.`}
                     </p>
                     <a
                       href="#step-1-auth"
@@ -1344,6 +1458,198 @@ function CommunityDayPage({
                       Go to Step 1 Sign-In <ArrowRight aria-hidden="true" size={14} />
                     </a>
                   </div>
+                );
+              }
+
+              if ((joinQueueMode || queueSummary?.myEntry) && (isPremiumQueueOpen || queueSummary?.isOpen)) {
+                if (queueSummary?.myEntry) {
+                  return (
+                    <div id="step-3-form" className="rounded-2xl border border-amber-300 bg-amber-50/70 p-6 space-y-3" role="status">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-amber-900">
+                          <Users className="w-5 h-5 text-amber-600" />
+                          <h3 className="text-base font-bold">
+                            You&apos;re in the Premium Pass Queue (#{queueSummary.myEntry.position ?? '—'})
+                          </h3>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[11px] font-bold uppercase">
+                          {queueSummary.myEntry.status}
+                        </span>
+                      </div>
+                      <p className="text-xs text-amber-950">
+                        <strong>{queueSummary.waitingCount}</strong>{' '}
+                        {queueSummary.waitingCount === 1 ? 'builder is' : 'builders are'} currently in the Premium Queue ready to pay along with you
+                        {queueSummary.alreadyPaidCount > 0 ? ` (${queueSummary.alreadyPaidCount} already paid)` : ''}.
+                      </p>
+                      {queueSummary.myEntry.alreadyPaid && (
+                        <p className="text-xs font-semibold text-emerald-800">
+                          Marked as Already Paid • UTR: <code className="font-mono">{queueSummary.myEntry.transactionRef}</code>
+                        </p>
+                      )}
+                      {isFreePassOpen && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setJoinQueueMode(false);
+                            setSelectedPass('free');
+                          }}
+                          className="text-xs font-bold text-[#2B5797] hover:underline"
+                        >
+                          Switch to Free Pass Registration
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <form
+                    id="step-3-form"
+                    onSubmit={handleJoinQueueSubmit}
+                    className="rounded-2xl border border-amber-300 bg-[#FFFBEB]/60 p-5 sm:p-6 space-y-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-4">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
+                          Premium Pass Queue • ₹{premiumPrice}
+                        </p>
+                        <h3 className="text-lg font-bold text-[#1B2C4E]">
+                          Join the Premium Pass Queue
+                        </h3>
+                        <p className="text-xs text-[#475569] mt-0.5">
+                          <strong>{queueSummary?.waitingCount ?? 0}</strong>{' '}
+                          {(queueSummary?.waitingCount ?? 0) === 1 ? 'builder is' : 'builders are'} in the queue ready to pay along with you.
+                        </p>
+                      </div>
+                      {isFreePassOpen && (
+                        <button
+                          type="button"
+                          onClick={() => setJoinQueueMode(false)}
+                          className="text-xs font-semibold text-[#2B5797] hover:underline"
+                        >
+                          Back to Free Pass
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        required
+                        placeholder="Full Name *"
+                        value={leader.fullName}
+                        onChange={(e) => setLeader({ ...leader, fullName: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                      />
+                      <input
+                        required
+                        placeholder="VIT Bhopal Reg Number *"
+                        value={leader.regNumber}
+                        onChange={(e) => setLeader({ ...leader, regNumber: e.target.value.toUpperCase() })}
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                      />
+                      <input
+                        required
+                        type="email"
+                        readOnly
+                        value={studentUser.email}
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-slate-100 border border-[#8A9EBC]/60 text-sm text-[#1B2C4E]"
+                      />
+                      <input
+                        required
+                        placeholder="Phone Number (10 digits) *"
+                        value={leader.phone}
+                        onChange={(e) => setLeader({ ...leader, phone: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                      />
+                      <input
+                        required
+                        placeholder="Branch (e.g. CSE Core, AIML) *"
+                        value={leader.branch}
+                        onChange={(e) => setLeader({ ...leader, branch: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                      />
+                      <input
+                        required
+                        placeholder="Year / Semester (e.g. 2nd Year / Sem 4) *"
+                        value={leader.yearSemester}
+                        onChange={(e) => setLeader({ ...leader, yearSemester: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                      />
+                      <input
+                        required
+                        placeholder="Department / School (e.g. SCSE) *"
+                        value={leader.department}
+                        onChange={(e) => setLeader({ ...leader, department: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                      />
+                      <select
+                        value={leader.residenceType}
+                        onChange={(e) => setLeader({ ...leader, residenceType: e.target.value as ResidenceType })}
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                      >
+                        <option value="Hosteller">Hosteller</option>
+                        <option value="Day Scholar">Day Scholar</option>
+                      </select>
+                    </div>
+
+                    <div className="rounded-xl border border-amber-200 bg-white p-4 space-y-3">
+                      <label className="flex items-center gap-2.5 text-xs font-bold text-[#1B2C4E] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={queueAlreadyPaid}
+                          onChange={(e) => setQueueAlreadyPaid(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <span>I have already paid ₹{premiumPrice} before Premium registrations closed</span>
+                      </label>
+                      {queueAlreadyPaid && (
+                        <div className="space-y-3 pt-1">
+                          <input
+                            required
+                            placeholder="UPI Transaction ID / UTR *"
+                            value={queueTransactionRef}
+                            onChange={(e) => setQueueTransactionRef(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-[#8A9EBC]/60 text-sm text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                          />
+                          <div>
+                            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] text-xs font-semibold text-[#1B2C4E] cursor-pointer">
+                              <Upload className="w-3.5 h-3.5 text-[#2B5797]" />
+                              <span>{uploadingProof ? 'Uploading...' : proofUrl ? 'Payment Screenshot Uploaded ✓' : 'Upload Payment Screenshot (optional)'}</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="sr-only"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) void handleProofFileChange(f);
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                      <input
+                        placeholder="Optional note (e.g. paid at 10:30 PM, waiting for slot)"
+                        value={queueNotes}
+                        onChange={(e) => setQueueNotes(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-lg bg-[#F8FAFD] border border-[#8A9EBC]/50 text-xs text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                      />
+                    </div>
+
+                    {queueError && (
+                      <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
+                        {queueError}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={queueSubmitting || uploadingProof}
+                      className="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0F172A] text-xs font-extrabold uppercase tracking-wider transition disabled:opacity-50"
+                    >
+                      {queueSubmitting ? 'Joining Queue...' : 'Join Premium Pass Queue'}
+                    </button>
+                  </form>
                 );
               }
 

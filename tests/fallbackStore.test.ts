@@ -160,7 +160,7 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     const paidEvent = fallbackStore
       .getEvents(admin)
       .find((e) => e.registrationFee > 0)!;
-    expect(paidEvent.registrationFee).toBe(179);
+    expect(paidEvent.registrationFee).toBe(249);
 
     const intake = fallbackStore.registerForEvent({
       eventId: paidEvent.id,
@@ -371,7 +371,7 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
         department: 'SCSE',
         residenceType: 'Day Scholar',
       });
-      expect(paid.registration.amountInr).toBe(179);
+      expect(paid.registration.amountInr).toBe(249);
     }
 
     const updated = fallbackStore.getEvents(admin).find((e) => e.id === scd.id)!;
@@ -395,5 +395,88 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
         residenceType: 'Hosteller',
       })
     ).toThrow(/250/);
+  });
+
+  it('supports separate Premium Pass Queue toggle, joining, duplicate prevention, and admin management', () => {
+    const admin = fallbackStore.demoSignIn('neel.24bce10303@vitbhopal.ac.in');
+    const scd = fallbackStore.getEvents(admin).find((e) => e.category === 'Community Day')!;
+
+    // Closed by default
+    expect(() =>
+      fallbackStore.joinPremiumQueue({
+        eventId: scd.id,
+        fullName: 'Queue Student',
+        regNumber: '24BCE30001',
+        email: 'queue1@vitbhopal.ac.in',
+        phone: '9876543210',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Hosteller',
+      })
+    ).toThrow(/closed/i);
+
+    // Admin launches Premium Queue
+    const updatedSettings = fallbackStore.updateSettings(admin, {
+      isPremiumPassOpen: false,
+      isPremiumQueueOpen: true,
+    });
+    expect(updatedSettings.isPremiumQueueOpen).toBe(true);
+
+    // Two students join (one ready to pay, one already paid)
+    const j1 = fallbackStore.joinPremiumQueue({
+      eventId: scd.id,
+      fullName: 'Ready Student',
+      regNumber: '24BCE30001',
+      email: 'queue1@vitbhopal.ac.in',
+      phone: '9876543210',
+      branch: 'CSE',
+      yearSemester: '2nd',
+      department: 'SCSE',
+      residenceType: 'Hosteller',
+    });
+    expect(j1.position).toBe(1);
+
+    const j2 = fallbackStore.joinPremiumQueue({
+      eventId: scd.id,
+      fullName: 'Already Paid Student',
+      regNumber: '24BCE30002',
+      email: 'queue2@vitbhopal.ac.in',
+      phone: '9876543211',
+      branch: 'CSE',
+      yearSemester: '2nd',
+      department: 'SCSE',
+      residenceType: 'Day Scholar',
+      alreadyPaid: true,
+      transactionRef: 'UTR99887766',
+    });
+    expect(j2.position).toBe(2);
+    expect(j2.waitingCount).toBe(2);
+    expect(j2.alreadyPaidCount).toBe(1);
+
+    // Duplicate email rejected
+    expect(() =>
+      fallbackStore.joinPremiumQueue({
+        eventId: scd.id,
+        fullName: 'Ready Student',
+        regNumber: '24BCE30001',
+        email: 'queue1@vitbhopal.ac.in',
+        phone: '9876543210',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Hosteller',
+      })
+    ).toThrow(/already in the Premium Pass Queue/i);
+
+    // Completely separate from registrations
+    expect(fallbackStore.listRegistrations(admin)).toHaveLength(0);
+    expect(fallbackStore.listPremiumQueue(admin)).toHaveLength(2);
+
+    // Admin updates status & deletes
+    const invited = fallbackStore.updatePremiumQueueEntry(admin, j1.entry.id, { status: 'invited' });
+    expect(invited.status).toBe('invited');
+    fallbackStore.deletePremiumQueueEntry(admin, j2.entry.id);
+    expect(fallbackStore.listPremiumQueue(admin)).toHaveLength(1);
   });
 });

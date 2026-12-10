@@ -17,6 +17,7 @@ import {
 import DockNavbar from './DockNavbar';
 import { AnnouncementsSettingsTab } from './admin/AnnouncementsSettingsTab';
 import { EventsAdminTab } from './admin/EventsAdminTab';
+import { PremiumQueueAdminTab } from './admin/PremiumQueueAdminTab';
 import { RecruitmentAdminTab } from './admin/RecruitmentAdminTab';
 import { RegistrationsAdminTab } from './admin/RegistrationsAdminTab';
 import { SponsorsContactTab } from './admin/SponsorsContactTab';
@@ -45,6 +46,7 @@ import {
   type FinancePaymentMode,
   type FinanceTransaction,
   type FinanceType,
+  type PremiumQueueRecord,
   type RegistrationRecord,
   type SponsorInquiry,
   type SystemSettings,
@@ -62,6 +64,7 @@ type AdminTab =
   | 'oversight'
   | 'events'
   | 'registrations'
+  | 'premium_queue'
   | 'recruitment'
   | 'finance'
   | 'sponsors'
@@ -93,6 +96,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
 
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
+  const [premiumQueue, setPremiumQueue] = useState<PremiumQueueRecord[]>([]);
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [finance, setFinance] = useState<{
     transactions: FinanceTransaction[];
@@ -152,10 +156,13 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
     setLoadingData(true);
     try {
       if (currentActor.role === 'super_admin' || currentActor.role === 'faculty_coordinator') {
-        // Single batched HTTP call eliminates cold-start waterfall across 9 endpoints
-        const dash = await apiClient.getAdminDashboard();
+        const [dash, queueEntries] = await Promise.all([
+          apiClient.getAdminDashboard(),
+          apiClient.listPremiumQueue().catch(() => [] as PremiumQueueRecord[]),
+        ]);
         setEvents(dash.events);
         setRegistrations(dash.registrations);
+        setPremiumQueue(queueEntries);
         setApplications(dash.applications);
         setFinance(dash.finance);
         setSponsors(dash.sponsors);
@@ -392,6 +399,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
     ...(!isTeamLead ? [{ id: 'oversight' as const, label: 'Oversight' }] : []),
     { id: 'events', label: 'Events' },
     ...(!isTeamLead ? [{ id: 'registrations' as const, label: `Registrations (${registrations.length})` }] : []),
+    ...(!isTeamLead ? [{ id: 'premium_queue' as const, label: `Premium Queue (${premiumQueue.filter((q) => q.status === 'waiting' || q.status === 'invited').length})` }] : []),
     { id: 'recruitment', label: 'Recruitment' },
     ...(!isTeamLead ? [{ id: 'finance' as const, label: 'Finance' }] : []),
     ...(!isTeamLead ? [{ id: 'sponsors' as const, label: 'Sponsors & Inbox' }] : []),
@@ -547,6 +555,19 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             settings={settings}
             onRefresh={refreshData}
             onEventsUpdated={onEventsUpdated}
+            onStatus={setStatusMsg}
+            onError={setErrMsg}
+          />
+        )}
+
+        {tab === 'premium_queue' && (
+          <PremiumQueueAdminTab
+            isSuperAdmin={isSuperAdmin}
+            isReadOnly={isReadOnly}
+            entries={premiumQueue}
+            settings={settings}
+            onSettingsUpdated={onSettingsUpdated}
+            onRefresh={refreshData}
             onStatus={setStatusMsg}
             onError={setErrMsg}
           />

@@ -5,6 +5,7 @@ import type {
   ContactMessage,
   EventRecord,
   FinanceTransaction,
+  PremiumQueueRecord,
   RecruitmentDomain,
   RegistrationRecord,
   SponsorInquiry,
@@ -55,6 +56,7 @@ export function mapSystemSettingsRow(row: Record<string, any>): SystemSettings {
     premiumPassPrice: Number(row.premium_pass_price ?? 249),
     isPremiumPassOpen: Boolean(row.is_premium_pass_open ?? true),
     isFreePassOpen: Boolean(row.is_free_pass_open ?? true),
+    isPremiumQueueOpen: Boolean(row.is_premium_queue_open ?? false),
     updatedAt: row.updated_at,
     updatedByEmail: row.updated_by_email ?? null,
     version: Number(row.version ?? 1),
@@ -269,4 +271,26 @@ export function mapAnnouncementRow(row: Record<string, any>): AnnouncementRecord
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   });
+}
+
+export function mapPremiumQueueRow(row: Record<string, any>): PremiumQueueRecord {
+  return {
+    id: row.id,
+    eventId: row.event_id,
+    fullName: row.full_name,
+    regNumber: row.reg_number,
+    email: row.email,
+    phone: row.phone,
+    branch: row.branch ?? '',
+    yearSemester: row.year_semester ?? '',
+    department: row.department ?? '',
+    residenceType: row.residence_type ?? 'Hosteller',
+    alreadyPaid: Boolean(row.already_paid),
+    transactionRef: row.transaction_ref ?? '',
+    paymentProofUrl: row.payment_proof_url ?? '',
+    status: row.status ?? 'waiting',
+    notes: row.notes ?? '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }

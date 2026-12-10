@@ -259,6 +259,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (typeof body.isFreePassOpen === 'boolean') {
       updates.is_free_pass_open = body.isFreePassOpen;
     }
+    if (typeof body.isPremiumQueueOpen === 'boolean') {
+      updates.is_premium_queue_open = body.isPremiumQueueOpen;
+    }
 
     const { data: updated, error: updErr } = await supabase
       .from('system_settings')

@@ -16,3 +16,6 @@ UPDATE public.system_settings
 SET is_premium_pass_open = TRUE,
     is_free_pass_open = TRUE
 WHERE id = 'global';
+
+-- Refresh PostgREST schema cache so new columns are immediately visible
+NOTIFY pgrst, 'reload schema';

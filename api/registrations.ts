@@ -260,14 +260,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(
         res,
         403,
-        'PREMIUM_CLOSED: Premium Pass registrations are currently closed by administrators.'
+        'PREMIUM_CLOSED: Premium Pass is currently sold out.'
       );
     }
     if (passType === 'free' && settingsRow?.is_free_pass_open === false) {
       return sendError(
         res,
         403,
-        'FREE_CLOSED: Free Pass registrations are currently closed by administrators.'
+        'FREE_CLOSED: Free Pass is currently sold out.'
       );
     }
 

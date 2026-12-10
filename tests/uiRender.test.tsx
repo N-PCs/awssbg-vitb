@@ -42,7 +42,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     );
     expect(html).toContain('AWS Student');
     expect(html).toContain('Community Day');
-    expect(html).toContain('₹179');
+    expect(html).toContain('₹249');
     expect(html).toContain('Register for Event');
     expect(html).toContain('Book Ticket &amp; Check Status');
     expect(html).toContain('Sponsor');
@@ -54,7 +54,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).not.toContain('Join Core Team');
   });
 
-  it('renders the dedicated Community Day page with auth gate, booking, verification, ₹179 pricing, and 250 capacity', () => {
+  it('renders the dedicated Community Day page with auth gate, booking, verification, ₹249 pricing, and 250 capacity', () => {
     const events = fallbackStore.getEvents(null);
     const settings = fallbackStore.getSettings();
     const html = stripComments(renderToString(<CommunityDayPage event={events[0]} settings={settings} />));
@@ -79,7 +79,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('My Registered Pass &amp; Status Lookup');
     expect(html).not.toContain('Free Pass Verification');
     expect(html).toContain('Register Free Pass');
-    expect(html).toContain('Get Premium Pass (₹179)');
+    expect(html).toContain('Get Premium Pass (₹249)');
     expect(html).toContain('250 of 250 seats left');
     expect(html).toContain('Contact the organizing team');
     expect(html).toContain('href="/"');
@@ -146,7 +146,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(paidHtml).toContain('Premium All-Access Pass');
     expect(paidHtml).toContain('Priority Seating');
     expect(paidHtml).toContain('Swag Kit');
-    expect(paidHtml).toContain('INR 179');
+    expect(paidHtml).toContain('INR 249');
     expect(paidHtml).toContain('ON HOLD');
     expect(paidHtml).toContain('Download Premium Ticket');
   });
@@ -250,7 +250,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(communityDayModalHtml).toContain('Premium Pass');
     expect(communityDayModalHtml).toContain('Payment screenshot preview');
     expect(communityDayModalHtml).toContain('/qr.jpeg');
-    expect(communityDayModalHtml).toContain('registeration@closed');
+    expect(communityDayModalHtml).toContain('Official Email *');
     expect(communityDayModalHtml).toContain('Static form preview only');
     expect(communityDayModalHtml).toContain('Preview Premium Pass (₹179)');
 
@@ -358,5 +358,30 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       />
     );
     expect(spHtml).toContain('Sponsor Pipeline');
+  });
+
+  it('renders Join Premium Queue and live waiting count when Premium Pass is closed and Premium Queue is launched', () => {
+    const events = fallbackStore.getEvents(null);
+    const settings = {
+      ...fallbackStore.getSettings(),
+      isPremiumPassOpen: false,
+      isPremiumQueueOpen: true,
+    };
+    const html = stripComments(renderToString(<CommunityDayPage event={events[0]} settings={settings} />));
+    expect(html).toContain('Join Premium Queue');
+    expect(html).toContain('in the Premium Queue ready to pay along with you');
+
+    const soldOutSettings = {
+      ...fallbackStore.getSettings(),
+      isPremiumPassOpen: false,
+      isFreePassOpen: false,
+      isPremiumQueueOpen: false,
+    };
+    const soldOutHtml = stripComments(
+      renderToString(<CommunityDayPage event={events[0]} settings={soldOutSettings} />)
+    );
+    expect(soldOutHtml).toContain('Premium Pass Sold Out');
+    expect(soldOutHtml).toContain('Free Pass Sold Out');
+    expect(soldOutHtml).not.toContain('closed by administrators');
   });
 });
