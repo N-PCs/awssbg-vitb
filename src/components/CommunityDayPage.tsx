@@ -216,7 +216,8 @@ function CommunityDayPage({
     fallbackStore.getEvents(null).find((e) => e.category === 'Community Day') ||
     fallbackStore.getEvents(null)[0];
 
-  const premiumPrice = resolvePremiumPassPrice(resolvedEvent);
+  // Use premium pass price from settings (dynamic pricing)
+  const premiumPrice = resolvedSettings.premiumPassPrice || resolvePremiumPassPrice(resolvedEvent);
   const paymentQrSrc = resolvedSettings.paymentQrUrl || DEFAULT_PAYMENT_QR_URL;
   const paymentUpiId = resolvedSettings.paymentUpiId || DEFAULT_PAYMENT_UPI_ID;
   const effectiveCapacity = getEffectiveEventCapacity(resolvedEvent);

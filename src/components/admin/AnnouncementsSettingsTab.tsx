@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Edit3, Eye, EyeOff, Megaphone, Plus, QrCode, Trash2, Upload, Users } from 'lucide-react';
+import { Edit3, Eye, EyeOff, Megaphone, Plus, QrCode, Sparkles, Trash2, Upload, Users } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
 import {
   ALLOWED_ROLES,
@@ -548,27 +548,6 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               <p className="text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] flex items-center gap-1.5">
                 <QrCode className="w-3.5 h-3.5" /> Event Payment QR Code (Optional until ready)
               </p>
-              
-              {/* Premium Pass Price Control */}
-              <div className="bg-[#D8E3F2]/50 dark:bg-[#162238] border border-[#2B5797]/30 rounded-lg p-3 space-y-2">
-                <label className="block text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">
-                  Premium Pass Price (₹)
-                </label>
-                <input
-                  disabled={!isSuperAdmin}
-                  type="number"
-                  min={1}
-                  max={10000}
-                  step={1}
-                  value={settingsForm.premiumPassPrice || 249}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, premiumPassPrice: Number(e.target.value) })}
-                  placeholder="Premium Pass Price in INR"
-                  className={`w-full ${inputCls}`}
-                />
-                <p className="text-[10px] text-[#8A9EBC]">
-                  Current price: ₹{settingsForm.premiumPassPrice || 249}. This dynamically updates throughout the website.
-                </p>
-              </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -614,6 +593,65 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                 Save Global Settings
               </button>
             )}
+          </form>
+        </div>
+
+        {/* Separate Premium Pass Pricing Control */}
+        <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-[#2B5797] dark:text-[#60A5FA]" />
+            <h2 className="text-2xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+              Premium Pass Dynamic Pricing
+            </h2>
+          </div>
+          <p className="text-xs text-[#8A9EBC]">
+            Control the premium pass price site-wide. Changes take effect immediately on all registration pages, tickets, and PDFs.
+          </p>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!isSuperAdmin) return;
+              try {
+                const updated = await apiClient.updateSettings({ 
+                  premiumPassPrice: settingsForm.premiumPassPrice 
+                });
+                onSettingsUpdated(updated);
+                onStatus(`Premium pass price updated to ₹${settingsForm.premiumPassPrice} successfully!`);
+              } catch (err: any) {
+                onError(err?.message || 'Premium pricing update failed.');
+              }
+            }}
+            className="space-y-3"
+          >
+            <div className="bg-[#D8E3F2]/50 dark:bg-[#162238] border border-[#2B5797]/30 rounded-lg p-4 space-y-3">
+              <label className="block text-sm font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">
+                Premium Pass Price (₹ INR)
+              </label>
+              <input
+                disabled={!isSuperAdmin}
+                type="number"
+                min={1}
+                max={10000}
+                step={1}
+                value={settingsForm.premiumPassPrice || 249}
+                onChange={(e) => setSettingsForm({ ...settingsForm, premiumPassPrice: Number(e.target.value) })}
+                placeholder="Premium Pass Price in INR"
+                className={`w-full text-lg ${inputCls}`}
+              />
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-[#8A9EBC]">
+                  Current active price: <strong className="text-[#2B5797] dark:text-[#60A5FA]">₹{settingsForm.premiumPassPrice || 249}</strong>
+                </p>
+                {isSuperAdmin && (
+                  <button 
+                    type="submit" 
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] uppercase transition"
+                  >
+                    Update Price
+                  </button>
+                )}
+              </div>
+            </div>
           </form>
         </div>
       </div>

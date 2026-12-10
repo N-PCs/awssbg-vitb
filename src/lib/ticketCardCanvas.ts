@@ -334,6 +334,7 @@ export interface TicketArtworkInput {
   registrationCode: string;
   checkedIn: boolean;
   note: string;
+  premiumPrice?: number;
 }
 
 export interface TicketLanyardAssets {
@@ -491,8 +492,9 @@ export function buildTicketLanyardAssets(input: TicketArtworkInput): TicketLanya
     bctx.fillText(input.isPremium ? 'Premium Pass Perks' : 'Standard Pass Access', 72, 286);
 
     // Perks list
+    const premiumPriceDisplay = input.premiumPrice || 249;
     const perks = input.isPremium
-      ? ['• Priority Auditorium Seating', '• Official AWS Club Swag Kit', '• Hands-on Workshop Access', '• Premium Tier (INR 249)']
+      ? ['• Priority Auditorium Seating', '• Official AWS Club Swag Kit', '• Hands-on Workshop Access', `• Premium Tier (INR ${premiumPriceDisplay})`]
       : ['• General Keynote & Session Access', '• Community Networking Lounge', '• Digital Participation Certificate', '• Standard Free Tier (INR 0)'];
 
     bctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
