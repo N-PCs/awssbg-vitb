@@ -188,6 +188,11 @@ const EventModal: React.FC<EventModalProps> = ({
       setError('Please upload your payment screenshot to Cloudinary before submitting.');
       return;
     }
+
+    if (passType === 'paid' && !transactionRef.trim()) {
+      setError('Please enter your UPI Transaction ID / UTR before submitting.');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await apiClient.registerForEvent({
@@ -686,11 +691,11 @@ const EventModal: React.FC<EventModalProps> = ({
                             <span className="text-xs font-bold text-[#2B5797]">Amount: ₹{selectedPassAmount}</span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-4 text-center">
+                            <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-3 text-center">
                               <img
                                 src={paymentQrSrc}
                                 alt="Event Payment QR Code"
-                                className="w-40 max-h-56 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
+                                className="w-auto max-w-full max-h-44 h-auto object-contain rounded-lg bg-white p-1 border border-[#D8E3F2] mx-auto"
                               />
                               {paymentUpiId && (
                                 <span className="text-[11px] font-mono font-semibold text-[#2B5797]">
@@ -765,11 +770,11 @@ const EventModal: React.FC<EventModalProps> = ({
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                             {/* Payment QR Code */}
-                            <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-dashed border-[#8A9EBC]/70 dark:border-[#334A6E] min-h-[190px] text-center">
+                            <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-dashed border-[#8A9EBC]/70 dark:border-[#334A6E] min-h-[160px] text-center">
                               <img
                                 src={paymentQrSrc}
                                 alt="Event Payment QR Code"
-                                className="w-44 max-h-60 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
+                                className="w-auto max-w-full max-h-44 h-auto object-contain rounded-lg bg-white p-1 border border-[#D8E3F2] mx-auto"
                               />
                               {paymentUpiId && (
                                 <p className="text-[11px] font-mono font-semibold text-[#2B5797] dark:text-[#60A5FA] mt-2">
@@ -823,9 +828,10 @@ const EventModal: React.FC<EventModalProps> = ({
 
                               <div>
                                 <label className="block text-[11px] font-bold text-[#1B2C4E] dark:text-[#CBD5E1] mb-1">
-                                  UPI Transaction ID / UTR (Optional)
+                                  UPI Transaction ID / UTR *
                                 </label>
                                 <input
+                                  required
                                   placeholder="e.g. 432918273645"
                                   value={transactionRef}
                                   onChange={(e) => setTransactionRef(e.target.value)}

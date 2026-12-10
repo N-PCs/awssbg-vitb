@@ -890,6 +890,9 @@ export const fallbackStore = {
     if (passType === 'paid' && !isValidCloudinaryProofUrl(proofUrl)) {
       throw new Error('Please upload your payment screenshot to Cloudinary before submitting the Premium Pass.');
     }
+    if (passType === 'paid' && !txRef) {
+      throw new Error('Please enter your UPI Transaction ID / UTR before submitting the Premium Pass.');
+    }
 
     const now = new Date().toISOString();
     const code = generateRegistrationCode(db.settings.organizationShort, ev.category, mode);

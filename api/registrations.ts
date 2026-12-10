@@ -232,6 +232,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           'Please upload your payment screenshot to Cloudinary before submitting the Premium Pass.'
         );
       }
+      if (!transactionRef) {
+        return sendError(
+          res,
+          400,
+          'UPI Transaction ID / UTR is required for the Premium Pass.'
+        );
+      }
     }
 
     const [{ data: eventRow, error: evtErr }, { data: settingsRow }] = await Promise.all([

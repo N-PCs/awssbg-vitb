@@ -337,12 +337,31 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       })
     ).toThrow(/200 Free Passes/i);
 
+    // Missing UTR on paid pass must be rejected
+    expect(() =>
+      fallbackStore.registerForEvent({
+        eventId: scd.id,
+        registrationMode: 'individual',
+        passType: 'paid',
+        paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/proof.png',
+        fullName: 'Missing UTR Student',
+        regNumber: '24BCE20000',
+        email: 'missing.utr@vitbhopal.ac.in',
+        phone: '9876543211',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Day Scholar',
+      })
+    ).toThrow(/UTR/i);
+
     for (let i = 1; i <= 50; i++) {
       const paid = fallbackStore.registerForEvent({
         eventId: scd.id,
         registrationMode: 'individual',
         passType: 'paid',
         paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/proof.png',
+        transactionRef: `UTR2026${String(i).padStart(4, '0')}`,
         fullName: `Premium Student ${i}`,
         regNumber: `24BCE${String(20000 + i)}`,
         email: `premium.student.${i}@vitbhopal.ac.in`,
@@ -365,6 +384,7 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
         registrationMode: 'individual',
         passType: 'paid',
         paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/proof.png',
+        transactionRef: 'UTR20269999',
         fullName: 'Overflow Student 251',
         regNumber: '24BCE20999',
         email: 'overflow.251@vitbhopal.ac.in',

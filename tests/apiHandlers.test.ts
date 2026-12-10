@@ -613,5 +613,34 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
     );
     expect(fullRes.statusCode).toBe(409);
     expect(fullRes.body.error).toContain('250');
+
+    // Rejects paid pass registration without UTR (400)
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-vitb-utr', email: 'utr.tester@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    const missingUtrRes = createMockRes();
+    await registrationsHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer vitb_tok' },
+        query: {},
+        body: {
+          eventId: '11111111-1111-4111-8111-111111111101',
+          registrationMode: 'individual',
+          passType: 'paid',
+          fullName: 'UTR Tester',
+          regNumber: '24BCE10304',
+          email: 'utr.tester@vitbhopal.ac.in',
+          phone: '9876543210',
+          residenceType: 'Hosteller',
+          paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/sample.png',
+          transactionRef: '',
+        },
+      } as any,
+      missingUtrRes
+    );
+    expect(missingUtrRes.statusCode).toBe(400);
+    expect(missingUtrRes.body.error).toContain('UTR');
   });
 });

@@ -108,6 +108,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       registrationMode: 'individual',
       passType: 'paid',
       paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/proof.png',
+      transactionRef: 'UTR123456789',
       fullName: 'Premium Attendee',
       regNumber: '24BCE10002',
       email: 'premium.attendee@vitbhopal.ac.in',

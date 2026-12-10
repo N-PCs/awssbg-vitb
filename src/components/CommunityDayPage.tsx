@@ -347,6 +347,11 @@ function CommunityDayPage({
       return;
     }
 
+    if (passType === 'paid' && !transactionRef.trim()) {
+      setFormError('Enter your UPI Transaction ID / UTR before submitting the Premium Pass.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await apiClient.registerForEvent({
@@ -958,11 +963,11 @@ function CommunityDayPage({
                       <span className="text-xs font-bold text-[#2B5797]">Amount: INR {premiumPrice}</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                      <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-[#F8FAFD] border border-dashed border-[#8A9EBC] min-h-[160px] text-center">
+                      <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-[#F8FAFD] border border-dashed border-[#8A9EBC] min-h-[160px] text-center">
                         <img
                           src={paymentQrSrc}
                           alt="Event Payment QR Code"
-                          className="w-44 max-h-60 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
+                          className="w-auto max-w-full max-h-44 h-auto object-contain rounded-lg bg-white p-1 border border-[#D8E3F2] mx-auto"
                         />
                         {paymentUpiId && (
                           <p className="text-xs font-mono font-semibold text-[#2B5797] mt-2">
@@ -1004,10 +1009,11 @@ function CommunityDayPage({
                         </label>
                         <div>
                           <label htmlFor="cd-utr" className="block text-xs font-bold text-[#1B2C4E] mb-1">
-                            UPI Transaction ID / UTR (Optional)
+                            UPI Transaction ID / UTR *
                           </label>
                           <input
                             id="cd-utr"
+                            required
                             placeholder="e.g. 432918273645"
                             value={transactionRef}
                             onChange={(e) => setTransactionRef(e.target.value)}
