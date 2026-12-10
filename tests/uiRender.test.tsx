@@ -64,8 +64,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Auditorium AB-1');
     expect(html).toContain('AWS Desk Mat');
     expect(html).toContain('Tote Bag');
-    expect(html).toContain('/goodies/tote-bag.png');
-    expect(html).toContain('/goodies/keychain.png');
+    expect(html).toContain('goodies/tote-bag.png');
+    expect(html).toContain('goodies/keychain.png');
     expect(html).toContain('Mouse Pad');
     expect(html).toContain('Digital Credly Certificate');
     expect(html).toContain('Pick your pass');

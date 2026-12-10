@@ -67,12 +67,12 @@ const tracks = [
 const freePassGoodies = [
   {
     name: 'Mouse Pad',
-    image: '/goodies/mouse-pad.jpeg',
+    image: getImageUrl('goodies/mouse-pad.jpeg'),
     alt: 'Black and blue AWS Student Builder Group mouse pad',
   },
   {
     name: 'Event Notepad',
-    image: '/goodies/event-notepad.png',
+    image: getImageUrl('goodies/event-notepad.png'),
     alt: 'Spiral-bound Student Community Day notepad',
   },
 ];
@@ -86,19 +86,19 @@ const freePassPerks = [
 const premiumPassGoodies = [
   {
     name: 'AWS Desk Mat',
-    image: '/goodies/desk-mat.jpeg',
+    image: getImageUrl('goodies/desk-mat.jpeg'),
     alt: 'AWS desk mat shown on a desk',
     wide: true,
   },
   {
     name: 'Tote Bag',
-    image: '/goodies/tote-bag.png',
+    image: getImageUrl('goodies/tote-bag.png'),
     alt: 'AWS Builder Community canvas tote bag',
     wide: false,
   },
   {
     name: 'Custom Keychain',
-    image: '/goodies/keychain.png',
+    image: getImageUrl('goodies/keychain.png'),
     alt: 'AWS Student Builder Group VIT Bhopal keychain',
     wide: false,
   },
@@ -127,14 +127,14 @@ const speakers = [
     category: 'Keynote Speaker',
     name: 'Jatin Mehrotra',
     session: 'Developer Advocate at AWS',
-    image: '/speakers/jatin-mehrotra.png',
+    image: getImageUrl('speakers/jatin-mehrotra.png'),
     linkedinUrl: 'https://www.linkedin.com/search/results/people/?keywords=Jatin%20Mehrotra%20Developer%20Advocate%20AWS',
   },
   {
     category: 'Guest Speaker',
     name: 'Vaibhav Shukla',
     session: 'Technical Product Lead at PMC',
-    image: '/speakers/vaibhav-shukla.jpg',
+    image: getImageUrl('speakers/vaibhav-shukla.jpg'),
     linkedinUrl: 'https://www.linkedin.com/search/results/people/?keywords=Vaibhav%20Shukla%20Technical%20Product%20Lead%20PMC',
   },
 ];
