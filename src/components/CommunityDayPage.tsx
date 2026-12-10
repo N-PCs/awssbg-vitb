@@ -220,6 +220,8 @@ function CommunityDayPage({
   const premiumPrice = resolvedSettings.premiumPassPrice || resolvePremiumPassPrice(resolvedEvent);
   const paymentQrSrc = resolvedSettings.paymentQrUrl || DEFAULT_PAYMENT_QR_URL;
   const paymentUpiId = resolvedSettings.paymentUpiId || DEFAULT_PAYMENT_UPI_ID;
+  const isPremiumPassOpen = resolvedSettings.isPremiumPassOpen ?? true;
+  const isFreePassOpen = resolvedSettings.isFreePassOpen ?? true;
   const effectiveCapacity = getEffectiveEventCapacity(resolvedEvent);
   const seatsRemaining =
     effectiveCapacity === 0
@@ -571,6 +573,17 @@ function CommunityDayPage({
     }
 
     const passType: PassType = selectedPass === 'premium' ? 'paid' : 'free';
+    
+    // Check if pass type is closed
+    if (passType === 'paid' && !isPremiumPassOpen) {
+      setFormError('Premium Pass registrations are currently closed by administrators.');
+      return;
+    }
+    if (passType === 'free' && !isFreePassOpen) {
+      setFormError('Free Pass registrations are currently closed by administrators.');
+      return;
+    }
+    
     const leaderData: ParticipantDetails = { ...leader, email: studentUser.email };
     const leaderErr = validateParticipant(leaderData, 'Participant', { requireVitBhopal: true });
     if (leaderErr) {
@@ -1158,17 +1171,35 @@ function CommunityDayPage({
                       </ul>
                     </div>
                     <button
-                      className={`cd-button ${selectedPass === 'free' ? 'cd-button-primary' : 'cd-button-outline'}`}
+                      className={`cd-button ${
+                        !isFreePassOpen
+                          ? '!bg-red-500/20 !text-red-600 dark:!text-red-400 !cursor-not-allowed !border-red-500'
+                          : selectedPass === 'free' ? 'cd-button-primary' : 'cd-button-outline'
+                        }`}
                       type="button"
+                      disabled={!isFreePassOpen}
                       aria-pressed={selectedPass === 'free'}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (!isFreePassOpen) {
+                          setFormError('Free Pass registrations are currently closed.');
+                          return;
+                        }
                         selectPassAndAdvance('free', true);
                       }}
                     >
-                      {selectedPass === 'free' && <Check aria-hidden="true" size={16} />}
-                      Register Free Pass <ArrowRight aria-hidden="true" size={17} />
+                      {!isFreePassOpen && <X aria-hidden="true" size={16} />}
+                      {selectedPass === 'free' && isFreePassOpen && <Check aria-hidden="true" size={16} />}
+                      {isFreePassOpen 
+                        ? 'Register Free Pass'
+                        : 'Free Pass CLOSED'}
+                      {isFreePassOpen && <ArrowRight aria-hidden="true" size={17} />}
                     </button>
+                    {!isFreePassOpen && (
+                      <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-2 text-center">
+                        ⚠️ Free Pass registrations are currently closed by administrators.
+                      </p>
+                    )}
                   </div>
                 </PixelCard>
 
@@ -1218,20 +1249,37 @@ function CommunityDayPage({
                       </ul>
                     </div>
                     <button
-                      className={`cd-button cd-button-primary ${selectedPass === 'premium'
-                        ? '!bg-amber-400 !text-[#0F172A] hover:!bg-amber-300'
-                        : '!bg-white/15 !text-white hover:!bg-amber-400 hover:!text-[#0F172A]'
+                      className={`cd-button cd-button-primary ${
+                        !isPremiumPassOpen
+                          ? '!bg-red-500/20 !text-red-600 dark:!text-red-400 !cursor-not-allowed'
+                          : selectedPass === 'premium'
+                          ? '!bg-amber-400 !text-[#0F172A] hover:!bg-amber-300'
+                          : '!bg-white/15 !text-white hover:!bg-amber-400 hover:!text-[#0F172A]'
                         }`}
                       type="button"
+                      disabled={!isPremiumPassOpen}
                       aria-pressed={selectedPass === 'premium'}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (!isPremiumPassOpen) {
+                          setFormError('Premium Pass registrations are currently closed.');
+                          return;
+                        }
                         selectPassAndAdvance('premium', true);
                       }}
                     >
-                      {selectedPass === 'premium' && <Check aria-hidden="true" size={16} />}
-                      Get Premium Pass (₹{premiumPrice}) <ArrowRight aria-hidden="true" size={17} />
+                      {!isPremiumPassOpen && <X aria-hidden="true" size={16} />}
+                      {selectedPass === 'premium' && isPremiumPassOpen && <Check aria-hidden="true" size={16} />}
+                      {isPremiumPassOpen 
+                        ? `Get Premium Pass (₹${premiumPrice})`
+                        : 'Premium Pass CLOSED'}
+                      {isPremiumPassOpen && <ArrowRight aria-hidden="true" size={17} />}
                     </button>
+                    {!isPremiumPassOpen && (
+                      <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-2 text-center">
+                        ⚠️ Premium Pass registrations are currently closed by administrators.
+                      </p>
+                    )}
                   </div>
                 </PixelCard>
               </div>

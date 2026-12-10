@@ -423,6 +423,8 @@ function createInitialDb(): FallbackDatabase {
       paymentUpiName: 'AWS SBG VIT Bhopal',
       sponsorDeckUrl: '',
       premiumPassPrice: 249,
+      isPremiumPassOpen: true,
+      isFreePassOpen: true,
       updatedAt: now,
       updatedByEmail: 'neelpandeyofficial@gmail.com',
       version: 1,

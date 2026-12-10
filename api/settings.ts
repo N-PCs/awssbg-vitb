@@ -253,6 +253,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       updates.premium_pass_price = price;
     }
+    if (typeof body.isPremiumPassOpen === 'boolean') {
+      updates.is_premium_pass_open = body.isPremiumPassOpen;
+    }
+    if (typeof body.isFreePassOpen === 'boolean') {
+      updates.is_free_pass_open = body.isFreePassOpen;
+    }
 
     const { data: updated, error: updErr } = await supabase
       .from('system_settings')

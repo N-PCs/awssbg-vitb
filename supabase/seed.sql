@@ -18,6 +18,8 @@ INSERT INTO public.system_settings (
   contact_email,
   payment_currency,
   premium_pass_price,
+  is_premium_pass_open,
+  is_free_pass_open,
   updated_by_email
 ) VALUES (
   'global',
@@ -32,6 +34,8 @@ INSERT INTO public.system_settings (
   'aws@vitbhopal.ac.in',
   'INR',
   249,
+  true,
+  true,
   'neelpandeyofficial@gmail.com'
 ) ON CONFLICT (id) DO NOTHING;
 

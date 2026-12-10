@@ -251,9 +251,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .select('id, slug, category, max_capacity, current_registrations')
         .eq('id', eventId)
         .single(),
-      supabase.from('system_settings').select('organization_short').eq('id', 'global').maybeSingle(),
+      supabase.from('system_settings').select('organization_short, is_premium_pass_open, is_free_pass_open').eq('id', 'global').maybeSingle(),
     ]);
     if (evtErr || !eventRow) return sendError(res, 404, 'Event not found.');
+
+    // Check if pass type is closed via settings
+    if (passType === 'paid' && settingsRow?.is_premium_pass_open === false) {
+      return sendError(
+        res,
+        403,
+        'PREMIUM_CLOSED: Premium Pass registrations are currently closed by administrators.'
+      );
+    }
+    if (passType === 'free' && settingsRow?.is_free_pass_open === false) {
+      return sendError(
+        res,
+        403,
+        'FREE_CLOSED: Free Pass registrations are currently closed by administrators.'
+      );
+    }
 
     const effectiveCap = getEffectiveEventCapacity({
       id: eventRow.id,

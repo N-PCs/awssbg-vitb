@@ -601,11 +601,11 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[#2B5797] dark:text-[#60A5FA]" />
             <h2 className="text-2xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-              Premium Pass Dynamic Pricing
+              Premium Pass Dynamic Pricing & Controls
             </h2>
           </div>
           <p className="text-xs text-[#8A9EBC]">
-            Control the premium pass price site-wide. Changes take effect immediately on all registration pages, tickets, and PDFs.
+            Control premium pass price and registration availability. Changes take effect immediately.
           </p>
           <form
             onSubmit={async (e) => {
@@ -613,10 +613,11 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               if (!isSuperAdmin) return;
               try {
                 const updated = await apiClient.updateSettings({ 
-                  premiumPassPrice: settingsForm.premiumPassPrice 
+                  premiumPassPrice: settingsForm.premiumPassPrice,
+                  isPremiumPassOpen: settingsForm.isPremiumPassOpen
                 });
                 onSettingsUpdated(updated);
-                onStatus(`Premium pass price updated to ₹${settingsForm.premiumPassPrice} successfully!`);
+                onStatus(`Premium pass settings updated successfully!`);
               } catch (err: any) {
                 onError(err?.message || 'Premium pricing update failed.');
               }
@@ -638,19 +639,87 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                 placeholder="Premium Pass Price in INR"
                 className={`w-full text-lg ${inputCls}`}
               />
-              <div className="flex items-center justify-between">
+              
+              <div className="border-t border-[#8A9EBC]/20 pt-3 space-y-2">
+                <label className="flex items-center gap-3 text-sm text-[#1B2C4E] dark:text-[#E6EEF9] font-medium cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!isSuperAdmin}
+                    checked={settingsForm.isPremiumPassOpen ?? true}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, isPremiumPassOpen: e.target.checked })}
+                    className="w-4 h-4"
+                  />
+                  <span>Premium Pass Registrations Open</span>
+                </label>
+                <p className="text-xs text-[#8A9EBC] ml-7">
+                  {settingsForm.isPremiumPassOpen 
+                    ? '✅ Users can register for premium passes' 
+                    : '🚫 Premium registrations blocked - users will see "CLOSED" message'}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
                 <p className="text-xs text-[#8A9EBC]">
-                  Current active price: <strong className="text-[#2B5797] dark:text-[#60A5FA]">₹{settingsForm.premiumPassPrice || 249}</strong>
+                  Current price: <strong className="text-[#2B5797] dark:text-[#60A5FA]">₹{settingsForm.premiumPassPrice || 249}</strong>
                 </p>
                 {isSuperAdmin && (
                   <button 
                     type="submit" 
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] uppercase transition"
                   >
-                    Update Price
+                    Update Premium Settings
                   </button>
                 )}
               </div>
+            </div>
+          </form>
+        </div>
+
+        {/* Free Pass Controls */}
+        <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+          <h2 className="text-2xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+            Free Pass Controls
+          </h2>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!isSuperAdmin) return;
+              try {
+                const updated = await apiClient.updateSettings({ 
+                  isFreePassOpen: settingsForm.isFreePassOpen
+                });
+                onSettingsUpdated(updated);
+                onStatus(`Free pass settings updated successfully!`);
+              } catch (err: any) {
+                onError(err?.message || 'Free pass update failed.');
+              }
+            }}
+            className="space-y-3"
+          >
+            <div className="bg-[#D8E3F2]/50 dark:bg-[#162238] border border-[#334A6E]/30 rounded-lg p-4 space-y-3">
+              <label className="flex items-center gap-3 text-sm text-[#1B2C4E] dark:text-[#E6EEF9] font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  disabled={!isSuperAdmin}
+                  checked={settingsForm.isFreePassOpen ?? true}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, isFreePassOpen: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <span>Free Pass Registrations Open</span>
+              </label>
+              <p className="text-xs text-[#8A9EBC] ml-7">
+                {settingsForm.isFreePassOpen 
+                  ? '✅ Users can register for free passes' 
+                  : '🚫 Free registrations blocked - users will see "CLOSED" message'}
+              </p>
+              {isSuperAdmin && (
+                <button 
+                  type="submit" 
+                  className="w-full py-2 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] uppercase transition"
+                >
+                  Update Free Pass Settings
+                </button>
+              )}
             </div>
           </form>
         </div>
