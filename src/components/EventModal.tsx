@@ -236,8 +236,11 @@ const EventModal: React.FC<EventModalProps> = ({
     setLookingUp(true);
     try {
       const res = await apiClient.verifyTicketByCode(lookupQuery);
-      if (!res) setLookupError('No registration found for that Pass Code.');
-      else setLookupResult(res);
+      if (!res) {
+        setLookupError(
+          'No pass found for that Pass Code — either it is a typo or the registration was removed from the database. Use the Register Pass tab to book a pass.'
+        );
+      } else setLookupResult(res);
     } catch (err: any) {
       setLookupError(err?.message || 'Lookup failed.');
     } finally {
@@ -298,7 +301,7 @@ const EventModal: React.FC<EventModalProps> = ({
                   : 'border-transparent text-[#8A9EBC] hover:text-[#1B2C4E] dark:hover:text-[#E6EEF9]'
               }`}
             >
-              {t === 'details' ? 'Overview' : t === 'register' ? 'Register Pass' : 'Ticket Status / Lookup'}
+              {t === 'details' ? 'Overview' : t === 'register' ? 'Register Pass' : 'Check Ticket Status'}
             </button>
           ))}
         </div>
@@ -732,27 +735,11 @@ const EventModal: React.FC<EventModalProps> = ({
                     </>
                   ) : (
                     <>
-                      {/* Free Pass Verification Notice */}
+                      {/* Free Pass Summary Note */}
                       {passType === 'free' && (
-                        <div className="bg-white dark:bg-[#162238] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-4 sm:p-5 space-y-2.5">
-                          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8E3F2] dark:border-[#243554] pb-2.5">
-                            <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#2B5797] dark:text-[#60A5FA] flex items-center gap-1.5">
-                              <ShieldCheck className="w-4 h-4" /> Free Pass Verification
-                            </h4>
-                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300">
-                              On Hold → Verified Ticket
-                            </span>
-                          </div>
-                          <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/85 leading-relaxed">
-                            Free Pass registrations require a valid <strong>@vitbhopal.ac.in</strong> email and start <strong>On Hold</strong> until manually verified by organizers. No payment screenshot is needed.
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setTab('lookup')}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] hover:underline"
-                          >
-                            <Search className="w-3.5 h-3.5" /> Verify Existing Pass Code
-                          </button>
+                        <div className="bg-white dark:bg-[#162238] border border-[#D8E3F2] dark:border-[#243554] rounded-xl px-4 py-3 text-xs text-[#232F3E]/85 dark:text-[#CBD5E1]/85 leading-relaxed">
+                          <strong className="text-[#1B2C4E] dark:text-[#E6EEF9]">Free Pass (₹0) — No Payment Required:</strong>{' '}
+                          No payment screenshot or UTR is needed. Submit this form to register; your pass starts <strong>On Hold</strong> until an organizer reviews and confirms it.
                         </div>
                       )}
 

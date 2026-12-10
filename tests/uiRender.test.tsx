@@ -44,7 +44,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Community Day');
     expect(html).toContain('₹179');
     expect(html).toContain('Register for Event');
-    expect(html).toContain('Book Ticket &amp; Verify');
+    expect(html).toContain('Book Ticket &amp; Check Status');
     expect(html).toContain('Sponsor');
     expect(html).toContain('Submit Sponsorship Inquiry');
     expect(html).toContain('Send Message');
@@ -65,7 +65,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Generative AI on Amazon Bedrock');
     expect(html).toContain('@vitbhopal.ac.in');
     expect(html).toContain('Book Your Community Day Pass');
-    expect(html).toContain('Ticket Verification &amp; Live Status');
+    expect(html).toContain('My Registered Pass &amp; Status Lookup');
+    expect(html).not.toContain('Free Pass Verification');
     expect(html).toContain('Register Free Pass');
     expect(html).toContain('Get Premium Pass (₹179)');
     expect(html).toContain('250 of 250 seats left');
@@ -186,7 +187,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       />
     );
     expect(eventModalHtml).toContain('Proceed to Pass Selection');
-    expect(eventModalHtml).toContain('Ticket Status / Lookup');
+    expect(eventModalHtml).toContain('Check Ticket Status');
 
     const freeModalHtml = renderToString(
       <EventModal
@@ -197,8 +198,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         onRegistered={() => { }}
       />
     );
-    expect(freeModalHtml).toContain('Free Pass Verification');
-    expect(freeModalHtml).toContain('Verify Existing Pass Code');
+    expect(freeModalHtml).toContain('Free Pass (₹0) — No Payment Required');
+    expect(freeModalHtml).not.toContain('Free Pass Verification');
     expect(freeModalHtml).toContain('Confirm Free Pass Registration');
 
     const fullModalHtml = stripComments(

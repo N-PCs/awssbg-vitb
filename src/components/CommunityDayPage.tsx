@@ -192,13 +192,20 @@ function CommunityDayPage({
             new Map(mine.map((r) => [r.registrationCode || r.id, r])).values()
           );
           setMyRegistrations(uniqueMine);
+          setBookedReg((prev) =>
+            prev && !uniqueMine.some((r) => r.id === prev.id || r.registrationCode === prev.registrationCode)
+              ? null
+              : prev
+          );
         } catch {
           setMyRegistrations([]);
+          setBookedReg(null);
         } finally {
           setLoadingMine(false);
         }
       } else {
         setMyRegistrations([]);
+        setBookedReg(null);
       }
     } catch (err: any) {
       setStudentUser(null);
@@ -392,7 +399,9 @@ function CommunityDayPage({
     try {
       const found = await apiClient.verifyTicketByCode(code);
       if (!found) {
-        setVerifyError('No ticket found with that Pass Code.');
+        setVerifyError(
+          'No pass found with that Pass Code — either the code is incorrect or the registration was removed from our database. If you do not have an active pass, please register in Step 3 above.'
+        );
       } else {
         setVerifyResult(found);
         if (found.registration) {
@@ -432,7 +441,7 @@ function CommunityDayPage({
             <a href="#overview">Overview</a>
             <a href="#focus-areas">Tracks</a>
             <a href="#book-ticket">Passes &amp; Book</a>
-            <a href="#verify-ticket">Verify Status</a>
+            <a href="#verify-ticket">Check Status</a>
           </nav>
         </div>
       </header>
@@ -446,7 +455,7 @@ function CommunityDayPage({
               <p className="cd-hero-description">Keynotes, hands-on AWS workshops, and builder networking at VIT Bhopal.</p>
               <div className="cd-hero-actions">
                 <a className="cd-button cd-button-primary" href="#book-ticket">Book Ticket <ArrowRight aria-hidden="true" size={17} /></a>
-                <a className="cd-button cd-button-secondary" href="#verify-ticket">Verify Ticket Status <ArrowDownRight aria-hidden="true" size={17} /></a>
+                <a className="cd-button cd-button-secondary" href="#verify-ticket">Check Ticket Status <ArrowDownRight aria-hidden="true" size={17} /></a>
               </div>
             </div>
 
@@ -564,7 +573,7 @@ function CommunityDayPage({
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <div className={`rounded-xl border px-3.5 py-2.5 flex items-center gap-2 ${studentUser ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-[#D8E3F2] bg-[#F8FAFD] text-[#1B2C4E]'}`}>
                   <span className="w-5 h-5 rounded-full bg-[#1B2C4E] text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
-                  <span className="font-semibold">{studentUser ? 'Email Verified ✓' : 'Verify @vitbhopal.ac.in'}</span>
+                  <span className="font-semibold">{studentUser ? 'Signed In ✓' : 'Sign In (@vitbhopal.ac.in)'}</span>
                 </div>
                 <div className="rounded-xl border border-[#D8E3F2] bg-[#F8FAFD] px-3.5 py-2.5 flex items-center gap-2 text-[#1B2C4E]">
                   <span className="w-5 h-5 rounded-full bg-[#2B5797] text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
@@ -572,7 +581,7 @@ function CommunityDayPage({
                 </div>
                 <div className="rounded-xl border border-[#D8E3F2] bg-[#F8FAFD] px-3.5 py-2.5 flex items-center gap-2 text-[#1B2C4E]">
                   <span className="w-5 h-5 rounded-full bg-[#64748B] text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
-                  <span className="font-semibold">{bookedReg ? 'Pass Generated ✓' : 'Fill Details & Submit'}</span>
+                  <span className="font-semibold">{bookedReg || myRegistrations.some((r) => r.eventId === resolvedEvent.id && r.registrationStatus !== 'revoked' && r.registrationStatus !== 'cancelled') ? 'Pass Registered ✓' : 'Fill Details & Submit'}</span>
                 </div>
               </div>
             </div>
@@ -584,10 +593,10 @@ function CommunityDayPage({
                   <Lock className="w-5 h-5 text-[#2B5797]" aria-hidden="true" />
                   <div>
                     <h3 className="text-sm font-bold text-[#1B2C4E]">
-                      Step 1: VIT Bhopal Google Verification
+                      Step 1: Sign In with @vitbhopal.ac.in
                     </h3>
                     <p className="text-xs text-[#475569]">
-                      Restricted to accounts ending in <code className="font-mono font-bold text-[#2B5797]">@vitbhopal.ac.in</code>
+                      Required to book a pass or check your account&apos;s passes. Restricted to <code className="font-mono font-bold text-[#2B5797]">@vitbhopal.ac.in</code>
                     </p>
                   </div>
                 </div>
@@ -619,7 +628,7 @@ function CommunityDayPage({
                 <div className="flex items-center gap-2.5 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs text-emerald-900">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
-                    Authenticated as <strong>{studentUser.email}</strong>
+                    Signed in as <strong>{studentUser.email}</strong>
                   </span>
                 </div>
               ) : (
@@ -652,7 +661,7 @@ function CommunityDayPage({
                       className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] text-white text-xs font-bold whitespace-nowrap transition"
                     >
                       <Mail className="w-3.5 h-3.5" />
-                      <span>{apiClient.isLiveBackend() ? 'Send Sign-In Link' : 'Verify Email'}</span>
+                      <span>{apiClient.isLiveBackend() ? 'Send Sign-In Link' : 'Sign In'}</span>
                     </button>
                   </form>
                 </div>
@@ -796,35 +805,62 @@ function CommunityDayPage({
                   </div>
                 </PixelCard>
               </div>
-              <p className="cd-registration-note !mt-0"><ShieldCheck aria-hidden="true" size={16} /> Manual verification only — tickets start On Hold until reviewed by organizers.</p>
+              <p className="cd-registration-note !mt-0"><ShieldCheck aria-hidden="true" size={16} /> Every submitted registration starts On Hold until reviewed and approved by organizers.</p>
             </div>
 
-            {bookedReg && (
-              <div className="space-y-3" role="status">
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-                  <Clock className="w-4 h-4 shrink-0" />
-                  <span>
-                    Registration received! Status is <strong>On Hold</strong> pending manual verification by organizers.
-                  </span>
-                </div>
-                <TicketPassCard registration={bookedReg} settings={resolvedSettings} />
-              </div>
-            )}
+            {(() => {
+              const activeReg =
+                bookedReg ||
+                myRegistrations.find(
+                  (r) =>
+                    r.eventId === resolvedEvent.id &&
+                    ['confirmed', 'pending_verification', 'on_hold', 'waitlisted'].includes(
+                      r.registrationStatus
+                    )
+                ) ||
+                null;
 
-            {!studentUser && !bookedReg && (
-              <div className="rounded-2xl border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-5 text-center space-y-1.5">
-                <p className="text-sm font-bold text-[#1B2C4E]">
-                  Step 3: Registration Form Locked
-                </p>
-                <p className="text-xs text-[#475569]">
-                  Please complete <strong>Step 1 (Verify @vitbhopal.ac.in)</strong> above to unlock the registration form for your selected{' '}
-                  <strong>{selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass'}</strong>.
-                </p>
-              </div>
-            )}
+              if (activeReg) {
+                return (
+                  <div className="space-y-3" role="status">
+                    <div
+                      className={`flex items-start gap-2.5 text-xs font-semibold rounded-xl px-4 py-3 border ${
+                        activeReg.registrationStatus === 'confirmed'
+                          ? 'text-emerald-900 bg-emerald-50 border-emerald-200'
+                          : 'text-amber-900 bg-amber-50 border-amber-200'
+                      }`}
+                    >
+                      {activeReg.registrationStatus === 'confirmed' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                      ) : (
+                        <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                      )}
+                      <span>
+                        {activeReg.registrationStatus === 'confirmed'
+                          ? 'You are registered and confirmed! Your pass is ready below — no need to submit the registration form again.'
+                          : 'Your registration has been submitted and is currently On Hold awaiting organizer approval. You do not need to register again.'}
+                      </span>
+                    </div>
+                    <TicketPassCard registration={activeReg} settings={resolvedSettings} />
+                  </div>
+                );
+              }
 
-            {/* Booking Form */}
-            {studentUser && !bookedReg && (
+              if (!studentUser) {
+                return (
+                  <div className="rounded-2xl border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-5 text-center space-y-1.5">
+                    <p className="text-sm font-bold text-[#1B2C4E]">
+                      Step 3: Sign In Above to Register
+                    </p>
+                    <p className="text-xs text-[#475569]">
+                      Complete <strong>Step 1 (Sign In with @vitbhopal.ac.in)</strong> above to register for your{' '}
+                      <strong>{selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'}</strong> or view any existing pass.
+                    </p>
+                  </div>
+                );
+              }
+
+              return (
               <form
                 onSubmit={handleRegisterSubmit}
                 aria-labelledby="book-form-heading"
@@ -841,6 +877,13 @@ function CommunityDayPage({
                     {selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'}
                   </span>
                 </div>
+
+                {!loadingMine && (
+                  <div className="rounded-xl border border-[#2B5797]/25 bg-white px-4 py-3 text-xs text-[#1B2C4E]">
+                    <span className="font-bold text-[#2B5797]">Not Registered Yet:</span>{' '}
+                    There is currently no active pass on file for <strong>{studentUser.email}</strong>. Fill out and submit this form to book your pass.
+                  </div>
+                )}
 
                 {formError && (
                   <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
@@ -884,7 +927,7 @@ function CommunityDayPage({
                     />
                   </div>
                   <div>
-                    <label htmlFor="cd-email" className="block text-xs font-bold text-[#1B2C4E] mb-1">VIT Bhopal Email (Verified) *</label>
+                    <label htmlFor="cd-email" className="block text-xs font-bold text-[#1B2C4E] mb-1">VIT Bhopal Email (Signed In) *</label>
                     <input
                       id="cd-email"
                       type="email"
@@ -921,35 +964,11 @@ function CommunityDayPage({
                   </div>
                 </div>
 
-                {/* Free Pass Verification Notice & Status Lookup */}
+                {/* Free Pass Summary Note */}
                 {selectedPass === 'free' && (
-                  <div className="rounded-xl border border-[#D8E3F2] bg-white p-4 sm:p-5 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8E3F2] pb-2.5">
-                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1B2C4E] flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-[#2B5797]" /> Free Pass Verification
-                      </h4>
-                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                        On Hold → Verified Ticket
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#475569] leading-relaxed">
-                      Your <strong className="text-[#1B2C4E]">{studentUser.email}</strong> student identity is verified. Free Pass registrations require no payment and start <strong className="text-[#1B2C4E]">On Hold</strong> until manually verified by organizers.
-                    </p>
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <span className="text-[11px] font-semibold text-emerald-700 inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> @vitbhopal.ac.in Verification Active
-                      </span>
-                      <a
-                        href="#verify-ticket"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          document.getElementById('verify-ticket')?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B5797] hover:underline"
-                      >
-                        <Search className="w-3.5 h-3.5" /> Verify / Check Pass Code
-                      </a>
-                    </div>
+                  <div className="rounded-xl border border-[#D8E3F2] bg-white px-4 py-3 text-xs text-[#475569] leading-relaxed">
+                    <strong className="text-[#1B2C4E]">Free Pass (₹0) — No Payment Required:</strong>{' '}
+                    Click <strong>Submit Free Pass</strong> below to register. Your pass will be saved as <strong>On Hold</strong> until an organizer reviews and confirms it.
                   </div>
                 )}
 
@@ -1027,7 +1046,7 @@ function CommunityDayPage({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <p className="text-xs text-[#475569]">
-                    All registrations start <strong>On Hold</strong> until manually verified by organizers.
+                    All submitted passes start <strong>On Hold</strong> until approved by organizers.
                   </p>
                   <button
                     type="submit"
@@ -1042,20 +1061,21 @@ function CommunityDayPage({
                   </button>
                 </div>
               </form>
-            )}
+              );
+            })()}
           </div>
         </section>
 
-        {/* Integrated Ticket Verification & Status Section */}
+        {/* Integrated Ticket Status & Pass Lookup Section */}
         <section className="cd-section bg-[#F8FAFD]" id="verify-ticket">
           <div className="cd-section-inner max-w-4xl mx-auto space-y-8">
             <div>
-              <p className="cd-kicker">06 / Verification &amp; Status</p>
+              <p className="cd-kicker">06 / Check Ticket Status</p>
               <h2 className="text-3xl sm:text-4xl font-semibold text-[#1B2C4E]">
-                Ticket Verification &amp; Live Status
+                My Registered Pass &amp; Status Lookup
               </h2>
               <p className="text-sm text-[#475569] mt-1">
-                Verify any pass code or view your own @vitbhopal.ac.in passes below.
+                Already submitted a registration? Check your approval status or look up any Pass Code below.
               </p>
             </div>
 
@@ -1082,9 +1102,26 @@ function CommunityDayPage({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#64748B] rounded-xl border border-[#D8E3F2] bg-white p-4">
-                    No passes booked yet for {studentUser.email}.
-                  </p>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs text-amber-950 space-y-0.5">
+                      <p className="font-bold">
+                        No pass found in our database for {studentUser.email}.
+                      </p>
+                      <p className="text-amber-900/85">
+                        If you haven&apos;t registered yet—or if your previous registration was removed by organizers—submit the form in Step 3 above to book a pass.
+                      </p>
+                    </div>
+                    <a
+                      href="#book-ticket"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById('book-ticket')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] text-white text-xs font-bold whitespace-nowrap transition"
+                    >
+                      Register in Step 3
+                    </a>
+                  </div>
                 )}
               </div>
             )}
@@ -1092,13 +1129,13 @@ function CommunityDayPage({
             <search>
               <form onSubmit={handleVerifyCode} className="rounded-2xl border border-[#D8E3F2] bg-white p-5 space-y-4">
                 <label htmlFor="verify-pass-code" className="block text-xs font-bold uppercase tracking-wider text-[#1B2C4E]">
-                  Verify Ticket by Pass Code
+                  Look Up Existing Pass by Code
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <input
                     id="verify-pass-code"
                     type="search"
-                    placeholder="Enter Pass Code (e.g. AWSSBG-COMM-IND-XXXXXX)"
+                    placeholder="Already registered? Enter Pass Code (e.g. AWSSBG-COMM-IND-XXXXXX)"
                     value={verifyCodeInput}
                     onChange={(e) => setVerifyCodeInput(e.target.value)}
                     className={fieldInputCls}
@@ -1147,10 +1184,10 @@ function CommunityDayPage({
           <div className="cd-section-inner cd-faq-layout">
             <div className="cd-faq-intro">
               <p className="cd-kicker">07 / FAQs</p>
-              <h2>Ticket verification<br /><span>&amp; FAQs.</span></h2>
+              <h2>Approval<br /><span>&amp; FAQs.</span></h2>
               <div className="cd-verification-note">
                 <ShieldCheck aria-hidden="true" size={22} />
-                <p><strong>Manual Verification</strong>All registrations stay On Hold until reviewed by organizers. Verified Digital Tickets and PDF passes unlock once approved.</p>
+                <p><strong>Organizer Review</strong>Submitted registrations start On Hold until reviewed by organizers. Your Confirmed Digital Ticket and PDF pass unlock once approved.</p>
               </div>
               <p className="cd-contact-prompt">
                 Questions?{' '}

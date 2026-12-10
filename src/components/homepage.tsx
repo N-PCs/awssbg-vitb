@@ -425,7 +425,7 @@ const Homepage: React.FC<HomepageProps> = ({
                     >
                       <span>
                         {ev.category === "Community Day" || ev.slug.includes("community-day")
-                          ? "Book Ticket & Verify"
+                          ? "Book Ticket & Check Status"
                           : "Learn More & Register"}
                       </span>
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
