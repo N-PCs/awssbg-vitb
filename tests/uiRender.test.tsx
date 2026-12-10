@@ -250,7 +250,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(communityDayModalHtml).toContain('Premium Pass');
     expect(communityDayModalHtml).toContain('Payment screenshot preview');
     expect(communityDayModalHtml).toContain('/qr.jpeg');
-    expect(communityDayModalHtml).toContain('awssbg1@indianbk');
+    expect(communityDayModalHtml).toContain('registeration@closed');
     expect(communityDayModalHtml).toContain('Static form preview only');
     expect(communityDayModalHtml).toContain('Preview Premium Pass (₹179)');
 
