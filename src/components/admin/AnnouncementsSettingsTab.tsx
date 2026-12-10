@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Edit3, Eye, EyeOff, Megaphone, Plus, QrCode, Sparkles, Trash2, Upload, Users } from 'lucide-react';
+import { Edit3, Eye, EyeOff, Megaphone, Plus, QrCode, RefreshCw, Sparkles, Trash2, Upload, Users } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
 import {
   ALLOWED_ROLES,
@@ -440,9 +440,27 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
         </div>
 
         <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
-          <h2 className="text-2xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-            Global System &amp; Payment QR Settings
-          </h2>
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <h2 className="text-2xl text-[#1B2C4E] dark:text-[#E6EEF9] uppercase tracking-wider" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+              Global System &amp; Payment QR Settings
+            </h2>
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.localStorage.clear();
+                    window.sessionStorage.clear();
+                  }
+                  onStatus('All caches cleared! Refreshing page...');
+                  setTimeout(() => window.location.reload(), 1000);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-xs font-bold text-amber-800 dark:text-amber-300 border border-amber-500/30 transition"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Clear All Caches
+              </button>
+            )}
+          </div>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -450,7 +468,9 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               try {
                 const updated = await apiClient.updateSettings(settingsForm);
                 onSettingsUpdated(updated);
-                onStatus('Global system & payment QR settings updated.');
+                onStatus('Global system & payment QR settings updated. Refreshing...');
+                // Force page reload to clear all caches
+                setTimeout(() => window.location.reload(), 1500);
               } catch (err: any) {
                 onError(err?.message || 'Settings update failed.');
               }
@@ -617,7 +637,9 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                   isPremiumPassOpen: settingsForm.isPremiumPassOpen
                 });
                 onSettingsUpdated(updated);
-                onStatus(`Premium pass settings updated successfully!`);
+                onStatus(`Premium pass settings updated successfully! Refreshing...`);
+                // Force page reload to clear all caches
+                setTimeout(() => window.location.reload(), 1500);
               } catch (err: any) {
                 onError(err?.message || 'Premium pricing update failed.');
               }
@@ -689,7 +711,9 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                   isFreePassOpen: settingsForm.isFreePassOpen
                 });
                 onSettingsUpdated(updated);
-                onStatus(`Free pass settings updated successfully!`);
+                onStatus(`Free pass settings updated successfully! Refreshing...`);
+                // Force page reload to clear all caches
+                setTimeout(() => window.location.reload(), 1500);
               } catch (err: any) {
                 onError(err?.message || 'Free pass update failed.');
               }
