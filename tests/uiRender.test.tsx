@@ -62,7 +62,18 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Community Day');
     expect(html).toContain('24 Dec 2026');
     expect(html).toContain('Auditorium AB-1');
-    expect(html).toContain('Generative AI on Amazon Bedrock');
+    expect(html).toContain('AWS Desk Mat');
+    expect(html).toContain('Tote Bag');
+    expect(html).toContain('/goodies/tote-bag.png');
+    expect(html).toContain('/goodies/keychain.png');
+    expect(html).toContain('Mouse Pad');
+    expect(html).toContain('Digital Credly Certificate');
+    expect(html).toContain('Pick your pass');
+    expect(html).toContain('Come to learn.');
+    expect(html).toContain('Leave with the loot.');
+    expect(html).toContain('Proceed to Book Your Pass');
+    expect(html).not.toContain('Varsity Jacket');
+    expect(html).not.toContain('Buffet Coupon');
     expect(html).toContain('@vitbhopal.ac.in');
     expect(html).toContain('Book Your Community Day Pass');
     expect(html).toContain('My Registered Pass &amp; Status Lookup');
@@ -74,9 +85,13 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('href="/"');
     expect(html).toContain('class="cd-heritage-divider"');
     expect(html).toContain('/bhopal.png');
-    expect(html).toContain('Upper Lake in Bhopal separates the overview from the focus areas');
+    expect(html).toContain('Upper Lake in Bhopal separates the overview from the pass goodies');
     expect(html).toContain('class="cd-art-photo"');
     expect(html).toContain('20261008_143538.webp');
+    expect(html).toContain('Jatin Mehrotra');
+    expect(html).toContain('Vaibhav Shukla');
+    expect(html).toContain('linkedin.com');
+    expect(html).not.toContain('Mentor sessions');
 
     const fullHtml = stripComments(
       renderToString(
