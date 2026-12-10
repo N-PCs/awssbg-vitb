@@ -2,6 +2,7 @@ import {
   ACTIVE_DOMAINS,
   ALLOWED_ROLES,
   COMMUNITY_DAY_EVENT_ID,
+  COMMUNITY_DAY_MAX_CAPACITY,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   ORGANIZATIONAL_DOMAINS,
@@ -187,6 +188,12 @@ export function validateEventForPublish(event: Partial<EventRecord>): { ok: true
   const cap = Number(event.maxCapacity ?? 0);
   if (!Number.isInteger(cap) || cap < 0) {
     return { ok: false, error: 'maxCapacity must be a non-negative integer (0 = unlimited).' };
+  }
+  if (isCommunityDayEvent(event) && (cap <= 0 || cap > COMMUNITY_DAY_MAX_CAPACITY)) {
+    return {
+      ok: false,
+      error: `Community Day maximum seat capacity must be between 1 and ${COMMUNITY_DAY_MAX_CAPACITY} (200 Free + 50 Premium).`,
+    };
   }
   if (event.externalRegistrationUrl && !isSafeHttpUrl(event.externalRegistrationUrl)) {
     return { ok: false, error: 'externalRegistrationUrl must be a valid HTTPS URL.' };
@@ -399,7 +406,9 @@ function replaceLegacyPremiumPriceCopy(text: string): string {
     .replace(/₹\s*200/g, `₹${PREMIUM_PASS_PRICE_INR}`);
 }
 
-export function isCommunityDayEvent(event?: Pick<EventRecord, 'id' | 'slug' | 'category'> | null): boolean {
+export function isCommunityDayEvent(
+  event?: Partial<Pick<EventRecord, 'id' | 'slug' | 'category'>> | null
+): boolean {
   if (!event) return false;
   return (
     event.id === COMMUNITY_DAY_EVENT_ID ||
@@ -409,7 +418,7 @@ export function isCommunityDayEvent(event?: Pick<EventRecord, 'id' | 'slug' | 'c
 }
 
 export function resolvePremiumPassPrice(
-  event?: Pick<EventRecord, 'id' | 'slug' | 'category' | 'registrationFee'> | null
+  event?: Partial<Pick<EventRecord, 'id' | 'slug' | 'category' | 'registrationFee'>> | null
 ): number {
   const fee = Number(event?.registrationFee ?? 0);
   if (isCommunityDayEvent(event) && (fee <= 0 || fee === 200)) {
@@ -418,11 +427,22 @@ export function resolvePremiumPassPrice(
   return fee > 0 ? fee : PREMIUM_PASS_PRICE_INR;
 }
 
+export function getEffectiveEventCapacity(
+  event?: Partial<Pick<EventRecord, 'id' | 'slug' | 'category' | 'maxCapacity'>> | null
+): number {
+  const raw = Math.max(0, Number(event?.maxCapacity ?? 0));
+  if (isCommunityDayEvent(event)) {
+    return raw > 0 ? Math.min(raw, COMMUNITY_DAY_MAX_CAPACITY) : COMMUNITY_DAY_MAX_CAPACITY;
+  }
+  return raw;
+}
+
 export function normalizeEventPassPricing<T extends EventRecord>(event: T): T {
   if (!isCommunityDayEvent(event)) return event;
   const registrationFee = resolvePremiumPassPrice(event);
   return {
     ...event,
+    maxCapacity: getEffectiveEventCapacity(event),
     registrationFee,
     tagline: replaceLegacyPremiumPriceCopy(event.tagline || ''),
     highlights: Array.isArray(event.highlights)

@@ -7,7 +7,7 @@ import LakeWaterRipple from "./LakeWaterRipple";
 import { useIntroPhase } from "./IntroSplash";
 import { apiClient } from "../lib/apiClient";
 import type { AnnouncementRecord, EventRecord, SystemSettings } from "../shared/types";
-import { resolvePremiumPassPrice } from "../shared/validators";
+import { getEffectiveEventCapacity, resolvePremiumPassPrice } from "../shared/validators";
 import { getImageUrl } from "../utils/assets";
 import "../styles/homepage.css";
 
@@ -390,7 +390,8 @@ const Homepage: React.FC<HomepageProps> = ({
 
             <div className={`grid gap-6 ${events.length <= 1 ? "grid-cols-1 max-w-3xl mx-auto" : "grid-cols-1 md:grid-cols-2"}`}>
               {events.map((ev) => {
-                const seatsLeft = ev.maxCapacity === 0 ? "Unlimited" : Math.max(0, ev.maxCapacity - ev.currentRegistrations);
+                const effectiveCap = getEffectiveEventCapacity(ev);
+                const seatsLeft = effectiveCap === 0 ? "Unlimited" : Math.max(0, effectiveCap - ev.currentRegistrations);
                 return (
                   <div
                     key={ev.id}

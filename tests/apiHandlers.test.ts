@@ -546,4 +546,72 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
     expect(delRes.statusCode).toBe(200);
     expect(delRes.body.deleted).toBe(true);
   });
+
+  it('strictly rejects registration requests once 250 seats are filled (409)', async () => {
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-vitb-251', email: 'student251@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'events') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: async () => ({
+                data: {
+                  id: '11111111-1111-4111-8111-111111111101',
+                  slug: 'aws-student-community-day-2026',
+                  category: 'Community Day',
+                  max_capacity: 250,
+                  current_registrations: 250,
+                },
+                error: null,
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'system_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { organization_short: 'AWSSBG' }, error: null }),
+            }),
+          }),
+        };
+      }
+      if (table === 'registrations') {
+        return {
+          select: () => ({
+            eq: () => ({
+              in: async () => ({ count: 250, error: null }),
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+
+    const fullRes = createMockRes();
+    await registrationsHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer vitb_tok' },
+        query: {},
+        body: {
+          eventId: '11111111-1111-4111-8111-111111111101',
+          registrationMode: 'individual',
+          passType: 'free',
+          fullName: 'Student 251',
+          regNumber: '24BCE10251',
+          email: 'student251@vitbhopal.ac.in',
+          phone: '9876543210',
+          residenceType: 'Hosteller',
+        },
+      } as any,
+      fullRes
+    );
+    expect(fullRes.statusCode).toBe(409);
+    expect(fullRes.body.error).toContain('250');
+  });
 });

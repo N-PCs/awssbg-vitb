@@ -8,7 +8,8 @@ import DockNavbar from '../src/components/DockNavbar';
 import SponsorSection from '../src/components/SponsorSection';
 import EventModal from '../src/components/EventModal';
 import TicketPassCard from '../src/components/TicketPassCard';
-import GalleryModal from '../src/components/GalleryModal';
+import GalleryPage from '../src/components/GalleryPage';
+import AboutOverviewPage from '../src/components/AboutOverviewPage';
 import RecruitmentPage from '../src/components/RecruitmentPage';
 import ManagementPanel from '../src/components/ManagementPanel';
 import AnnouncementBanner from '../src/components/AnnouncementBanner';
@@ -19,6 +20,8 @@ import { RecruitmentAdminTab } from '../src/components/admin/RecruitmentAdminTab
 import { SponsorsContactTab } from '../src/components/admin/SponsorsContactTab';
 import { fallbackStore } from '../src/lib/fallbackStore';
 
+const stripComments = (html: string) => html.replace(/<!-- -->/g, '');
+
 describe('UI Component Render & Button Wiring Smoke Tests', () => {
   beforeEach(() => {
     fallbackStore.reset();
@@ -27,17 +30,19 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
   it('renders Homepage with Events, Sponsor Section, Contact form, and DockNavbar buttons', () => {
     const settings = fallbackStore.getSettings();
     const events = fallbackStore.getEvents(null);
-    const html = renderToString(
-      <Homepage
-        onNavigate={() => { }}
-        events={events}
-        settings={settings}
-        onSelectEvent={() => { }}
-        onOpenGallery={() => { }}
-      />
+    const html = stripComments(
+      renderToString(
+        <Homepage
+          onNavigate={() => { }}
+          events={events}
+          settings={settings}
+          onSelectEvent={() => { }}
+        />
+      )
     );
     expect(html).toContain('AWS Student');
     expect(html).toContain('Community Day');
+    expect(html).toContain('₹179');
     expect(html).toContain('Register for Event');
     expect(html).toContain('Book Ticket &amp; Verify');
     expect(html).toContain('Sponsor');
@@ -49,8 +54,10 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).not.toContain('Join Core Team');
   });
 
-  it('renders the dedicated Community Day page with auth gate, booking, verification, and 24 Dec 2026', () => {
-    const html = renderToString(<CommunityDayPage />);
+  it('renders the dedicated Community Day page with auth gate, booking, verification, ₹179 pricing, and 250 capacity', () => {
+    const events = fallbackStore.getEvents(null);
+    const settings = fallbackStore.getSettings();
+    const html = stripComments(renderToString(<CommunityDayPage event={events[0]} settings={settings} />));
     expect(html).toContain('AWS Student');
     expect(html).toContain('Community Day');
     expect(html).toContain('24 Dec 2026');
@@ -60,13 +67,24 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Book Your Community Day Pass');
     expect(html).toContain('Ticket Verification &amp; Live Status');
     expect(html).toContain('Register Free Pass');
-    expect(html).toContain('Get Premium Pass');
+    expect(html).toContain('Get Premium Pass (₹179)');
+    expect(html).toContain('250 of 250 seats left');
     expect(html).toContain('Contact the organizing team');
     expect(html).toContain('href="/"');
     expect(html).toContain('class="cd-heritage-divider"');
     expect(html).toContain('Upper Lake in Bhopal separates the overview from the focus areas');
     expect(html).toContain('class="cd-art-photo"');
     expect(html).toContain('community-day-team.jpg');
+
+    const fullHtml = stripComments(
+      renderToString(
+        <CommunityDayPage
+          event={{ ...events[0], currentRegistrations: 250, maxCapacity: 250 }}
+          settings={settings}
+        />
+      )
+    );
+    expect(fullHtml).toContain('0 of 250 seats left');
   });
 
   it('renders distinct ordinary Free Pass and designed Premium Pass tickets', () => {
@@ -110,11 +128,12 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(paidHtml).toContain('Premium All-Access Pass');
     expect(paidHtml).toContain('Priority Seating');
     expect(paidHtml).toContain('Swag Kit');
+    expect(paidHtml).toContain('INR 179');
     expect(paidHtml).toContain('ON HOLD');
     expect(paidHtml).toContain('Download Premium Ticket');
   });
 
-  it('renders About, RecruitmentPage, GalleryModal, EventModal, and AnnouncementBanner', () => {
+  it('renders About, AboutOverviewPage, RecruitmentPage, GalleryPage, EventModal, and AnnouncementBanner', () => {
     const settings = fallbackStore.getSettings();
     const events = fallbackStore.getEvents(null);
 
@@ -138,8 +157,11 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(closedRecruitHtml).not.toContain('>Open<');
     expect(closedRecruitHtml).not.toContain('HIRING OPEN');
 
-    const galleryHtml = renderToString(<GalleryModal onClose={() => { }} />);
-    expect(galleryHtml).toContain('AWS SBG VITB Gallery');
+    const galleryHtml = renderToString(<GalleryPage onNavigate={() => { }} />);
+    expect(galleryHtml).toContain('Gallery');
+
+    const overviewHtml = renderToString(<AboutOverviewPage onNavigate={() => { }} />);
+    expect(overviewHtml).toContain('Cloud Infrastructure');
 
     const dockHtml = renderToString(
       <DockNavbar onNavigate={() => { }} currentPage="home" />
@@ -165,6 +187,32 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(eventModalHtml).toContain('Proceed to Pass Selection');
     expect(eventModalHtml).toContain('Ticket Status / Lookup');
 
+    const freeModalHtml = renderToString(
+      <EventModal
+        event={events[0]}
+        settings={settings}
+        initialTab="register"
+        onClose={() => { }}
+        onRegistered={() => { }}
+      />
+    );
+    expect(freeModalHtml).toContain('Free Pass Verification');
+    expect(freeModalHtml).toContain('Verify Existing Pass Code');
+    expect(freeModalHtml).toContain('Confirm Free Pass Registration');
+
+    const fullModalHtml = stripComments(
+      renderToString(
+        <EventModal
+          event={{ ...events[0], currentRegistrations: 250, maxCapacity: 250 }}
+          settings={settings}
+          initialTab="register"
+          onClose={() => { }}
+          onRegistered={() => { }}
+        />
+      )
+    );
+    expect(fullModalHtml).toContain('Registrations Closed — All 250 combined seats');
+
     const communityDayModalHtml = renderToString(
       <EventModal
         event={events[0]}
@@ -183,6 +231,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(communityDayModalHtml).toContain('Free Pass');
     expect(communityDayModalHtml).toContain('Premium Pass');
     expect(communityDayModalHtml).toContain('Payment screenshot preview');
+    expect(communityDayModalHtml).toContain('/qr.jpeg');
+    expect(communityDayModalHtml).toContain('awssbg1@indianbk');
     expect(communityDayModalHtml).toContain('Static form preview only');
     expect(communityDayModalHtml).toContain('Preview Premium Pass (₹179)');
 

@@ -345,6 +345,14 @@ export interface TicketLanyardAssets {
 
 export function buildTicketLanyardAssets(input: TicketArtworkInput): TicketLanyardAssets {
   const palette = getTicketPalette(input.isPremium, input.status);
+  if (typeof document === 'undefined') {
+    return {
+      frontImage: '',
+      backImage: '',
+      strapImage: '',
+      palette,
+    };
+  }
   const W = 1024;
   const H = 1440;
 

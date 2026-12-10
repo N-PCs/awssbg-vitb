@@ -292,4 +292,88 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     const dom = fallbackStore.updateRecruitmentDomain(admin, 'Technical', { isOpen: false });
     expect(dom.isOpen).toBe(false);
   });
+
+  it('strictly enforces 250 total Community Day seats (200 Free + 50 Premium) and rejects #251', () => {
+    const admin = fallbackStore.demoSignIn('neelpandeyofficial@gmail.com');
+    const scd = fallbackStore
+      .getEvents(admin)
+      .find((e) => e.id === '11111111-1111-4111-8111-111111111101')!;
+    expect(scd.maxCapacity).toBe(250);
+
+    // Admin cannot raise Community Day capacity above 250 or set to unlimited (0)
+    expect(() => fallbackStore.updateEventContent(admin, scd.id, { maxCapacity: 251 })).toThrow(/250/);
+    expect(() => fallbackStore.updateEventContent(admin, scd.id, { maxCapacity: 0 })).toThrow(/250/);
+
+    for (let i = 1; i <= 200; i++) {
+      fallbackStore.registerForEvent({
+        eventId: scd.id,
+        registrationMode: 'individual',
+        passType: 'free',
+        fullName: `Free Student ${i}`,
+        regNumber: `24BCE${String(10000 + i)}`,
+        email: `free.student.${i}@vitbhopal.ac.in`,
+        phone: '9876543210',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Hosteller',
+      });
+    }
+
+    // 201st Free Pass must be rejected
+    expect(() =>
+      fallbackStore.registerForEvent({
+        eventId: scd.id,
+        registrationMode: 'individual',
+        passType: 'free',
+        fullName: 'Free Student 201',
+        regNumber: '24BCE10999',
+        email: 'free.student.201@vitbhopal.ac.in',
+        phone: '9876543210',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Hosteller',
+      })
+    ).toThrow(/200 Free Passes/i);
+
+    for (let i = 1; i <= 50; i++) {
+      const paid = fallbackStore.registerForEvent({
+        eventId: scd.id,
+        registrationMode: 'individual',
+        passType: 'paid',
+        paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/proof.png',
+        fullName: `Premium Student ${i}`,
+        regNumber: `24BCE${String(20000 + i)}`,
+        email: `premium.student.${i}@vitbhopal.ac.in`,
+        phone: '9876543211',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Day Scholar',
+      });
+      expect(paid.registration.amountInr).toBe(179);
+    }
+
+    const updated = fallbackStore.getEvents(admin).find((e) => e.id === scd.id)!;
+    expect(updated.currentRegistrations).toBe(250);
+
+    // 251st registration (51st Premium) must be rejected strictly
+    expect(() =>
+      fallbackStore.registerForEvent({
+        eventId: scd.id,
+        registrationMode: 'individual',
+        passType: 'paid',
+        paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/proof.png',
+        fullName: 'Overflow Student 251',
+        regNumber: '24BCE20999',
+        email: 'overflow.251@vitbhopal.ac.in',
+        phone: '9876543212',
+        branch: 'CSE',
+        yearSemester: '2nd',
+        department: 'SCSE',
+        residenceType: 'Hosteller',
+      })
+    ).toThrow(/250/);
+  });
 });

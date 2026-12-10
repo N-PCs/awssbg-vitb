@@ -38,7 +38,12 @@ import {
   type ResidenceType,
   type SystemSettings,
 } from '../shared/types';
-import { isVitBhopalEmail, resolvePremiumPassPrice, validateParticipant } from '../shared/validators';
+import {
+  getEffectiveEventCapacity,
+  isVitBhopalEmail,
+  resolvePremiumPassPrice,
+  validateParticipant,
+} from '../shared/validators';
 import '../styles/community-day.css';
 
 type UiPassSelection = 'free' | 'premium';
@@ -114,12 +119,13 @@ function CommunityDayPage({
   const premiumPrice = resolvePremiumPassPrice(resolvedEvent);
   const paymentQrSrc = resolvedSettings.paymentQrUrl || DEFAULT_PAYMENT_QR_URL;
   const paymentUpiId = resolvedSettings.paymentUpiId || DEFAULT_PAYMENT_UPI_ID;
+  const effectiveCapacity = getEffectiveEventCapacity(resolvedEvent);
   const seatsRemaining =
-    !resolvedEvent || resolvedEvent.maxCapacity === 0
+    effectiveCapacity === 0
       ? null
-      : Math.max(0, resolvedEvent.maxCapacity - resolvedEvent.currentRegistrations);
+      : Math.max(0, effectiveCapacity - resolvedEvent.currentRegistrations);
   const isFull = Boolean(
-    resolvedEvent && resolvedEvent.maxCapacity > 0 && resolvedEvent.currentRegistrations >= resolvedEvent.maxCapacity
+    resolvedEvent && effectiveCapacity > 0 && resolvedEvent.currentRegistrations >= effectiveCapacity
   );
 
   // Student Auth State (@vitbhopal.ac.in only)
@@ -318,6 +324,11 @@ function CommunityDayPage({
     e.preventDefault();
     setFormError(null);
 
+    if (isFull) {
+      setFormError(`Registrations closed — all ${effectiveCapacity} seats are currently filled.`);
+      return;
+    }
+
     if (!studentUser) {
       setFormError('Sign in with your @vitbhopal.ac.in email before booking.');
       return;
@@ -452,7 +463,7 @@ function CommunityDayPage({
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><MapPin aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Venue</p><h2>Auditorium AB-1, VIT Bhopal</h2><p>{seatsRemaining === null ? '250 Seats (200 Free / 50 Premium)' : `${seatsRemaining} of ${resolvedEvent.maxCapacity} seats left`}</p></div>
+              <div><p className="cd-card-label">Venue</p><h2>Auditorium AB-1, VIT Bhopal</h2><p>{seatsRemaining === null ? '250 Seats (200 Free / 50 Premium)' : `${seatsRemaining} of ${effectiveCapacity} seats left`}</p></div>
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><Ticket aria-hidden="true" size={19} /></span>
@@ -833,8 +844,8 @@ function CommunityDayPage({
                 )}
 
                 {isFull && (
-                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold">
-                    All {resolvedEvent.maxCapacity} seats are currently filled.
+                  <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-bold">
+                    Registrations Closed — All {effectiveCapacity} seats are currently filled. No further passes can be booked.
                   </div>
                 )}
 

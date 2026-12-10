@@ -13,13 +13,15 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
 import { downloadRegistrationPassPdf, exportRegistrationsSheet } from '../../lib/exports';
-import type {
-  EventRecord,
-  PaymentStatus,
-  RegistrationRecord,
-  RegistrationStatus,
-  SystemSettings,
+import {
+  COMMUNITY_DAY_MAX_CAPACITY,
+  type EventRecord,
+  type PaymentStatus,
+  type RegistrationRecord,
+  type RegistrationStatus,
+  type SystemSettings,
 } from '../../shared/types';
+import { isCommunityDayEvent } from '../../shared/validators';
 
 interface Props {
   isSuperAdmin: boolean;
@@ -101,6 +103,10 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
     e.preventDefault();
     if (!primaryEvent || !isSuperAdmin) return;
     const nextCap = Math.max(0, Number.parseInt(seatInput, 10) || 0);
+    if (isCommunityDayEvent(primaryEvent) && (nextCap <= 0 || nextCap > COMMUNITY_DAY_MAX_CAPACITY)) {
+      onError(`Community Day maximum seat capacity must be between 1 and ${COMMUNITY_DAY_MAX_CAPACITY}.`);
+      return;
+    }
     setSavingSeats(true);
     try {
       await apiClient.updateEventContent(primaryEvent.id, {
@@ -227,7 +233,8 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <input
               type="number"
-              min={0}
+              min={isCommunityDayEvent(primaryEvent) ? 1 : 0}
+              max={isCommunityDayEvent(primaryEvent) ? COMMUNITY_DAY_MAX_CAPACITY : undefined}
               value={seatInput}
               onChange={(e) => setSeatInput(e.target.value)}
               aria-label="Total seats available"

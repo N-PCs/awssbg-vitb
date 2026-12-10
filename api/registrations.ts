@@ -14,14 +14,18 @@ import {
 import { mapRegistrationRow } from './_lib/mappers.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
-import type {
-  ParticipantDetails,
-  PassType,
-  PublicTicketVerification,
-  RegistrationMode,
+import {
+  COMMUNITY_DAY_FREE_CAP,
+  COMMUNITY_DAY_PAID_CAP,
+  type ParticipantDetails,
+  type PassType,
+  type PublicTicketVerification,
+  type RegistrationMode,
 } from '../src/shared/types.js';
 import {
   generateRegistrationCode,
+  getEffectiveEventCapacity,
+  isCommunityDayEvent,
   isValidCloudinaryProofUrl,
   isValidEmail,
   maskName,
@@ -231,10 +235,55 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const [{ data: eventRow, error: evtErr }, { data: settingsRow }] = await Promise.all([
-      supabase.from('events').select('id, category').eq('id', eventId).single(),
+      supabase
+        .from('events')
+        .select('id, slug, category, max_capacity, current_registrations')
+        .eq('id', eventId)
+        .single(),
       supabase.from('system_settings').select('organization_short').eq('id', 'global').maybeSingle(),
     ]);
     if (evtErr || !eventRow) return sendError(res, 404, 'Event not found.');
+
+    const effectiveCap = getEffectiveEventCapacity({
+      id: eventRow.id,
+      slug: eventRow.slug,
+      category: eventRow.category,
+      maxCapacity: Number(eventRow.max_capacity ?? 0),
+    });
+    if (effectiveCap > 0) {
+      const { count: activeCount, error: countErr } = await supabase
+        .from('registrations')
+        .select('id', { count: 'exact', head: true })
+        .eq('event_id', eventId)
+        .in('registration_status', ['confirmed', 'pending_verification', 'on_hold', 'waitlisted']);
+      const occupied = countErr
+        ? Number(eventRow.current_registrations ?? 0)
+        : Number(activeCount ?? 0);
+      if (occupied >= effectiveCap) {
+        return sendError(
+          res,
+          409,
+          `CAPACITY_FULL: Registration closed — all ${effectiveCap} seats for this event are currently filled.`
+        );
+      }
+    }
+    if (isCommunityDayEvent({ id: eventRow.id, slug: eventRow.slug, category: eventRow.category })) {
+      const tierLimit = passType === 'paid' ? COMMUNITY_DAY_PAID_CAP : COMMUNITY_DAY_FREE_CAP;
+      const { count: tierCount, error: tierErr } = await supabase
+        .from('registrations')
+        .select('id', { count: 'exact', head: true })
+        .eq('event_id', eventId)
+        .eq('pass_type', passType)
+        .in('registration_status', ['confirmed', 'pending_verification', 'on_hold', 'waitlisted']);
+      if (!tierErr && typeof tierCount === 'number' && tierCount >= tierLimit) {
+        return sendError(
+          res,
+          409,
+          `CAPACITY_FULL: All ${tierLimit} ${passType === 'paid' ? 'Premium' : 'Free'} Passes are currently filled.`
+        );
+      }
+    }
+
     const orgShort = settingsRow?.organization_short || 'AWSSBG';
 
     const registrationCode = generateRegistrationCode(orgShort, eventRow.category, mode);

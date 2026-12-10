@@ -1,4 +1,7 @@
 import {
+  COMMUNITY_DAY_FREE_CAP,
+  COMMUNITY_DAY_MAX_CAPACITY,
+  COMMUNITY_DAY_PAID_CAP,
   SEEDED_SUPER_ADMIN_EMAILS,
   type ActiveDomain,
   type ActivityLog,
@@ -30,6 +33,8 @@ import {
   generateApplicationCode,
   generateRegistrationCode,
   generateSponsorCode,
+  getEffectiveEventCapacity,
+  isCommunityDayEvent,
   isValidCloudinaryProofUrl,
   isVitBhopalEmail,
   maskName,
@@ -852,28 +857,31 @@ export const fallbackStore = {
       }
     }
 
+    const activeStatuses = ['confirmed', 'pending_verification', 'on_hold', 'waitlisted'];
     const activeSeats = db.registrations.filter(
-      (r) =>
-        r.eventId === ev.id &&
-        ['confirmed', 'pending_verification', 'on_hold'].includes(r.registrationStatus)
+      (r) => r.eventId === ev.id && activeStatuses.includes(r.registrationStatus)
     ).length;
 
-    if (ev.maxCapacity > 0 && activeSeats >= ev.maxCapacity) {
-      throw new Error('All available seats for this event are currently filled.');
+    const effectiveCap = getEffectiveEventCapacity(ev);
+    if (effectiveCap > 0 && activeSeats >= effectiveCap) {
+      throw new Error(`All available seats (${effectiveCap}) for this event are currently filled.`);
+    }
+    if (isCommunityDayEvent(ev) && activeSeats >= COMMUNITY_DAY_MAX_CAPACITY) {
+      throw new Error(`All ${COMMUNITY_DAY_MAX_CAPACITY} Community Day seats are currently filled.`);
     }
 
     const tierSeats = db.registrations.filter(
       (r) =>
         r.eventId === ev.id &&
         r.passType === passType &&
-        ['confirmed', 'pending_verification', 'on_hold'].includes(r.registrationStatus)
+        activeStatuses.includes(r.registrationStatus)
     ).length;
 
-    if (passType === 'free' && tierSeats >= 200) {
-      throw new Error('All 200 Free Passes are currently filled.');
+    if (passType === 'free' && tierSeats >= COMMUNITY_DAY_FREE_CAP) {
+      throw new Error(`All ${COMMUNITY_DAY_FREE_CAP} Free Passes are currently filled.`);
     }
-    if (passType === 'paid' && tierSeats >= 50) {
-      throw new Error('All 50 Premium Passes are currently filled.');
+    if (passType === 'paid' && tierSeats >= COMMUNITY_DAY_PAID_CAP) {
+      throw new Error(`All ${COMMUNITY_DAY_PAID_CAP} Premium Passes are currently filled.`);
     }
 
     const proofUrl = (payload.paymentProofUrl || '').trim();

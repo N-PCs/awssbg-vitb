@@ -28,7 +28,7 @@ import {
   type ResidenceType,
   type SystemSettings,
 } from '../shared/types';
-import { resolvePremiumPassPrice } from '../shared/validators';
+import { getEffectiveEventCapacity, resolvePremiumPassPrice } from '../shared/validators';
 
 type EventModalTab = 'details' | 'register' | 'lookup';
 type PassId = 'free' | 'premium';
@@ -112,9 +112,10 @@ const EventModal: React.FC<EventModalProps> = ({
   const premiumPrice = resolvePremiumPassPrice(event);
   const paymentQrSrc = settings.paymentQrUrl || DEFAULT_PAYMENT_QR_URL;
   const paymentUpiId = settings.paymentUpiId || DEFAULT_PAYMENT_UPI_ID;
+  const effectiveCapacity = getEffectiveEventCapacity(event);
   const seatsRemaining =
-    event.maxCapacity === 0 ? null : Math.max(0, event.maxCapacity - event.currentRegistrations);
-  const isFull = event.maxCapacity > 0 && event.currentRegistrations >= event.maxCapacity;
+    effectiveCapacity === 0 ? null : Math.max(0, effectiveCapacity - event.currentRegistrations);
+  const isFull = effectiveCapacity > 0 && event.currentRegistrations >= effectiveCapacity;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -175,6 +176,11 @@ const EventModal: React.FC<EventModalProps> = ({
       setRegistrationNotice(
         'This static page does not send or save registration details. Your information has not been submitted.',
       );
+      return;
+    }
+
+    if (isFull) {
+      setError(`Registrations closed — all ${effectiveCapacity} seats for this event are currently filled.`);
       return;
     }
 
@@ -334,7 +340,7 @@ const EventModal: React.FC<EventModalProps> = ({
                       <p className="text-xs text-[#1B2C4E] dark:text-[#E6EEF9] font-semibold">
                         {seatsRemaining === null
                           ? 'Unlimited seats'
-                          : `${seatsRemaining} / ${event.maxCapacity} seats left`}
+                          : `${seatsRemaining} / ${effectiveCapacity} seats left`}
                       </p>
                       <p className="text-[11px] text-[#2B5797] dark:text-[#60A5FA] font-bold">
                         Free Pass (₹0) • Premium Pass (₹{premiumPrice})
@@ -453,8 +459,8 @@ const EventModal: React.FC<EventModalProps> = ({
                   )}
 
                   {isFull && (
-                    <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-semibold">
-                      All {event.maxCapacity} combined seats for this event are currently filled.
+                    <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-800 dark:text-red-300 text-xs font-bold">
+                      Registrations Closed — All {effectiveCapacity} combined seats for this event are currently filled.
                     </div>
                   )}
 
