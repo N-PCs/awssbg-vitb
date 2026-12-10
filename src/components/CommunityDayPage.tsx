@@ -568,23 +568,6 @@ function CommunityDayPage({
 
       <main>
         <section className="cd-hero" aria-labelledby="event-title">
-          <div className="pointer-events-none absolute inset-0 -scale-y-100 opacity-70" aria-hidden="true">
-            <GradientASCII
-              colors={['#1B2C4E', '#2B5797', '#60A5FA', '#D8E3F2']}
-              shape="horizon"
-              characters=" .:+*xX0S#"
-              cellSize={16}
-              density={0.72}
-              glyphOpacity={0.55}
-              gradientOpacity={0.35}
-              glow={0.12}
-              flicker={0.15}
-              flow={0.45}
-              speed={0.85}
-              grain={0.04}
-              lightMode={true}
-            />
-          </div>
           <div className="cd-hero-inner">
             <div className="cd-hero-copy">
               <h1 id="event-title">AWS Student<br /><span>Community Day</span></h1>

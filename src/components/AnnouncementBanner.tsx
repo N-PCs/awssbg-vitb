@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { AnnouncementRecord, SystemSettings } from '../shared/types';
+import { replaceLegacyCommunityDayCopy } from '../shared/validators';
 
 interface AnnouncementBannerProps {
   settings: SystemSettings;
@@ -66,8 +67,8 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
   }
 
   const current = activeList.length > 0 ? activeList[idx % activeList.length] : null;
-  const headline = current ? current.title : settings.announcementHeadline;
-  const subBody = current?.body || '';
+  const headline = replaceLegacyCommunityDayCopy(current ? current.title : settings.announcementHeadline);
+  const subBody = replaceLegacyCommunityDayCopy(current?.body || '');
   const badge = current?.badge || 'LIVE';
   const ctaLabel = current?.ctaLabel || settings.announcementCtaLabel || 'Explore';
   const ctaTarget = current?.ctaTarget || settings.announcementCtaTarget || 'events';

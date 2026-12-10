@@ -405,7 +405,7 @@ export function validateSponsorInquiry(input: {
 /** Rewrites legacy AWS Cloud Community Day copy so UI & API never expose the old name. */
 export function replaceLegacyCommunityDayCopy(text: string): string {
   return text
-    .replace(/aws\s+cloud\s+community\s+day/gi, 'AWS Student Community Day')
+    .replace(/aws\s+cloud(?:\s+club)?\s+community\s+day/gi, 'AWS Student Community Day')
     .replace(/flagship\s+campus\s+cloud/gi, 'Flagship Campus Student');
 }
 

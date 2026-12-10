@@ -272,7 +272,12 @@ export const apiClient = {
     }
     const res = await apiFetch<{ ok: true } & PublicBootstrapPayload>('/api/settings?include=bootstrap');
     const payload: PublicBootstrapPayload = {
-      settings: res.settings,
+      settings: res.settings
+        ? {
+            ...res.settings,
+            announcementHeadline: replaceLegacyCommunityDayCopy(res.settings.announcementHeadline || ''),
+          }
+        : res.settings,
       announcements: (res.announcements || []).map(normalizeAnnouncementCopy),
       events: (res.events || []).filter((e) => e.status === 'published').map(normalizeEventPassPricing),
       domains: (res.domains || []).map(normalizeRecruitmentDomainCopy),
