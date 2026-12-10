@@ -16,16 +16,19 @@ import {
 } from 'lucide-react';
 import TicketPassCard from './TicketPassCard';
 import { apiClient } from '../lib/apiClient';
-import type {
-  EventRecord,
-  ParticipantDetails,
-  PassType,
-  PublicTicketVerification,
-  RegistrationMode,
-  RegistrationRecord,
-  ResidenceType,
-  SystemSettings,
+import {
+  DEFAULT_PAYMENT_QR_URL,
+  DEFAULT_PAYMENT_UPI_ID,
+  type EventRecord,
+  type ParticipantDetails,
+  type PassType,
+  type PublicTicketVerification,
+  type RegistrationMode,
+  type RegistrationRecord,
+  type ResidenceType,
+  type SystemSettings,
 } from '../shared/types';
+import { resolvePremiumPassPrice } from '../shared/validators';
 
 type EventModalTab = 'details' | 'register' | 'lookup';
 type PassId = 'free' | 'premium';
@@ -106,7 +109,9 @@ const EventModal: React.FC<EventModalProps> = ({
   const selectedPassOption = passOptions?.find((pass) => pass.id === selectedPass);
   const selectedPassAmount = selectedPassOption?.amountInr ?? null;
 
-  const premiumPrice = event.registrationFee > 0 ? event.registrationFee : 179;
+  const premiumPrice = resolvePremiumPassPrice(event);
+  const paymentQrSrc = settings.paymentQrUrl || DEFAULT_PAYMENT_QR_URL;
+  const paymentUpiId = settings.paymentUpiId || DEFAULT_PAYMENT_UPI_ID;
   const seatsRemaining =
     event.maxCapacity === 0 ? null : Math.max(0, event.maxCapacity - event.currentRegistrations);
   const isFull = event.maxCapacity > 0 && event.currentRegistrations >= event.maxCapacity;
@@ -676,9 +681,16 @@ const EventModal: React.FC<EventModalProps> = ({
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-4 text-center">
-                              <QrCode className="w-8 h-8 text-[#2B5797]" aria-hidden="true" />
-                              <strong className="text-xs text-[#1B2C4E]">Payment QR code placeholder</strong>
-                              <span className="text-[11px] text-[#475569]">Official UPI QR will be added by the organizers.</span>
+                              <img
+                                src={paymentQrSrc}
+                                alt="Event Payment QR Code"
+                                className="w-40 max-h-56 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
+                              />
+                              {paymentUpiId && (
+                                <span className="text-[11px] font-mono font-semibold text-[#2B5797]">
+                                  UPI: {paymentUpiId}
+                                </span>
+                              )}
                             </div>
                             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-4 text-center text-[#1B2C4E]">
                               <CloudUpload className="w-6 h-6 text-[#2B5797]" aria-hidden="true" />
@@ -709,6 +721,30 @@ const EventModal: React.FC<EventModalProps> = ({
                     </>
                   ) : (
                     <>
+                      {/* Free Pass Verification Notice */}
+                      {passType === 'free' && (
+                        <div className="bg-white dark:bg-[#162238] border border-[#D8E3F2] dark:border-[#243554] rounded-2xl p-4 sm:p-5 space-y-2.5">
+                          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8E3F2] dark:border-[#243554] pb-2.5">
+                            <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#2B5797] dark:text-[#60A5FA] flex items-center gap-1.5">
+                              <ShieldCheck className="w-4 h-4" /> Free Pass Verification
+                            </h4>
+                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                              On Hold → Verified Ticket
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#232F3E]/80 dark:text-[#CBD5E1]/85 leading-relaxed">
+                            Free Pass registrations require a valid <strong>@vitbhopal.ac.in</strong> email and start <strong>On Hold</strong> until manually verified by organizers. No payment screenshot is needed.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setTab('lookup')}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] hover:underline"
+                          >
+                            <Search className="w-3.5 h-3.5" /> Verify Existing Pass Code
+                          </button>
+                        </div>
+                      )}
+
                       {/* Step 3: QR Payment + Cloudinary Screenshot Upload (ONLY for Premium Pass) */}
                       {passType === 'paid' && (
                         <div className="bg-white dark:bg-[#162238] border border-[#2B5797]/40 dark:border-[#60A5FA]/40 rounded-2xl p-4 sm:p-5 space-y-4">
@@ -722,32 +758,17 @@ const EventModal: React.FC<EventModalProps> = ({
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                            {/* Payment QR Code (or clean empty placeholder) */}
+                            {/* Payment QR Code */}
                             <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-dashed border-[#8A9EBC]/70 dark:border-[#334A6E] min-h-[190px] text-center">
-                              {settings.paymentQrUrl ? (
-                                <>
-                                  <img
-                                    src={settings.paymentQrUrl}
-                                    alt="Event Payment QR Code"
-                                    className="w-40 h-40 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
-                                  />
-                                  {settings.paymentUpiId && (
-                                    <p className="text-[11px] font-mono text-[#2B5797] dark:text-[#60A5FA] mt-2">
-                                      UPI: {settings.paymentUpiId}
-                                    </p>
-                                  )}
-                                </>
-                              ) : (
-                                <div className="space-y-2">
-                                  <QrCode className="w-12 h-12 text-[#8A9EBC] mx-auto opacity-75" />
-                                  <p className="text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">
-                                    Payment QR Code Placeholder
-                                  </p>
-                                  <p className="text-[11px] text-[#232F3E]/70 dark:text-[#94A3B8]">
-                                    Official UPI QR (₹{premiumPrice}) will appear here once added by organizers.
-                                    {settings.paymentUpiId ? ` UPI ID: ${settings.paymentUpiId}` : ''}
-                                  </p>
-                                </div>
+                              <img
+                                src={paymentQrSrc}
+                                alt="Event Payment QR Code"
+                                className="w-44 max-h-60 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
+                              />
+                              {paymentUpiId && (
+                                <p className="text-[11px] font-mono font-semibold text-[#2B5797] dark:text-[#60A5FA] mt-2">
+                                  UPI: {paymentUpiId}
+                                </p>
                               )}
                             </div>
 

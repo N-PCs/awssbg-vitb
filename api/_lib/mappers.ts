@@ -11,6 +11,7 @@ import type {
   SystemSettings,
   UserRoleRecord,
 } from '../../src/shared/types.js';
+import { normalizeEventPassPricing } from '../../src/shared/validators.js';
 
 export function mapUserRoleRow(row: Record<string, any>): UserRoleRecord {
   return {
@@ -53,7 +54,7 @@ export function mapSystemSettingsRow(row: Record<string, any>): SystemSettings {
 }
 
 export function mapEventRow(row: Record<string, any>): EventRecord {
-  return {
+  return normalizeEventPassPricing({
     id: row.id,
     slug: row.slug,
     title: row.title,
@@ -86,7 +87,7 @@ export function mapEventRow(row: Record<string, any>): EventRecord {
     publishedAt: row.published_at ?? null,
     archivedAt: row.archived_at ?? null,
     version: Number(row.version ?? 1),
-  };
+  });
 }
 
 export function mapRegistrationRow(row: Record<string, any>): RegistrationRecord {

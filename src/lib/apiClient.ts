@@ -21,11 +21,11 @@ import type {
   SystemSettings,
   UserRoleRecord,
 } from '../shared/types';
-import { isVitBhopalEmail, normalizeEmail } from '../shared/validators';
+import { isVitBhopalEmail, normalizeEmail, normalizeEventPassPricing } from '../shared/validators';
 import { fallbackStore } from './fallbackStore';
 import { getSupabaseClient, isSupabaseClientConfigured } from './supabaseClient';
 
-const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v2';
+const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v3';
 const DEFAULT_TIMEOUT_MS = 25000;
 
 export interface PublicBootstrapPayload {
@@ -107,7 +107,10 @@ export function readCachedPublicBootstrap(): PublicBootstrapPayload | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { data: PublicBootstrapPayload; savedAt: number };
     if (!parsed?.data?.settings || !Array.isArray(parsed?.data?.events)) return null;
-    return parsed.data;
+    return {
+      ...parsed.data,
+      events: parsed.data.events.map(normalizeEventPassPricing),
+    };
   } catch {
     return null;
   }
@@ -258,7 +261,7 @@ export const apiClient = {
     const payload: PublicBootstrapPayload = {
       settings: res.settings,
       announcements: res.announcements || [],
-      events: (res.events || []).filter((e) => e.status === 'published'),
+      events: (res.events || []).filter((e) => e.status === 'published').map(normalizeEventPassPricing),
       domains: res.domains || [],
     };
     writeCachedPublicBootstrap(payload);
@@ -309,7 +312,7 @@ export const apiClient = {
   async getEvents(): Promise<EventRecord[]> {
     if (!isSupabaseClientConfigured()) return fallbackStore.getEvents(fallbackStore.getCurrentActor());
     const res = await apiFetch<{ ok: true; events: EventRecord[] }>('/api/events');
-    return res.events;
+    return res.events.map(normalizeEventPassPricing);
   },
 
   async createDraftEvent(payload: Partial<EventRecord>): Promise<EventRecord> {

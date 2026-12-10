@@ -27,16 +27,18 @@ import { apiClient } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import { getSupabaseClient } from '../lib/supabaseClient';
 import { getImageUrl } from '../utils/assets';
-import type {
-  EventRecord,
-  ParticipantDetails,
-  PassType,
-  PublicTicketVerification,
-  RegistrationRecord,
-  ResidenceType,
-  SystemSettings,
+import {
+  DEFAULT_PAYMENT_QR_URL,
+  DEFAULT_PAYMENT_UPI_ID,
+  type EventRecord,
+  type ParticipantDetails,
+  type PassType,
+  type PublicTicketVerification,
+  type RegistrationRecord,
+  type ResidenceType,
+  type SystemSettings,
 } from '../shared/types';
-import { isVitBhopalEmail, validateParticipant } from '../shared/validators';
+import { isVitBhopalEmail, resolvePremiumPassPrice, validateParticipant } from '../shared/validators';
 import '../styles/community-day.css';
 
 type UiPassSelection = 'free' | 'premium';
@@ -109,7 +111,9 @@ function CommunityDayPage({
     fallbackStore.getEvents(null).find((e) => e.category === 'Community Day') ||
     fallbackStore.getEvents(null)[0];
 
-  const premiumPrice = resolvedEvent?.registrationFee > 0 ? resolvedEvent.registrationFee : 179;
+  const premiumPrice = resolvePremiumPassPrice(resolvedEvent);
+  const paymentQrSrc = resolvedSettings.paymentQrUrl || DEFAULT_PAYMENT_QR_URL;
+  const paymentUpiId = resolvedSettings.paymentUpiId || DEFAULT_PAYMENT_UPI_ID;
   const seatsRemaining =
     !resolvedEvent || resolvedEvent.maxCapacity === 0
       ? null
@@ -901,6 +905,38 @@ function CommunityDayPage({
                   </div>
                 </div>
 
+                {/* Free Pass Verification Notice & Status Lookup */}
+                {selectedPass === 'free' && (
+                  <div className="rounded-xl border border-[#D8E3F2] bg-white p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8E3F2] pb-2.5">
+                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1B2C4E] flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-[#2B5797]" /> Free Pass Verification
+                      </h4>
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                        On Hold → Verified Ticket
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#475569] leading-relaxed">
+                      Your <strong className="text-[#1B2C4E]">{studentUser.email}</strong> student identity is verified. Free Pass registrations require no payment and start <strong className="text-[#1B2C4E]">On Hold</strong> until manually verified by organizers.
+                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span className="text-[11px] font-semibold text-emerald-700 inline-flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> @vitbhopal.ac.in Verification Active
+                      </span>
+                      <a
+                        href="#verify-ticket"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          document.getElementById('verify-ticket')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B5797] hover:underline"
+                      >
+                        <Search className="w-3.5 h-3.5" /> Verify / Check Pass Code
+                      </a>
+                    </div>
+                  </div>
+                )}
+
                 {/* Premium Pass Payment QR & Cloudinary Upload */}
                 {selectedPass === 'premium' && (
                   <div className="rounded-xl border border-amber-300 bg-white p-4 sm:p-5 space-y-4">
@@ -912,29 +948,15 @@ function CommunityDayPage({
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                       <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-[#F8FAFD] border border-dashed border-[#8A9EBC] min-h-[160px] text-center">
-                        {resolvedSettings.paymentQrUrl ? (
-                          <>
-                            <img
-                              src={resolvedSettings.paymentQrUrl}
-                              alt="Event Payment QR Code"
-                              className="w-36 h-36 object-contain rounded-lg bg-white p-1 border border-[#D8E3F2]"
-                            />
-                            {resolvedSettings.paymentUpiId && (
-                              <p className="text-xs font-mono text-[#2B5797] mt-2">
-                                UPI: {resolvedSettings.paymentUpiId}
-                              </p>
-                            )}
-                          </>
-                        ) : (
-                          <div className="space-y-1.5">
-                            <QrCode className="w-10 h-10 text-[#8A9EBC] mx-auto" />
-                            <p className="text-xs font-bold text-[#1B2C4E]">Official UPI QR</p>
-                            <p className="text-[11px] text-[#64748B]">
-                              {resolvedSettings.paymentUpiId
-                                ? `UPI ID: ${resolvedSettings.paymentUpiId}`
-                                : 'UPI QR will appear here once configured by organizers.'}
-                            </p>
-                          </div>
+                        <img
+                          src={paymentQrSrc}
+                          alt="Event Payment QR Code"
+                          className="w-44 max-h-60 object-contain rounded-lg bg-white p-1.5 border border-[#D8E3F2]"
+                        />
+                        {paymentUpiId && (
+                          <p className="text-xs font-mono font-semibold text-[#2B5797] mt-2">
+                            UPI: {paymentUpiId}
+                          </p>
                         )}
                       </div>
 

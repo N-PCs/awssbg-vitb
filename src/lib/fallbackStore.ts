@@ -35,6 +35,8 @@ import {
   maskName,
   maskRegNumber,
   normalizeEmail,
+  normalizeEventPassPricing,
+  resolvePremiumPassPrice,
   slugify,
   validateApplicationSubmission,
   validateEventForPublish,
@@ -468,6 +470,9 @@ function loadDb(): FallbackDatabase {
         if (!Array.isArray(parsed.announcements)) {
           parsed.announcements = createInitialDb().announcements;
         }
+        if (Array.isArray(parsed.events)) {
+          parsed.events = parsed.events.map(normalizeEventPassPricing);
+        }
         return parsed;
       }
     } catch {
@@ -880,7 +885,7 @@ export const fallbackStore = {
 
     const now = new Date().toISOString();
     const code = generateRegistrationCode(db.settings.organizationShort, ev.category, mode);
-    const fee = passType === 'paid' ? (ev.registrationFee > 0 ? ev.registrationFee : 179) : 0;
+    const fee = passType === 'paid' ? resolvePremiumPassPrice(ev) : 0;
 
     const reg: RegistrationRecord = {
       id: uuid(),

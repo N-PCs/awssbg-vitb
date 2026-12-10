@@ -1,9 +1,11 @@
 import {
   ACTIVE_DOMAINS,
   ALLOWED_ROLES,
+  COMMUNITY_DAY_EVENT_ID,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   ORGANIZATIONAL_DOMAINS,
+  PREMIUM_PASS_PRICE_INR,
   type ActiveDomain,
   type AppRole,
   type ApplicationStatus,
@@ -389,4 +391,42 @@ export function validateSponsorInquiry(input: {
     return 'Please share between 15 and 4000 characters about how you would like to partner with us.';
   }
   return null;
+}
+
+function replaceLegacyPremiumPriceCopy(text: string): string {
+  return text
+    .replace(/INR\s*200/gi, `INR ${PREMIUM_PASS_PRICE_INR}`)
+    .replace(/₹\s*200/g, `₹${PREMIUM_PASS_PRICE_INR}`);
+}
+
+export function isCommunityDayEvent(event?: Pick<EventRecord, 'id' | 'slug' | 'category'> | null): boolean {
+  if (!event) return false;
+  return (
+    event.id === COMMUNITY_DAY_EVENT_ID ||
+    event.category === 'Community Day' ||
+    (typeof event.slug === 'string' && event.slug.includes('community-day'))
+  );
+}
+
+export function resolvePremiumPassPrice(
+  event?: Pick<EventRecord, 'id' | 'slug' | 'category' | 'registrationFee'> | null
+): number {
+  const fee = Number(event?.registrationFee ?? 0);
+  if (isCommunityDayEvent(event) && (fee <= 0 || fee === 200)) {
+    return PREMIUM_PASS_PRICE_INR;
+  }
+  return fee > 0 ? fee : PREMIUM_PASS_PRICE_INR;
+}
+
+export function normalizeEventPassPricing<T extends EventRecord>(event: T): T {
+  if (!isCommunityDayEvent(event)) return event;
+  const registrationFee = resolvePremiumPassPrice(event);
+  return {
+    ...event,
+    registrationFee,
+    tagline: replaceLegacyPremiumPriceCopy(event.tagline || ''),
+    highlights: Array.isArray(event.highlights)
+      ? event.highlights.map((h) => replaceLegacyPremiumPriceCopy(h))
+      : [],
+  };
 }

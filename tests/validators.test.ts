@@ -8,6 +8,8 @@ import {
   isVitBhopalEmail,
   maskName,
   maskRegNumber,
+  normalizeEventPassPricing,
+  resolvePremiumPassPrice,
   validateApplicationSubmission,
   validateEventForPublish,
   validateFinanceTransactionInput,
@@ -15,7 +17,7 @@ import {
   validateRoleAssignmentInput,
   validateSponsorInquiry,
 } from '../src/shared/validators';
-import { SEEDED_SUPER_ADMIN_EMAILS } from '../src/shared/types';
+import { COMMUNITY_DAY_EVENT_ID, SEEDED_SUPER_ADMIN_EMAILS } from '../src/shared/types';
 import { verifyHs256Jwt } from '../api/_lib/auth';
 
 describe('Admin Seed & RBAC Validators', () => {
@@ -223,5 +225,48 @@ describe('Recruitment, Finance & Sponsor Validators', () => {
       { requireVitBhopal: true }
     );
     expect(nonVitErr).toContain('@vitbhopal.ac.in');
+  });
+
+  it('normalizes legacy 200 Community Day pricing to 179 while keeping custom fees', () => {
+    const normalized = normalizeEventPassPricing({
+      id: COMMUNITY_DAY_EVENT_ID,
+      slug: 'aws-student-community-day-2026',
+      title: 'AWS Student Community Day',
+      tagline: 'Flagship Campus Cloud Summit — Free Pass & Premium Pass (INR 200)',
+      category: 'Community Day',
+      status: 'published',
+      domainScope: 'Technical',
+      startDate: '2026-12-24T10:00:00+05:30',
+      endDate: '2026-12-24T17:00:00+05:30',
+      timeDisplay: '10:00 AM - 5:00 PM IST',
+      venue: 'Auditorium AB-1',
+      mode: 'In-Person',
+      speaker: 'AWS Advocates',
+      speakersList: [],
+      highlights: ['Free Pass & Premium Pass (₹200 — Swag Kit)'],
+      description: 'Desc',
+      longBio: 'Long Bio',
+      maxCapacity: 250,
+      currentRegistrations: 0,
+      registrationDeadline: '2026-12-23T23:59:59+05:30',
+      isRegistrationOpen: true,
+      externalRegistrationUrl: null,
+      registrationFee: 200,
+      posterUrl: null,
+      createdByUid: null,
+      createdByEmail: 'neelpandeyofficial@gmail.com',
+      createdByName: 'Neel',
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+      publishedAt: '2026-12-01T00:00:00Z',
+      archivedAt: null,
+      version: 1,
+    });
+
+    expect(normalized.registrationFee).toBe(179);
+    expect(normalized.tagline).toContain('INR 179');
+    expect(normalized.highlights[0]).toContain('₹179');
+    expect(resolvePremiumPassPrice({ id: COMMUNITY_DAY_EVENT_ID, registrationFee: 200 })).toBe(179);
+    expect(resolvePremiumPassPrice({ id: COMMUNITY_DAY_EVENT_ID, registrationFee: 249 })).toBe(249);
   });
 });

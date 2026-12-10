@@ -41,6 +41,11 @@ export const SEEDED_SUPER_ADMIN_EMAILS: readonly string[] = [
   'ayushman.24bce10404@vitbhopal.ac.in',
 ] as const;
 
+export const COMMUNITY_DAY_EVENT_ID = '11111111-1111-4111-8111-111111111101';
+export const PREMIUM_PASS_PRICE_INR = 179;
+export const DEFAULT_PAYMENT_QR_URL = '/qr.jpeg';
+export const DEFAULT_PAYMENT_UPI_ID = 'awssbg1@indianbk';
+
 export interface AuthenticatedActor {
   uid: string;
   email: string;
