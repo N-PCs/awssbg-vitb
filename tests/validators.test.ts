@@ -22,6 +22,13 @@ import {
 } from '../src/shared/validators';
 import { COMMUNITY_DAY_EVENT_ID, SEEDED_SUPER_ADMIN_EMAILS } from '../src/shared/types';
 import { verifyHs256Jwt } from '../api/_lib/auth';
+import {
+  extractAuthErrorFromLocation,
+  formatAuthErrorMessage,
+  hasAuthCallbackParams,
+  isRateLimitAuthError,
+  sanitizeRedirectPath,
+} from '../src/lib/apiClient';
 
 describe('Admin Seed & RBAC Validators', () => {
   it('includes all 4 requested super_admin emails', () => {
@@ -358,5 +365,36 @@ describe('Recruitment, Finance & Sponsor Validators', () => {
     expect(normalizedDomain.questions[0].label).toBe(
       'Pitch a startup to sponsor an AWS Student Community Day?'
     );
+  });
+});
+
+describe('Auth Redirect & Rate-Limit Helpers', () => {
+  it('strips hashes and queries from redirect paths and blocks protocol-relative URLs', () => {
+    expect(sanitizeRedirectPath('/community-day#book-ticket')).toBe('/community-day');
+    expect(sanitizeRedirectPath('/admin?tab=events#top')).toBe('/admin');
+    expect(sanitizeRedirectPath('https://evil.example.com/phish', '/community-day')).toBe(
+      '/community-day'
+    );
+    expect(sanitizeRedirectPath('//evil.example.com', '/community-day')).toBe('/community-day');
+  });
+
+  it('detects Supabase auth callback params and extracts errors across search and double-hashed fragments', () => {
+    expect(hasAuthCallbackParams({ search: '', hash: '#access_token=abc&refresh_token=xyz' })).toBe(
+      true
+    );
+    expect(hasAuthCallbackParams({ search: '?code=pkce_123', hash: '' })).toBe(true);
+    expect(hasAuthCallbackParams({ search: '', hash: '#book-ticket' })).toBe(false);
+
+    const errMsg = extractAuthErrorFromLocation({
+      search: '',
+      hash: '#book-ticket#error=access_denied&error_description=User+denied+access',
+    });
+    expect(errMsg).toContain('Google sign-in was cancelled');
+  });
+
+  it('translates Request rate limit reached into actionable Google sign-in guidance', () => {
+    const err = { status: 429, message: 'Request rate limit reached' };
+    expect(isRateLimitAuthError(err)).toBe(true);
+    expect(formatAuthErrorMessage(err)).toContain('Continue with VIT Bhopal Google');
   });
 });

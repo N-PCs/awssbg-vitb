@@ -165,7 +165,12 @@ export async function authenticateRequest(req: VercelRequest): Promise<Authentic
 
 export type StudentAuthResult =
   | { ok: true; uid: string; email: string; name: string }
-  | { ok: false; status: 401 | 403; error: string };
+  | { ok: false; status: 401 | 403 | 429; error: string };
+
+const studentCache = new Map<
+  string,
+  { result: { ok: true; uid: string; email: string; name: string }; expiresAt: number }
+>();
 
 /**
  * Verifies Supabase Auth Bearer token for student actions and strictly enforces
@@ -181,9 +186,27 @@ export async function authenticateStudentRequest(req: VercelRequest): Promise<St
     };
   }
 
+  const isTestEnv = Boolean(process.env.VITEST);
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  if (!isTestEnv) {
+    const cached = studentCache.get(tokenHash);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.result;
+    }
+  }
+
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data?.user || !data.user.email) {
+    const errStatus = (error as { status?: number } | null)?.status;
+    const errMsg = error?.message || '';
+    if (errStatus === 429 || /rate limit|too many requests/i.test(errMsg)) {
+      return {
+        ok: false,
+        status: 429,
+        error: 'Verification service is temporarily busy. Please wait a few seconds and try again.',
+      };
+    }
     return {
       ok: false,
       status: 401,
@@ -215,7 +238,12 @@ export async function authenticateStudentRequest(req: VercelRequest): Promise<St
   const name = String(
     user.user_metadata?.full_name || user.user_metadata?.name || email.split('@')[0]
   );
-  return { ok: true, uid: user.id, email, name };
+  const result = { ok: true as const, uid: user.id, email, name };
+  if (!isTestEnv) {
+    if (studentCache.size > 500) studentCache.clear();
+    studentCache.set(tokenHash, { result, expiresAt: Date.now() + 30_000 });
+  }
+  return result;
 }
 
 export async function writeAuditLog(params: {

@@ -25,7 +25,18 @@ import {
 import TicketPassCard from './TicketPassCard';
 import PixelCard from './PixelCard';
 import GradientASCII from './ui/GradientASCII';
-import { apiClient } from '../lib/apiClient';
+import {
+  apiClient,
+  cleanAuthParamsFromUrl,
+  clearPreferredPass,
+  consumePendingAuthError,
+  consumePendingAuthReturn,
+  extractAuthErrorFromLocation,
+  formatAuthErrorMessage,
+  isRateLimitAuthError,
+  readPreferredPass,
+  savePreferredPass,
+} from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import { getSupabaseClient } from '../lib/supabaseClient';
 import { getGalleryMediaUrl, getImageUrl } from '../utils/assets';
@@ -220,22 +231,22 @@ function CommunityDayPage({
   // Student Auth State (@vitbhopal.ac.in only)
   const [studentUser, setStudentUser] = useState<{ uid: string; email: string; name: string } | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return consumePendingAuthError() || extractAuthErrorFromLocation(window.location);
+  });
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [magicEmail, setMagicEmail] = useState('');
+  const [googleSigningIn, setGoogleSigningIn] = useState(false);
+  const [sendingMagicLink, setSendingMagicLink] = useState(false);
+  const [magicCooldownSec, setMagicCooldownSec] = useState(0);
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
+  const postLoginScrollRef = React.useRef(false);
+  const activeLoadRef = React.useRef<Promise<void> | null>(null);
 
   // Pass & Registration Form State
   const [selectedPass, setSelectedPass] = useState<UiPassSelection>(() => {
-    try {
-      const saved = sessionStorage.getItem('scd_preferred_pass');
-      if (saved === 'premium' || saved === 'free') {
-        sessionStorage.removeItem('scd_preferred_pass');
-        return saved;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return 'free';
+    return readPreferredPass() || 'free';
   });
   const [leader, setLeader] = useState<ParticipantDetails>(emptyParticipant);
 
@@ -254,6 +265,7 @@ function CommunityDayPage({
   // My Passes + Public Verification State
   const [myRegistrations, setMyRegistrations] = useState<RegistrationRecord[]>([]);
   const [loadingMine, setLoadingMine] = useState(false);
+  const [mineError, setMineError] = useState<string | null>(null);
   const [verifyCodeInput, setVerifyCodeInput] = useState('');
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
@@ -263,51 +275,100 @@ function CommunityDayPage({
   } | null>(null);
 
   const loadStudentState = useCallback(async () => {
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      const session = await apiClient.getStudentSession();
-      setStudentUser(session);
-      if (session) {
-        setLeader((prev) => ({
-          ...prev,
-          email: session.email,
-          fullName: prev.fullName || session.name,
-        }));
-        setLoadingMine(true);
-        try {
-          const mine = await apiClient.getMyRegistrations();
-          const uniqueMine = Array.from(
-            new Map(mine.map((r) => [r.registrationCode || r.id, r])).values()
-          );
-          setMyRegistrations(uniqueMine);
-          setBookedReg((prev) =>
-            prev && !uniqueMine.some((r) => r.id === prev.id || r.registrationCode === prev.registrationCode)
-              ? null
-              : prev
-          );
-        } catch {
+    if (activeLoadRef.current) {
+      return activeLoadRef.current;
+    }
+
+    const task = (async () => {
+      setAuthLoading(true);
+      setMineError(null);
+      try {
+        const session = await apiClient.getStudentSession();
+        const urlErr =
+          typeof window !== 'undefined' ? extractAuthErrorFromLocation(window.location) : null;
+        if (typeof window !== 'undefined') {
+          const pending = consumePendingAuthReturn();
+          if (pending?.scrollTarget === 'book-ticket') {
+            postLoginScrollRef.current = true;
+          }
+          cleanAuthParamsFromUrl('/community-day');
+        }
+        if (urlErr) {
+          setAuthError(urlErr);
+          postLoginScrollRef.current = true;
+        } else if (session) {
+          setAuthError(null);
+        }
+
+        setStudentUser(session);
+        if (session) {
+          setLeader((prev) => ({
+            ...prev,
+            email: session.email,
+            fullName: prev.fullName || session.name,
+          }));
+          setLoadingMine(true);
+          try {
+            const mine = await apiClient.getMyRegistrations();
+            const uniqueMine = Array.from(
+              new Map(mine.map((r) => [r.registrationCode || r.id, r])).values()
+            );
+            setMyRegistrations(uniqueMine);
+            setBookedReg((prev) =>
+              prev && !uniqueMine.some((r) => r.id === prev.id || r.registrationCode === prev.registrationCode)
+                ? null
+                : prev
+            );
+          } catch (mineErr: any) {
+            setMineError(mineErr?.message || 'Could not load your existing passes. Click Retry to check again.');
+          } finally {
+            setLoadingMine(false);
+          }
+        } else {
           setMyRegistrations([]);
           setBookedReg(null);
-        } finally {
-          setLoadingMine(false);
         }
-      } else {
+      } catch (err: any) {
+        setStudentUser(null);
         setMyRegistrations([]);
-        setBookedReg(null);
+        setAuthError(formatAuthErrorMessage(err));
+        postLoginScrollRef.current = true;
+      } finally {
+        setAuthLoading(false);
+        activeLoadRef.current = null;
       }
-    } catch (err: any) {
-      setStudentUser(null);
-      setMyRegistrations([]);
-      setAuthError(err?.message || 'Unable to verify student session.');
-    } finally {
-      setAuthLoading(false);
+    })();
+
+    activeLoadRef.current = task;
+    return task;
+  }, []);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return;
+    const ua = navigator.userAgent || '';
+    if (/Instagram|FBAN|FBAV|Line\/|MicroMessenger|Snapchat|LinkedInApp|WhatsApp|;\s*wv\)/i.test(ua)) {
+      setIsInAppBrowser(true);
     }
   }, []);
 
   useEffect(() => {
-    if (!studentUser) return;
-    let shouldScroll = false;
+    if (typeof window === 'undefined') return;
+    const onPageShow = () => setGoogleSigningIn(false);
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  useEffect(() => {
+    if (magicCooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setMagicCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [magicCooldownSec]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    let shouldScroll = postLoginScrollRef.current;
     try {
       if (window.sessionStorage.getItem('cd_post_login_scroll') === 'book-ticket') {
         window.sessionStorage.removeItem('cd_post_login_scroll');
@@ -319,18 +380,32 @@ function CommunityDayPage({
     if (window.location.hash === '#book-ticket') {
       shouldScroll = true;
     }
-    if (shouldScroll) {
-      window.requestAnimationFrame(() => {
+    if (!shouldScroll) return;
+
+    if (studentUser && loadingMine) return;
+
+    postLoginScrollRef.current = false;
+    window.requestAnimationFrame(() => {
+      if (authError && !studentUser) {
+        document.getElementById('step-1-auth')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (studentUser) {
+        const target =
+          document.getElementById('my-pass-card') ||
+          document.getElementById('step-3-form') ||
+          document.getElementById('book-ticket');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
         document.getElementById('book-ticket')?.scrollIntoView({ behavior: 'smooth' });
-      });
-    }
-  }, [studentUser]);
+      }
+    });
+  }, [authLoading, authError, loadingMine, studentUser]);
 
   useEffect(() => {
     loadStudentState();
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'INITIAL_SESSION') return;
       loadStudentState();
     });
     return () => {
@@ -399,52 +474,85 @@ function CommunityDayPage({
   };
 
   const handleGoogleStudentSignIn = async () => {
+    if (googleSigningIn) return;
+    setGoogleSigningIn(true);
     setAuthError(null);
     setAuthNotice(null);
     try {
+      savePreferredPass(selectedPass);
       try {
         window.sessionStorage.setItem('cd_post_login_scroll', 'book-ticket');
       } catch {
         // Ignore storage errors
       }
-      await apiClient.signInStudentWithGoogle('/community-day#book-ticket');
+      await apiClient.signInStudentWithGoogle('/community-day', 'book-ticket');
     } catch (err: any) {
+      setGoogleSigningIn(false);
       try {
         window.sessionStorage.removeItem('cd_post_login_scroll');
       } catch {
         // Ignore storage errors
       }
-      setAuthError(err?.message || 'Google sign-in failed.');
+      setAuthError(formatAuthErrorMessage(err));
     }
   };
 
   const handleMagicLinkSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sendingMagicLink || magicCooldownSec > 0) return;
     setAuthError(null);
     setAuthNotice(null);
     if (!isVitBhopalEmail(magicEmail)) {
       setAuthError('Only official @vitbhopal.ac.in student emails are allowed.');
       return;
     }
+    setSendingMagicLink(true);
     try {
+      savePreferredPass(selectedPass);
       if (!apiClient.isLiveBackend()) {
         fallbackStore.demoSignIn(magicEmail);
         await loadStudentState();
         setAuthNotice(`Signed in locally as ${magicEmail.trim().toLowerCase()}.`);
         return;
       }
-      await apiClient.signInStudentWithMagicLink(magicEmail, '/community-day');
-      setAuthNotice('Sign-in link sent to your @vitbhopal.ac.in inbox.');
+      await apiClient.signInStudentWithMagicLink(magicEmail, '/community-day', 'book-ticket');
+      setMagicCooldownSec(60);
+      setAuthNotice(
+        'Sign-in link sent to your @vitbhopal.ac.in inbox! Check Spam/Junk if it does not arrive within a minute.'
+      );
     } catch (err: any) {
-      setAuthError(err?.message || 'Could not send sign-in link.');
+      if (isRateLimitAuthError(err)) {
+        setMagicCooldownSec(60);
+      }
+      setAuthError(formatAuthErrorMessage(err));
+    } finally {
+      setSendingMagicLink(false);
     }
   };
 
   const handleSignOut = async () => {
+    setAuthError(null);
+    setAuthNotice(null);
     await apiClient.signOut();
     setStudentUser(null);
     setMyRegistrations([]);
     setBookedReg(null);
+  };
+
+  const selectPassAndAdvance = (pass: UiPassSelection, shouldScroll: boolean) => {
+    setSelectedPass(pass);
+    savePreferredPass(pass);
+    setFormError(null);
+    if (!shouldScroll) return;
+    window.requestAnimationFrame(() => {
+      if (studentUser) {
+        const target =
+          document.getElementById('my-pass-card') || document.getElementById('step-3-form');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        document.getElementById('step-1-auth')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
   };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
@@ -492,6 +600,7 @@ function CommunityDayPage({
         transactionRef: passType === 'paid' ? transactionRef.trim() : '',
         ...leaderData,
       });
+      clearPreferredPass();
       setBookedReg(res.registration);
       const mine = await apiClient.getMyRegistrations().catch(() => [res.registration]);
       const uniqueMine = Array.from(
@@ -499,6 +608,9 @@ function CommunityDayPage({
       );
       setMyRegistrations(uniqueMine);
       onRegistered?.();
+      window.requestAnimationFrame(() => {
+        document.getElementById('my-pass-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     } catch (err: any) {
       setFormError(err?.message || 'Registration failed.');
     } finally {
@@ -877,7 +989,7 @@ function CommunityDayPage({
             </div>
 
             {/* Step 1: Supabase @vitbhopal.ac.in Student Auth Gate */}
-            <div className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-6 space-y-4">
+            <div id="step-1-auth" className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <Lock className="w-5 h-5 text-[#2B5797]" aria-hidden="true" />
@@ -901,6 +1013,12 @@ function CommunityDayPage({
                 )}
               </div>
 
+              {isInAppBrowser && !studentUser && (
+                <p role="note" className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                  Opening from an in-app browser? If Google Sign-In loops or gets blocked, tap the menu (⋯) and choose <strong>Open in Chrome / Safari</strong>.
+                </p>
+              )}
+
               {authError && (
                 <p role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
                   {authError}
@@ -915,22 +1033,42 @@ function CommunityDayPage({
               {authLoading ? (
                 <p className="text-xs text-[#64748B]">Checking student session...</p>
               ) : studentUser ? (
-                <div className="flex items-center gap-2.5 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs text-emerald-900">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    Signed in as <strong>{studentUser.email}</strong>
-                  </span>
+                <div className="flex items-center justify-between gap-2.5 flex-wrap rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs text-emerald-900">
+                  <div className="flex items-center gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>
+                      Signed in as <strong>{studentUser.email}</strong>
+                    </span>
+                  </div>
+                  {!bookedReg && myRegistrations.length === 0 && !loadingMine && (
+                    <a
+                      href="#step-3-form"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById('step-3-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      className="inline-flex items-center gap-1 font-bold text-emerald-800 hover:underline"
+                    >
+                      Go to Registration Form <ArrowRight className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                <div className="space-y-3">
                   {apiClient.isLiveBackend() && (
-                    <button
-                      type="button"
-                      onClick={handleGoogleStudentSignIn}
-                      className="w-full py-3 px-4 rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] text-white text-xs font-bold uppercase tracking-wider transition"
-                    >
-                      Continue with VIT Bhopal Google
-                    </button>
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        disabled={googleSigningIn}
+                        onClick={handleGoogleStudentSignIn}
+                        className="w-full py-3 px-4 rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider transition"
+                      >
+                        {googleSigningIn ? 'Redirecting to Google...' : 'Continue with VIT Bhopal Google'}
+                      </button>
+                      <p className="text-[11px] text-[#475569] text-center">
+                        Recommended — instant login with your VIT Bhopal Google account (no email quota limits).
+                      </p>
+                    </div>
                   )}
                   <form onSubmit={handleMagicLinkSignIn} className="flex flex-col sm:flex-row gap-2">
                     <label htmlFor="student-auth-email" className="sr-only">
@@ -948,10 +1086,19 @@ function CommunityDayPage({
                     />
                     <button
                       type="submit"
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] text-white text-xs font-bold whitespace-nowrap transition"
+                      disabled={sendingMagicLink || magicCooldownSec > 0}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] disabled:opacity-60 text-white text-xs font-bold whitespace-nowrap transition"
                     >
                       <Mail className="w-3.5 h-3.5" />
-                      <span>{apiClient.isLiveBackend() ? 'Send Sign-In Link' : 'Sign In'}</span>
+                      <span>
+                        {sendingMagicLink
+                          ? 'Sending...'
+                          : magicCooldownSec > 0
+                            ? `Wait ${magicCooldownSec}s`
+                            : apiClient.isLiveBackend()
+                              ? 'Send Sign-In Link'
+                              : 'Sign In'}
+                      </span>
                     </button>
                   </form>
                 </div>
@@ -991,10 +1138,7 @@ function CommunityDayPage({
                 >
                   <div
                     className="w-full h-full flex flex-col justify-between"
-                    onClick={() => {
-                      setSelectedPass('free');
-                      setFormError(null);
-                    }}
+                    onClick={() => selectPassAndAdvance('free', false)}
                   >
                     <div>
                       <div className="cd-pass-card-top">
@@ -1018,8 +1162,7 @@ function CommunityDayPage({
                       aria-pressed={selectedPass === 'free'}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedPass('free');
-                        setFormError(null);
+                        selectPassAndAdvance('free', true);
                       }}
                     >
                       {selectedPass === 'free' && <Check aria-hidden="true" size={16} />}
@@ -1054,10 +1197,7 @@ function CommunityDayPage({
                 >
                   <div
                     className="w-full h-full flex flex-col justify-between text-[#F8FAFD]"
-                    onClick={() => {
-                      setSelectedPass('premium');
-                      setFormError(null);
-                    }}
+                    onClick={() => selectPassAndAdvance('premium', false)}
                   >
                     <div>
                       <div className="cd-pass-card-top">
@@ -1085,8 +1225,7 @@ function CommunityDayPage({
                       aria-pressed={selectedPass === 'premium'}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedPass('premium');
-                        setFormError(null);
+                        selectPassAndAdvance('premium', true);
                       }}
                     >
                       {selectedPass === 'premium' && <Check aria-hidden="true" size={16} />}
@@ -1112,7 +1251,7 @@ function CommunityDayPage({
 
               if (activeReg) {
                 return (
-                  <div className="space-y-3" role="status">
+                  <div id="my-pass-card" className="space-y-3" role="status">
                     <div
                       className={`flex items-start gap-2.5 text-xs font-semibold rounded-xl px-4 py-3 border ${activeReg.registrationStatus === 'confirmed'
                           ? 'text-emerald-900 bg-emerald-50 border-emerald-200'
@@ -1137,7 +1276,7 @@ function CommunityDayPage({
 
               if (!studentUser) {
                 return (
-                  <div className="rounded-2xl border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-5 text-center space-y-1.5">
+                  <div id="step-3-form" className="rounded-2xl border border-dashed border-[#8A9EBC] bg-[#F8FAFD] p-5 text-center space-y-2">
                     <p className="text-sm font-bold text-[#1B2C4E]">
                       Step 3: Sign In Above to Register
                     </p>
@@ -1145,12 +1284,34 @@ function CommunityDayPage({
                       Complete <strong>Step 1 (Sign In with @vitbhopal.ac.in)</strong> above to register for your{' '}
                       <strong>{selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'}</strong> or view any existing pass.
                     </p>
+                    <a
+                      href="#step-1-auth"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById('step-1-auth')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B5797] hover:underline"
+                    >
+                      Go to Step 1 Sign-In <ArrowRight aria-hidden="true" size={14} />
+                    </a>
+                  </div>
+                );
+              }
+
+              if (loadingMine) {
+                return (
+                  <div id="step-3-form" className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-6 text-center space-y-2">
+                    <p className="text-sm font-bold text-[#1B2C4E]">Checking Your Registration Status...</p>
+                    <p className="text-xs text-[#475569]">
+                      Verifying whether <strong>{studentUser.email}</strong> already has a pass before opening the form.
+                    </p>
                   </div>
                 );
               }
 
               return (
                 <form
+                  id="step-3-form"
                   onSubmit={handleRegisterSubmit}
                   aria-labelledby="book-form-heading"
                   className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-7 space-y-6"
@@ -1167,7 +1328,18 @@ function CommunityDayPage({
                     </span>
                   </div>
 
-                  {!loadingMine && (
+                  {mineError ? (
+                    <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                      <span>{mineError}</span>
+                      <button
+                        type="button"
+                        onClick={loadStudentState}
+                        className="px-3 py-1 rounded-lg bg-[#1B2C4E] text-white font-bold hover:bg-[#2B5797] transition"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  ) : (
                     <div className="rounded-xl border border-[#2B5797]/25 bg-white px-4 py-3 text-xs text-[#1B2C4E]">
                       <span className="font-bold text-[#2B5797]">Not Registered Yet:</span>{' '}
                       There is currently no active pass on file for <strong>{studentUser.email}</strong>. Fill out and submit this form to book your pass.
@@ -1401,10 +1573,13 @@ function CommunityDayPage({
                       </p>
                     </div>
                     <a
-                      href="#book-ticket"
+                      href="#step-3-form"
                       onClick={(e) => {
                         e.preventDefault();
-                        document.getElementById('book-ticket')?.scrollIntoView({ behavior: 'smooth' });
+                        (
+                          document.getElementById('step-3-form') ||
+                          document.getElementById('book-ticket')
+                        )?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] text-white text-xs font-bold whitespace-nowrap transition"
                     >

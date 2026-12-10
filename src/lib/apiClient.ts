@@ -33,7 +33,234 @@ import { fallbackStore } from './fallbackStore';
 import { getSupabaseClient, isSupabaseClientConfigured } from './supabaseClient';
 
 const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v4';
+const AUTH_RETURN_KEY = 'awssbg_auth_return_v1';
+const AUTH_ERROR_KEY = 'awssbg_pending_auth_error_v1';
+const PREFERRED_PASS_KEY = 'scd_preferred_pass';
+const AUTH_RETURN_TTL_MS = 30 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 25000;
+
+export function sanitizeRedirectPath(redirectPath: string, fallback = '/community-day'): string {
+  const raw = (redirectPath || '').trim();
+  const withoutHash = raw.split('#')[0] || '';
+  const withoutQuery = withoutHash.split('?')[0] || '';
+  if (withoutQuery.startsWith('/') && !withoutQuery.startsWith('//')) {
+    return withoutQuery || fallback;
+  }
+  return fallback;
+}
+
+function writeDualStorage(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage?.setItem(key, value);
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    window.localStorage?.setItem(key, value);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function readDualStorage(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const sess = window.sessionStorage?.getItem(key);
+    if (sess) return sess;
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    return window.localStorage?.getItem(key) || null;
+  } catch {
+    return null;
+  }
+}
+
+function removeDualStorage(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage?.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    window.localStorage?.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function savePendingAuthReturn(path: string, scrollTarget?: string): void {
+  const cleanPath = sanitizeRedirectPath(path);
+  writeDualStorage(
+    AUTH_RETURN_KEY,
+    JSON.stringify({ path: cleanPath, scrollTarget: scrollTarget || undefined, ts: Date.now() })
+  );
+}
+
+export function readPendingAuthReturn(): { path: string; scrollTarget?: string } | null {
+  const raw = readDualStorage(AUTH_RETURN_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { path?: string; scrollTarget?: string; ts?: number };
+    if (!parsed?.path || typeof parsed.ts !== 'number') return null;
+    if (Date.now() - parsed.ts > AUTH_RETURN_TTL_MS) {
+      removeDualStorage(AUTH_RETURN_KEY);
+      return null;
+    }
+    return {
+      path: sanitizeRedirectPath(parsed.path),
+      scrollTarget: parsed.scrollTarget || undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function consumePendingAuthReturn(): { path: string; scrollTarget?: string } | null {
+  const val = readPendingAuthReturn();
+  removeDualStorage(AUTH_RETURN_KEY);
+  return val;
+}
+
+export function clearPendingAuthReturn(): void {
+  removeDualStorage(AUTH_RETURN_KEY);
+}
+
+export function savePreferredPass(pass: 'free' | 'premium'): void {
+  writeDualStorage(PREFERRED_PASS_KEY, pass);
+}
+
+export function readPreferredPass(): 'free' | 'premium' | null {
+  const raw = readDualStorage(PREFERRED_PASS_KEY);
+  if (raw === 'free' || raw === 'premium') return raw;
+  return null;
+}
+
+export function clearPreferredPass(): void {
+  removeDualStorage(PREFERRED_PASS_KEY);
+}
+
+export function savePendingAuthError(message: string): void {
+  if (typeof window === 'undefined' || !message) return;
+  try {
+    window.sessionStorage?.setItem(AUTH_ERROR_KEY, message);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function consumePendingAuthError(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const val = window.sessionStorage?.getItem(AUTH_ERROR_KEY) || null;
+    if (val) window.sessionStorage?.removeItem(AUTH_ERROR_KEY);
+    return val;
+  } catch {
+    return null;
+  }
+}
+
+function getLocationParamSets(loc?: { search?: string; hash?: string }): URLSearchParams[] {
+  const target =
+    loc ?? (typeof window !== 'undefined' ? window.location : { search: '', hash: '' });
+  const sets: URLSearchParams[] = [];
+  if (target.search) {
+    sets.push(new URLSearchParams(target.search.replace(/^\?/, '')));
+  }
+  if (target.hash) {
+    const segments = target.hash.replace(/^#/, '').split('#');
+    for (const seg of segments) {
+      if (seg && seg.includes('=')) {
+        sets.push(new URLSearchParams(seg));
+      }
+    }
+  }
+  return sets;
+}
+
+export function hasAuthCallbackParams(loc?: { search?: string; hash?: string }): boolean {
+  const sets = getLocationParamSets(loc);
+  const authKeys = [
+    'access_token',
+    'refresh_token',
+    'code',
+    'error',
+    'error_description',
+    'error_code',
+    'token_hash',
+  ];
+  return sets.some((params) => authKeys.some((k) => params.has(k)));
+}
+
+export function isRateLimitAuthError(err: unknown): boolean {
+  const raw =
+    typeof err === 'string'
+      ? err
+      : (err as { message?: string; code?: string; status?: number } | null)?.message ||
+        (err as { code?: string } | null)?.code ||
+        '';
+  const status = (err as { status?: number } | null)?.status;
+  return (
+    status === 429 ||
+    /rate limit|over_request_rate_limit|over_email_send_rate_limit|too many requests/i.test(raw)
+  );
+}
+
+export function formatAuthErrorMessage(err: unknown): string {
+  const rawObj = err as { message?: string; error_description?: string; code?: string } | null;
+  const raw =
+    typeof err === 'string'
+      ? err
+      : rawObj?.message || rawObj?.error_description || rawObj?.code || '';
+  const text = raw.trim();
+  if (!text) return 'Sign-in could not be completed. Please try again.';
+
+  if (isRateLimitAuthError(err)) {
+    return 'Email/auth rate limit reached. Please click "Continue with VIT Bhopal Google" above to sign in instantly without waiting for an email, or wait a minute and retry.';
+  }
+  if (/access_denied|user denied|cancelled/i.test(text)) {
+    return 'Google sign-in was cancelled. Click "Continue with VIT Bhopal Google" and select your @vitbhopal.ac.in account.';
+  }
+  if (/otp_expired|email link is invalid|has expired|token has expired/i.test(text)) {
+    return 'This sign-in link has expired or was already used. Use "Continue with VIT Bhopal Google" above for instant login, or request a new link.';
+  }
+  if (/disallowed_useragent/i.test(text)) {
+    return 'This in-app browser blocked Google Sign-In. Tap the browser menu (⋯) and choose "Open in Chrome / Safari", or use Email Sign-In below.';
+  }
+  if (/invalid_grant|refresh token not found/i.test(text)) {
+    return 'Your previous sign-in session expired. Please sign in again with your @vitbhopal.ac.in account.';
+  }
+  return text;
+}
+
+export function extractAuthErrorFromLocation(loc?: { search?: string; hash?: string }): string | null {
+  const sets = getLocationParamSets(loc);
+  for (const params of sets) {
+    const desc = params.get('error_description');
+    const code = params.get('error_code');
+    const err = params.get('error');
+    if (desc || code || err) {
+      return formatAuthErrorMessage(desc || code || err);
+    }
+  }
+  return null;
+}
+
+export function cleanAuthParamsFromUrl(targetPath?: string): void {
+  if (typeof window === 'undefined') return;
+  const cleanPath = targetPath
+    ? sanitizeRedirectPath(targetPath, window.location.pathname || '/')
+    : window.location.pathname || '/';
+  if (
+    hasAuthCallbackParams(window.location) ||
+    (targetPath && window.location.pathname !== cleanPath)
+  ) {
+    window.history.replaceState(window.history.state, '', cleanPath);
+  }
+}
 
 export interface PublicBootstrapPayload {
   settings: SystemSettings;
@@ -78,7 +305,12 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   };
 }
 
-async function apiFetch<T>(url: string, init?: RequestInit, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
+async function apiFetch<T>(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  hasRetriedAuth = false
+): Promise<T> {
   const headers = await getAuthHeaders();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -92,6 +324,16 @@ async function apiFetch<T>(url: string, init?: RequestInit, timeoutMs = DEFAULT_
         ...(init?.headers || {}),
       },
     });
+    if (res.status === 401 && !hasRetriedAuth && headers.Authorization) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { data, error } = await supabase.auth.refreshSession();
+        if (!error && data.session?.access_token) {
+          clearTimeout(timer);
+          return apiFetch<T>(url, init, timeoutMs, true);
+        }
+      }
+    }
     const json = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
     if (!res.ok || json.ok === false) {
       throw new Error(json.error || `Request failed (${res.status})`);
@@ -146,18 +388,26 @@ export const apiClient = {
   async signInWithGoogle(redirectPath = '/admin'): Promise<void> {
     const supabase = getSupabaseClient();
     if (!supabase) throw new Error('Supabase is not configured; use Demo Sign-In below.');
-    const safePath = redirectPath.startsWith('/') ? redirectPath : '/admin';
+    const safePath = sanitizeRedirectPath(redirectPath, '/admin');
+    savePendingAuthReturn(safePath);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}${safePath}` },
     });
-    if (error) throw error;
+    if (error) {
+      clearPendingAuthReturn();
+      throw error;
+    }
   },
 
-  async signInStudentWithGoogle(redirectPath = '/community-day'): Promise<void> {
+  async signInStudentWithGoogle(
+    redirectPath = '/community-day',
+    scrollTarget = 'book-ticket'
+  ): Promise<void> {
     const supabase = getSupabaseClient();
     if (!supabase) throw new Error('Supabase is not configured.');
-    const safePath = redirectPath.startsWith('/') ? redirectPath : '/community-day';
+    const safePath = sanitizeRedirectPath(redirectPath, '/community-day');
+    savePendingAuthReturn(safePath, scrollTarget);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -165,22 +415,33 @@ export const apiClient = {
         queryParams: { hd: 'vitbhopal.ac.in', prompt: 'select_account' },
       },
     });
-    if (error) throw error;
+    if (error) {
+      clearPendingAuthReturn();
+      throw error;
+    }
   },
 
-  async signInStudentWithMagicLink(email: string, redirectPath = '/community-day'): Promise<void> {
+  async signInStudentWithMagicLink(
+    email: string,
+    redirectPath = '/community-day',
+    scrollTarget = 'book-ticket'
+  ): Promise<void> {
     const norm = normalizeEmail(email);
     if (!isVitBhopalEmail(norm)) {
       throw new Error('Only official @vitbhopal.ac.in student emails are allowed.');
     }
     const supabase = getSupabaseClient();
     if (!supabase) throw new Error('Supabase is not configured.');
-    const safePath = redirectPath.startsWith('/') ? redirectPath : '/community-day';
+    const safePath = sanitizeRedirectPath(redirectPath, '/community-day');
+    savePendingAuthReturn(safePath, scrollTarget);
     const { error } = await supabase.auth.signInWithOtp({
       email: norm,
       options: { emailRedirectTo: `${window.location.origin}${safePath}` },
     });
-    if (error) throw error;
+    if (error) {
+      clearPendingAuthReturn();
+      throw error;
+    }
   },
 
   async getStudentSession(): Promise<{ uid: string; email: string; name: string } | null> {
@@ -208,12 +469,16 @@ export const apiClient = {
   async signInWithMagicLink(email: string, redirectPath = '/admin'): Promise<void> {
     const supabase = getSupabaseClient();
     if (!supabase) throw new Error('Supabase is not configured; use Demo Sign-In below.');
-    const safePath = redirectPath.startsWith('/') ? redirectPath : '/admin';
+    const safePath = sanitizeRedirectPath(redirectPath, '/admin');
+    savePendingAuthReturn(safePath);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
       options: { emailRedirectTo: `${window.location.origin}${safePath}` },
     });
-    if (error) throw error;
+    if (error) {
+      clearPendingAuthReturn();
+      throw error;
+    }
   },
 
   async signInWithPassword(email: string, password: string): Promise<AuthenticatedActor | null> {

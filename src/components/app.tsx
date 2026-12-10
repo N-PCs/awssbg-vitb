@@ -6,7 +6,18 @@ import ErrorBoundary from './ErrorBoundary';
 import IntroSplash, { IntroPhaseContext, type IntroSplashPhase } from './IntroSplash';
 import ScrollProgressBar from './ui/scroll-progress-bar';
 import GtaHalftoneCursor from './ui/gta-halftone-cursor';
-import { apiClient, readCachedPublicBootstrap } from '../lib/apiClient';
+import {
+  apiClient,
+  cleanAuthParamsFromUrl,
+  clearPendingAuthReturn,
+  consumePendingAuthReturn,
+  extractAuthErrorFromLocation,
+  hasAuthCallbackParams,
+  readCachedPublicBootstrap,
+  savePendingAuthError,
+} from '../lib/apiClient';
+import { getSupabaseClient } from '../lib/supabaseClient';
+import { isVitBhopalEmail } from '../shared/validators';
 import { fallbackStore } from '../lib/fallbackStore';
 import type {
   AnnouncementRecord,
@@ -66,9 +77,12 @@ function AppContent() {
     () => initialCache?.domains || fallbackStore.getRecruitmentDomains()
   );
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
-  const [introPhase, setIntroPhase] = useState<IntroSplashPhase>(() =>
-    resolvePageFromPath(window.location.pathname) === 'admin' ? 'done' : 'loading'
-  );
+  const [introPhase, setIntroPhase] = useState<IntroSplashPhase>(() => {
+    const initialRoute = resolvePageFromPath(window.location.pathname);
+    return initialRoute === 'admin' || (initialRoute === 'home' && hasAuthCallbackParams(window.location))
+      ? 'done'
+      : 'loading';
+  });
   const lenisRef = useRef<Lenis | null>(null);
   const activeCommunityDayEvent =
     events.find((e) => e.category === 'Community Day' || e.slug.includes('community-day')) ||
@@ -102,6 +116,61 @@ function AppContent() {
   useEffect(() => {
     loadPublicData();
   }, [loadPublicData]);
+
+  // Recover OAuth / Magic Link callbacks if Supabase redirected to "/" instead of "/community-day" or "/admin"
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (resolvePageFromPath(window.location.pathname) !== 'home') return;
+    if (!hasAuthCallbackParams(window.location)) return;
+
+    let cancelled = false;
+    (async () => {
+      const urlErr = extractAuthErrorFromLocation(window.location);
+      if (urlErr) savePendingAuthError(urlErr);
+
+      const supabase = getSupabaseClient();
+      let sessionEmail = '';
+      if (supabase) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          sessionEmail = data.session?.user?.email || '';
+        } catch {
+          // ignore getSession errors; URL error already captured
+        }
+      }
+      if (cancelled) return;
+
+      const pending = consumePendingAuthReturn();
+      const targetPath =
+        pending?.path && pending.path !== '/'
+          ? pending.path
+          : isVitBhopalEmail(sessionEmail) || urlErr
+            ? '/community-day'
+            : null;
+
+      if (targetPath) {
+        if (targetPath === '/community-day') {
+          try {
+            window.sessionStorage.setItem(
+              'cd_post_login_scroll',
+              pending?.scrollTarget || 'book-ticket'
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
+        setIntroPhase('done');
+        cleanAuthParamsFromUrl(targetPath);
+        setCurrentPage(resolvePageFromPath(targetPath));
+      } else {
+        cleanAuthParamsFromUrl('/');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Initialize smooth Lenis scrolling & ensure light mode
   useEffect(() => {
@@ -165,6 +234,7 @@ function AppContent() {
 
   const handleNavigation = useCallback(
     (target: string) => {
+      clearPendingAuthReturn();
       const normalized = (target || 'home').trim().toLowerCase();
 
       const sectionId = SCROLL_TARGETS[normalized];

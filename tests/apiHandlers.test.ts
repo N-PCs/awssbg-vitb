@@ -642,5 +642,18 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
     );
     expect(missingUtrRes.statusCode).toBe(400);
     expect(missingUtrRes.body.error).toContain('UTR');
+
+    // Surfaces 429 cleanly if Supabase Auth user lookup hits rate limit
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: null },
+      error: { status: 429, message: 'Request rate limit reached' },
+    });
+    const authRateLimitRes = createMockRes();
+    await registrationsHandler(
+      { method: 'GET', headers: { authorization: 'Bearer vitb_tok' }, query: { mine: '1' } } as any,
+      authRateLimitRes
+    );
+    expect(authRateLimitRes.statusCode).toBe(429);
+    expect(authRateLimitRes.body.error).toContain('temporarily busy');
   });
 });

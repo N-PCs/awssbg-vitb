@@ -20,7 +20,13 @@ import { EventsAdminTab } from './admin/EventsAdminTab';
 import { RecruitmentAdminTab } from './admin/RecruitmentAdminTab';
 import { RegistrationsAdminTab } from './admin/RegistrationsAdminTab';
 import { SponsorsContactTab } from './admin/SponsorsContactTab';
-import { apiClient } from '../lib/apiClient';
+import {
+  apiClient,
+  cleanAuthParamsFromUrl,
+  consumePendingAuthError,
+  extractAuthErrorFromLocation,
+  formatAuthErrorMessage,
+} from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import {
   downloadFinanceStatementPdf,
@@ -78,8 +84,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
   const [authMsg, setAuthMsg] = useState<string | null>(null);
   const [authErr, setAuthErr] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
-    const params = new URLSearchParams(window.location.search);
-    return params.get('error_description') || params.get('error');
+    return consumePendingAuthError() || extractAuthErrorFromLocation(window.location);
   });
 
   const [tab, setTab] = useState<AdminTab>('oversight');
@@ -129,6 +134,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
       setActor(a);
       if (a?.role === 'team_lead') setTab('events');
       else setTab('oversight');
+      cleanAuthParamsFromUrl('/admin');
     } catch {
       setActor(null);
     } finally {
@@ -281,7 +287,11 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
               <div className="space-y-4">
                 <button
                   type="button"
-                  onClick={() => apiClient.signInWithGoogle('/admin').catch((e) => setAuthErr(e.message))}
+                  onClick={() =>
+                    apiClient
+                      .signInWithGoogle('/admin')
+                      .catch((e) => setAuthErr(formatAuthErrorMessage(e)))
+                  }
                   className="w-full py-3 rounded-xl bg-[#1B2C4E] dark:bg-[#2B5797] text-[#F8FAFD] font-bold text-xs uppercase tracking-wider hover:bg-[#232F3E] transition"
                 >
                   Continue with Google SSO
@@ -302,7 +312,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
                         await apiClient.signInWithMagicLink(authEmail, '/admin');
                         setAuthMsg('Magic sign-in link sent! Check your inbox.');
                       } catch (e: any) {
-                        setAuthErr(e.message);
+                        setAuthErr(formatAuthErrorMessage(e));
                       }
                     }}
                     className="w-full py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-[#F8FAFD] text-xs font-bold uppercase tracking-wider transition"

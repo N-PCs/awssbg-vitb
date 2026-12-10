@@ -25,7 +25,16 @@ api_url = "http://127.0.0.1"
 [auth]
 enabled = true
 site_url = "https://awssbg-vitb.vercel.app"
-additional_redirect_urls = ["https://awssbg-vitb.vercel.app", "http://localhost:5173"]
+additional_redirect_urls = [
+  "https://awssbg-vitb.vercel.app",
+  "https://awssbg-vitb.vercel.app/**",
+  "https://awssbg-vitb.vercel.app/community-day",
+  "https://awssbg-vitb.vercel.app/admin",
+  "http://localhost:5173",
+  "http://localhost:5173/**",
+  "http://localhost:5173/community-day",
+  "http://localhost:5173/admin"
+]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
