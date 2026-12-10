@@ -568,20 +568,20 @@ function CommunityDayPage({
 
       <main>
         <section className="cd-hero" aria-labelledby="event-title">
-          <div className="pointer-events-none absolute inset-0 -scale-y-100 opacity-85" aria-hidden="true">
+          <div className="pointer-events-none absolute inset-0 -scale-y-100 opacity-70" aria-hidden="true">
             <GradientASCII
-              colors={['#1B2C4E', '#2B5797', '#3B82F6', '#93C5FD']}
+              colors={['#1B2C4E', '#2B5797', '#60A5FA', '#D8E3F2']}
               shape="horizon"
-              characters=" =+xX0S8#@"
-              cellSize={18}
-              density={0.8}
-              glyphOpacity={0.85}
-              gradientOpacity={0.72}
-              glow={0.18}
-              flicker={0.18}
-              flow={0.5}
-              speed={0.9}
-              grain={0.05}
+              characters=" .:+*xX0S#"
+              cellSize={16}
+              density={0.72}
+              glyphOpacity={0.55}
+              gradientOpacity={0.35}
+              glow={0.12}
+              flicker={0.15}
+              flow={0.45}
+              speed={0.85}
+              grain={0.04}
               lightMode={true}
             />
           </div>
@@ -851,20 +851,20 @@ function CommunityDayPage({
         <section className="cd-section cd-passes-section bg-white border-y border-[#D8E3F2]" id="book-ticket">
           <div className="cd-section-inner max-w-4xl mx-auto space-y-6">
             <div className="relative overflow-hidden rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-7">
-              <div className="pointer-events-none absolute inset-0 opacity-85" aria-hidden="true">
+              <div className="pointer-events-none absolute inset-0 opacity-70" aria-hidden="true">
                 <GradientASCII
-                  colors={['#1B2C4E', '#2B5797', '#3B82F6', '#93C5FD']}
+                  colors={['#1B2C4E', '#2B5797', '#60A5FA', '#D8E3F2']}
                   shape="horizon"
-                  characters=" =+xX0S8#@"
-                  cellSize={18}
-                  density={0.8}
-                  glyphOpacity={0.85}
-                  gradientOpacity={0.72}
-                  glow={0.18}
-                  flicker={0.18}
-                  flow={0.5}
-                  speed={0.9}
-                  grain={0.05}
+                  characters=" .:+*xX0S#"
+                  cellSize={16}
+                  density={0.72}
+                  glyphOpacity={0.55}
+                  gradientOpacity={0.35}
+                  glow={0.12}
+                  flicker={0.15}
+                  flow={0.45}
+                  speed={0.85}
+                  grain={0.04}
                   lightMode={true}
                 />
               </div>
