@@ -85,7 +85,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (code) {
-      if (!checkRateLimit(req, res, 'reg_verify_code', 30, 60_000)) return;
+      if (!checkRateLimit(req, res, 'reg_verify_code', 180, 60_000)) return;
       if (!/^[A-Z0-9-]{6,40}$/.test(code)) {
         return sendError(res, 400, 'Invalid pass code format.');
       }
@@ -161,12 +161,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // POST: Authenticated @vitbhopal.ac.in Student Event Registration (Manual Verification Only -> on_hold)
   if (req.method === 'POST') {
-    if (!checkRateLimit(req, res, 'reg_create', 15, 60_000)) return;
+    // High per-IP ceiling so 250 students sharing campus/hostel NAT Wi-Fi are never blocked
+    if (!checkRateLimit(req, res, 'reg_create_ip', 300, 60_000)) return;
 
     const studentAuth = await authenticateStudentRequest(req);
     if (!studentAuth.ok) {
       return sendError(res, studentAuth.status, studentAuth.error);
     }
+
+    if (!checkRateLimit(req, res, 'reg_create_student', 10, 60_000, studentAuth.email)) return;
 
     const body = parseJsonBody<Record<string, any>>(req);
     const eventId = String(body.eventId || '').trim();

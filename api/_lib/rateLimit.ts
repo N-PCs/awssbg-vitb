@@ -28,12 +28,13 @@ export function checkRateLimit(
   res: VercelResponse,
   scope: string,
   maxRequests = 20,
-  windowMs = 60_000
+  windowMs = 60_000,
+  keySuffix?: string
 ): boolean {
   if (process.env.VITEST) return true;
 
   const now = Date.now();
-  const key = `${scope}:${getClientIp(req)}`;
+  const key = `${scope}:${keySuffix || getClientIp(req)}`;
   const existing = buckets.get(key);
 
   if (buckets.size > 2000) {
