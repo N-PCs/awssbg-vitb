@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import TicketPassCard from './TicketPassCard';
 import PixelCard from './PixelCard';
+import GradientASCII from './ui/GradientASCII';
 import { apiClient } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import { getSupabaseClient } from '../lib/supabaseClient';
@@ -567,6 +568,23 @@ function CommunityDayPage({
 
       <main>
         <section className="cd-hero" aria-labelledby="event-title">
+          <div className="pointer-events-none absolute inset-0 -scale-y-100 opacity-85" aria-hidden="true">
+            <GradientASCII
+              colors={['#1B2C4E', '#2B5797', '#3B82F6', '#93C5FD']}
+              shape="horizon"
+              characters=" =+xX0S8#@"
+              cellSize={18}
+              density={0.8}
+              glyphOpacity={0.85}
+              gradientOpacity={0.72}
+              glow={0.18}
+              flicker={0.18}
+              flow={0.5}
+              speed={0.9}
+              grain={0.05}
+              lightMode={true}
+            />
+          </div>
           <div className="cd-hero-inner">
             <div className="cd-hero-copy">
               <h1 id="event-title">AWS Student<br /><span>Community Day</span></h1>
@@ -832,26 +850,45 @@ function CommunityDayPage({
         {/* Dedicated On-Page Ticket Booking with Integrated Free & Premium PixelCards */}
         <section className="cd-section cd-passes-section bg-white border-y border-[#D8E3F2]" id="book-ticket">
           <div className="cd-section-inner max-w-4xl mx-auto space-y-6">
-            <div>
-              <p className="cd-kicker">04 / Passes &amp; Ticket Booking</p>
-              <h2 className="text-3xl sm:text-4xl font-semibold text-[#1B2C4E]">
-                Book Your Community Day Pass
-              </h2>
-              <p className="text-sm text-[#475569] mt-1">
-                Follow the 3 quick steps below — 1 pass per student, limited to 250 seats total (200 Free • 50 Premium).
-              </p>
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                <div className={`rounded-xl border px-3.5 py-2.5 flex items-center gap-2 ${studentUser ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-[#D8E3F2] bg-[#F8FAFD] text-[#1B2C4E]'}`}>
-                  <span className="w-5 h-5 rounded-full bg-[#1B2C4E] text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
-                  <span className="font-semibold">{studentUser ? 'Signed In ✓' : 'Sign In (@vitbhopal.ac.in)'}</span>
-                </div>
-                <div className="rounded-xl border border-[#D8E3F2] bg-[#F8FAFD] px-3.5 py-2.5 flex items-center gap-2 text-[#1B2C4E]">
-                  <span className="w-5 h-5 rounded-full bg-[#2B5797] text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
-                  <span className="font-semibold">Pick {selectedPass === 'premium' ? `Premium (₹${premiumPrice})` : 'Free (₹0)'} Pass</span>
-                </div>
-                <div className="rounded-xl border border-[#D8E3F2] bg-[#F8FAFD] px-3.5 py-2.5 flex items-center gap-2 text-[#1B2C4E]">
-                  <span className="w-5 h-5 rounded-full bg-[#64748B] text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
-                  <span className="font-semibold">{bookedReg || myRegistrations.some((r) => r.eventId === resolvedEvent.id && r.registrationStatus !== 'revoked' && r.registrationStatus !== 'cancelled') ? 'Pass Registered ✓' : 'Fill Details & Submit'}</span>
+            <div className="relative overflow-hidden rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-7">
+              <div className="pointer-events-none absolute inset-0 opacity-85" aria-hidden="true">
+                <GradientASCII
+                  colors={['#1B2C4E', '#2B5797', '#3B82F6', '#93C5FD']}
+                  shape="horizon"
+                  characters=" =+xX0S8#@"
+                  cellSize={18}
+                  density={0.8}
+                  glyphOpacity={0.85}
+                  gradientOpacity={0.72}
+                  glow={0.18}
+                  flicker={0.18}
+                  flow={0.5}
+                  speed={0.9}
+                  grain={0.05}
+                  lightMode={true}
+                />
+              </div>
+              <div className="relative z-10">
+                <p className="cd-kicker">04 / Passes &amp; Ticket Booking</p>
+                <h2 className="text-3xl sm:text-4xl font-semibold text-[#1B2C4E]">
+                  Book Your Community Day Pass
+                </h2>
+                <p className="text-sm text-[#334155] mt-1 font-medium">
+                  Follow the 3 quick steps below — 1 pass per student, limited to 250 seats total (200 Free • 50 Premium).
+                </p>
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div className={`rounded-xl border px-3.5 py-2.5 flex items-center gap-2 backdrop-blur-sm ${studentUser ? 'border-emerald-300 bg-emerald-50/90 text-emerald-900' : 'border-[#D8E3F2] bg-white/85 text-[#1B2C4E]'}`}>
+                    <span className="w-5 h-5 rounded-full bg-[#1B2C4E] text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                    <span className="font-semibold">{studentUser ? 'Signed In ✓' : 'Sign In (@vitbhopal.ac.in)'}</span>
+                  </div>
+                  <div className="rounded-xl border border-[#D8E3F2] bg-white/85 backdrop-blur-sm px-3.5 py-2.5 flex items-center gap-2 text-[#1B2C4E]">
+                    <span className="w-5 h-5 rounded-full bg-[#2B5797] text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                    <span className="font-semibold">Pick {selectedPass === 'premium' ? `Premium (₹${premiumPrice})` : 'Free (₹0)'} Pass</span>
+                  </div>
+                  <div className="rounded-xl border border-[#D8E3F2] bg-white/85 backdrop-blur-sm px-3.5 py-2.5 flex items-center gap-2 text-[#1B2C4E]">
+                    <span className="w-5 h-5 rounded-full bg-[#64748B] text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+                    <span className="font-semibold">{bookedReg || myRegistrations.some((r) => r.eventId === resolvedEvent.id && r.registrationStatus !== 'revoked' && r.registrationStatus !== 'cancelled') ? 'Pass Registered ✓' : 'Fill Details & Submit'}</span>
+                  </div>
                 </div>
               </div>
             </div>

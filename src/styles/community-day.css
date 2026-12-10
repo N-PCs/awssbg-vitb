@@ -110,10 +110,18 @@
 }
 
 .cd-hero {
+  position: relative;
+  overflow: hidden;
   padding: 66px 0 36px;
   background:
     radial-gradient(ellipse at 82% 18%, rgba(29, 78, 216, 0.08), transparent 34%),
     linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+}
+
+.cd-hero-inner,
+.cd-hero .cd-summary-grid {
+  position: relative;
+  z-index: 1;
 }
 
 .cd-hero-inner {
