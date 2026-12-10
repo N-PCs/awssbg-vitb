@@ -160,6 +160,7 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     const paidEvent = fallbackStore
       .getEvents(admin)
       .find((e) => e.registrationFee > 0)!;
+    expect(paidEvent.registrationFee).toBe(179);
 
     const intake = fallbackStore.registerForEvent({
       eventId: paidEvent.id,

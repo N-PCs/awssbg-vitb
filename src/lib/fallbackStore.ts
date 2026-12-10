@@ -200,7 +200,7 @@ function createInitialDb(): FallbackDatabase {
         'VIT Bhopal AWS SBG Core Mentors',
       ],
       highlights: [
-        'Free Pass (General Entry) & Premium Pass (₹200 — Swag Kit, Priority Seating & Workshops)',
+        'Free Pass (General Entry) & Premium Pass (₹179 — Swag Kit, Priority Seating & Workshops)',
         'Keynotes, live Serverless & Bedrock GenAI demos, and hands-on cloud labs',
         'Manual admin verification — tickets stay On Hold until verified',
       ],
@@ -213,7 +213,7 @@ function createInitialDb(): FallbackDatabase {
       registrationDeadline: '2026-12-23T23:59:59+05:30',
       isRegistrationOpen: true,
       externalRegistrationUrl: null,
-      registrationFee: 200,
+      registrationFee: 179,
       posterUrl: null,
       createdByUid: 'seed-admin-1',
       createdByEmail: 'neelpandeyofficial@gmail.com',
@@ -880,7 +880,7 @@ export const fallbackStore = {
 
     const now = new Date().toISOString();
     const code = generateRegistrationCode(db.settings.organizationShort, ev.category, mode);
-    const fee = passType === 'paid' ? (ev.registrationFee > 0 ? ev.registrationFee : 200) : 0;
+    const fee = passType === 'paid' ? (ev.registrationFee > 0 ? ev.registrationFee : 179) : 0;
 
     const reg: RegistrationRecord = {
       id: uuid(),

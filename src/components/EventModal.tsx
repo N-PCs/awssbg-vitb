@@ -106,7 +106,7 @@ const EventModal: React.FC<EventModalProps> = ({
   const selectedPassOption = passOptions?.find((pass) => pass.id === selectedPass);
   const selectedPassAmount = selectedPassOption?.amountInr ?? null;
 
-  const premiumPrice = event.registrationFee > 0 ? event.registrationFee : 200;
+  const premiumPrice = event.registrationFee > 0 ? event.registrationFee : 179;
   const seatsRemaining =
     event.maxCapacity === 0 ? null : Math.max(0, event.maxCapacity - event.currentRegistrations);
   const isFull = event.maxCapacity > 0 && event.currentRegistrations >= event.maxCapacity;

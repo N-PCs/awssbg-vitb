@@ -173,7 +173,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         initialPass="premium"
         passOptions={[
           { id: 'free', label: 'Free Pass', amountInr: 0, description: 'Community entry.' },
-          { id: 'premium', label: 'Premium Pass', amountInr: 200, description: 'Includes workshop access.' },
+          { id: 'premium', label: 'Premium Pass', amountInr: 179, description: 'Includes workshop access.' },
         ]}
         registrationPreview
         onClose={() => { }}
@@ -184,7 +184,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(communityDayModalHtml).toContain('Premium Pass');
     expect(communityDayModalHtml).toContain('Payment screenshot preview');
     expect(communityDayModalHtml).toContain('Static form preview only');
-    expect(communityDayModalHtml).toContain('Preview Premium Pass (₹200)');
+    expect(communityDayModalHtml).toContain('Preview Premium Pass (₹179)');
 
     const bannerHtml = renderToString(
       <AnnouncementBanner settings={settings} onAction={() => { }} />

@@ -401,7 +401,7 @@ const Homepage: React.FC<HomepageProps> = ({
                           {ev.category} • {ev.mode}
                         </span>
                         <span className="text-[11px] font-bold text-[#2B5797] dark:text-[#60A5FA]">
-                          Free Pass &amp; Premium (₹{ev.registrationFee > 0 ? ev.registrationFee : 200})
+                          Free Pass &amp; Premium (₹{ev.registrationFee > 0 ? ev.registrationFee : 179})
                         </span>
                       </div>
                       <h2 className="text-2xl font-bold text-[#1B2C4E] dark:text-[#E6EEF9] mb-1">{ev.title}</h2>

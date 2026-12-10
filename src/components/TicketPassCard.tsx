@@ -203,7 +203,7 @@ const TicketPassCard: React.FC<TicketPassCardProps> = ({
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {['Priority Seating', 'Swag Kit', 'Workshop Access', 'INR 200'].map((perk) => (
+                {['Priority Seating', 'Swag Kit', 'Workshop Access', 'INR 179'].map((perk) => (
                   <span
                     key={perk}
                     className="px-2.5 py-1 rounded-md bg-white/5 border border-amber-300/25 text-[11px] font-semibold text-amber-100"

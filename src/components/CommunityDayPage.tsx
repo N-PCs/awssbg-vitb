@@ -72,7 +72,7 @@ const faqs = [
   },
   {
     question: 'What is included in Free vs Premium Pass?',
-    answer: 'Free Pass (₹0) covers community entry, keynotes, demos, and booths with a standard ticket. Premium Pass (₹200) adds a swag kit, priority seating, workshop access, and a designed Premium Ticket.',
+    answer: 'Free Pass (₹0) covers community entry, keynotes, demos, and booths with a standard ticket. Premium Pass (₹179) adds a swag kit, priority seating, workshop access, and a designed Premium Ticket.',
   },
   {
     question: 'What should I bring to VIT Bhopal on 24 Dec 2026?',
@@ -109,7 +109,7 @@ function CommunityDayPage({
     fallbackStore.getEvents(null).find((e) => e.category === 'Community Day') ||
     fallbackStore.getEvents(null)[0];
 
-  const premiumPrice = resolvedEvent?.registrationFee > 0 ? resolvedEvent.registrationFee : 200;
+  const premiumPrice = resolvedEvent?.registrationFee > 0 ? resolvedEvent.registrationFee : 179;
   const seatsRemaining =
     !resolvedEvent || resolvedEvent.maxCapacity === 0
       ? null
