@@ -548,6 +548,28 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               <p className="text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] flex items-center gap-1.5">
                 <QrCode className="w-3.5 h-3.5" /> Event Payment QR Code (Optional until ready)
               </p>
+              
+              {/* Premium Pass Price Control */}
+              <div className="bg-[#D8E3F2]/50 dark:bg-[#162238] border border-[#2B5797]/30 rounded-lg p-3 space-y-2">
+                <label className="block text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9]">
+                  Premium Pass Price (₹)
+                </label>
+                <input
+                  disabled={!isSuperAdmin}
+                  type="number"
+                  min={1}
+                  max={10000}
+                  step={1}
+                  value={settingsForm.premiumPassPrice || 249}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, premiumPassPrice: Number(e.target.value) })}
+                  placeholder="Premium Pass Price in INR"
+                  className={`w-full ${inputCls}`}
+                />
+                <p className="text-[10px] text-[#8A9EBC]">
+                  Current price: ₹{settingsForm.premiumPassPrice || 249}. This dynamically updates throughout the website.
+                </p>
+              </div>
+
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   disabled={!isSuperAdmin}

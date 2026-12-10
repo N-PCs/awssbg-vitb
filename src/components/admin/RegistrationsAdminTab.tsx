@@ -196,7 +196,7 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
           <p className="text-xl font-black text-[#2B5797] dark:text-[#60A5FA]">{freeCount}</p>
         </div>
         <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-3.5 rounded-xl">
-          <p className="text-[10px] font-bold uppercase text-[#8A9EBC]">Premium (₹179)</p>
+          <p className="text-[10px] font-bold uppercase text-[#8A9EBC]">Premium (₹249)</p>
           <p className="text-xl font-black text-[#2B5797] dark:text-[#60A5FA]">{paidCount}</p>
         </div>
         <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-3.5 rounded-xl">
@@ -226,7 +226,7 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
                 Shared Seat Pool — {primaryEvent.title}
               </p>
               <p className="text-[11px] text-[#232F3E]/70 dark:text-[#94A3B8]">
-                Includes both Free &amp; Premium (₹179) passes together (0 = Unlimited). Currently {primaryEvent.currentRegistrations} occupied.
+                Includes both Free &amp; Premium (₹249) passes together (0 = Unlimited). Currently {primaryEvent.currentRegistrations} occupied.
               </p>
             </div>
           </div>
@@ -283,7 +283,7 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
           >
             <option value="">All Passes</option>
             <option value="free">Free Pass (₹0)</option>
-            <option value="paid">Premium Pass (₹179)</option>
+            <option value="paid">Premium Pass (₹249)</option>
           </select>
           <select
             value={statusFilter}

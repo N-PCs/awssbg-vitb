@@ -107,7 +107,7 @@ export function downloadRegistrationPassPdf(reg: RegistrationRecord, settings: S
   const isVerified = reg.registrationStatus === 'confirmed';
   const isPremium = reg.passType === 'paid';
   const statusTheme = getPdfStatusTheme(reg.registrationStatus);
-  const passTierLabel = isPremium ? 'PREMIUM ALL-ACCESS PASS (INR 179)' : 'FREE STANDARD PASS (INR 0)';
+  const passTierLabel = isPremium ? 'PREMIUM ALL-ACCESS PASS (INR 249)' : 'FREE STANDARD PASS (INR 0)';
 
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageW = 595;

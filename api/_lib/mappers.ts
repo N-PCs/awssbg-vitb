@@ -52,6 +52,7 @@ export function mapSystemSettingsRow(row: Record<string, any>): SystemSettings {
     paymentUpiId: row.payment_upi_id ?? '',
     paymentUpiName: row.payment_upi_name ?? 'AWS SBG VIT Bhopal',
     sponsorDeckUrl: row.sponsor_deck_url ?? '',
+    premiumPassPrice: Number(row.premium_pass_price ?? 249),
     updatedAt: row.updated_at,
     updatedByEmail: row.updated_by_email ?? null,
     version: Number(row.version ?? 1),

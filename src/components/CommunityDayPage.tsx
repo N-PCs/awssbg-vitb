@@ -161,7 +161,7 @@ const faqs = [
   },
   {
     question: 'What is included in Free vs Premium Pass?',
-    answer: 'Free Pass (₹0) covers community entry, keynotes, demos, and booths with a standard ticket. Premium Pass (₹179) adds a swag kit, priority seating, workshop access, and a designed Premium Ticket.',
+    answer: 'Free Pass (₹0) covers community entry, keynotes, demos, and booths with a standard ticket. Premium Pass (₹249) adds a swag kit, priority seating, workshop access, and a designed Premium Ticket.',
   },
   {
     question: 'What should I bring to VIT Bhopal on 24 Dec 2026?',

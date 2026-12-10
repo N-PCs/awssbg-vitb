@@ -492,7 +492,7 @@ export function buildTicketLanyardAssets(input: TicketArtworkInput): TicketLanya
 
     // Perks list
     const perks = input.isPremium
-      ? ['• Priority Auditorium Seating', '• Official AWS Club Swag Kit', '• Hands-on Workshop Access', '• Premium Tier (INR 179)']
+      ? ['• Priority Auditorium Seating', '• Official AWS Club Swag Kit', '• Hands-on Workshop Access', '• Premium Tier (INR 249)']
       : ['• General Keynote & Session Access', '• Community Networking Lounge', '• Digital Participation Certificate', '• Standard Free Tier (INR 0)'];
 
     bctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';

@@ -246,6 +246,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (deck && !isSafeHttpUrl(deck)) return sendError(res, 400, 'sponsorDeckUrl must be a valid HTTPS URL.');
       updates.sponsor_deck_url = deck;
     }
+    if (typeof body.premiumPassPrice === 'number') {
+      const price = Number(body.premiumPassPrice);
+      if (!Number.isInteger(price) || price < 0 || price > 10000) {
+        return sendError(res, 400, 'premiumPassPrice must be an integer between 0 and 10000.');
+      }
+      updates.premium_pass_price = price;
+    }
 
     const { data: updated, error: updErr } = await supabase
       .from('system_settings')

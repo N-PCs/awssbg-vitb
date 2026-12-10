@@ -17,6 +17,7 @@ INSERT INTO public.system_settings (
   announcement_cta_target,
   contact_email,
   payment_currency,
+  premium_pass_price,
   updated_by_email
 ) VALUES (
   'global',
@@ -30,6 +31,7 @@ INSERT INTO public.system_settings (
   'community-day',
   'aws@vitbhopal.ac.in',
   'INR',
+  249,
   'neelpandeyofficial@gmail.com'
 ) ON CONFLICT (id) DO NOTHING;
 
