@@ -8,6 +8,7 @@ import {
   ORGANIZATIONAL_DOMAINS,
   PREMIUM_PASS_PRICE_INR,
   type ActiveDomain,
+  type AnnouncementRecord,
   type AppRole,
   type ApplicationStatus,
   type EventRecord,
@@ -15,6 +16,7 @@ import {
   type FinanceType,
   type LeadDomain,
   type ParticipantDetails,
+  type RecruitmentDomain,
   type RegistrationMode,
   type SponsorStatus,
   type SponsorTier,
@@ -400,6 +402,13 @@ export function validateSponsorInquiry(input: {
   return null;
 }
 
+/** Rewrites legacy AWS Cloud Community Day copy so UI & API never expose the old name. */
+export function replaceLegacyCommunityDayCopy(text: string): string {
+  return text
+    .replace(/aws\s+cloud\s+community\s+day/gi, 'AWS Student Community Day')
+    .replace(/flagship\s+campus\s+cloud/gi, 'Flagship Campus Student');
+}
+
 function replaceLegacyPremiumPriceCopy(text: string): string {
   return text
     .replace(/INR\s*200/gi, `INR ${PREMIUM_PASS_PRICE_INR}`)
@@ -438,15 +447,46 @@ export function getEffectiveEventCapacity(
 }
 
 export function normalizeEventPassPricing<T extends EventRecord>(event: T): T {
-  if (!isCommunityDayEvent(event)) return event;
-  const registrationFee = resolvePremiumPassPrice(event);
-  return {
+  const normalizedBase = {
     ...event,
-    maxCapacity: getEffectiveEventCapacity(event),
-    registrationFee,
-    tagline: replaceLegacyPremiumPriceCopy(event.tagline || ''),
+    title: replaceLegacyCommunityDayCopy(event.title || ''),
+    tagline: replaceLegacyCommunityDayCopy(event.tagline || ''),
+    description: replaceLegacyCommunityDayCopy(event.description || ''),
+    longBio: replaceLegacyCommunityDayCopy(event.longBio || ''),
     highlights: Array.isArray(event.highlights)
-      ? event.highlights.map((h) => replaceLegacyPremiumPriceCopy(h))
+      ? event.highlights.map((h) => replaceLegacyCommunityDayCopy(h))
+      : [],
+  };
+  if (!isCommunityDayEvent(normalizedBase)) return normalizedBase;
+  const registrationFee = resolvePremiumPassPrice(normalizedBase);
+  return {
+    ...normalizedBase,
+    maxCapacity: getEffectiveEventCapacity(normalizedBase),
+    registrationFee,
+    tagline: replaceLegacyPremiumPriceCopy(normalizedBase.tagline),
+    highlights: normalizedBase.highlights.map((h) => replaceLegacyPremiumPriceCopy(h)),
+  };
+}
+
+export function normalizeAnnouncementCopy<T extends AnnouncementRecord>(announcement: T): T {
+  return {
+    ...announcement,
+    title: replaceLegacyCommunityDayCopy(announcement.title || ''),
+    body: replaceLegacyCommunityDayCopy(announcement.body || ''),
+  };
+}
+
+export function normalizeRecruitmentDomainCopy<T extends RecruitmentDomain>(domain: T): T {
+  return {
+    ...domain,
+    tagline: replaceLegacyCommunityDayCopy(domain.tagline || ''),
+    description: replaceLegacyCommunityDayCopy(domain.description || ''),
+    questions: Array.isArray(domain.questions)
+      ? domain.questions.map((q) => ({
+          ...q,
+          label: replaceLegacyCommunityDayCopy(q.label || ''),
+          placeholder: q.placeholder ? replaceLegacyCommunityDayCopy(q.placeholder) : q.placeholder,
+        }))
       : [],
   };
 }

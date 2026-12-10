@@ -134,7 +134,7 @@ const Homepage: React.FC<HomepageProps> = ({
             {/* Center: Bhopal Student Community Day Mark */}
             <div className="flex items-center justify-center gap-2 sm:gap-2.5 shrink-0">
               <div className="flex flex-col items-center leading-none text-[#2B5797] dark:text-[#60A5FA]">
-                <svg viewBox="0 0 64 36" className="w-8 sm:w-11 h-auto" aria-hidden="true">
+                <svg viewBox="0 0 64 36" className="w-9 sm:w-12 h-auto" aria-hidden="true">
                   <path
                     d="M8 31 V16 M12 31 V12 L14 8 L16 12 V31 M22 31 V20 C22 14 27 10 32 7 C37 10 42 14 42 20 V31 M48 31 V12 L50 8 L52 12 V31 M56 31 V16 M4 31 H60"
                     fill="none"
@@ -150,14 +150,14 @@ const Homepage: React.FC<HomepageProps> = ({
                     strokeWidth="1.5"
                   />
                 </svg>
-                <span
-                  className="text-[11px] sm:text-sm font-bold tracking-tight -mt-0.5"
-                  style={{ fontFamily: "'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif" }}
-                >
-                  भोपाल
-                </span>
+                <img
+                  src="/bhopal.png"
+                  alt="Bhopal"
+                  decoding="async"
+                  className="h-8 sm:h-10 lg:h-11 w-auto object-contain -mt-1 select-none dark:brightness-0 dark:invert"
+                />
               </div>
-              <span className="h-7 sm:h-9 w-[1.5px] bg-[#1B2C4E]/75 dark:bg-[#93C5FD]/60" aria-hidden="true" />
+              <span className="h-10 sm:h-12 w-[1.5px] bg-[#1B2C4E]/75 dark:bg-[#93C5FD]/60" aria-hidden="true" />
               <div className="flex flex-col text-left leading-[1.1] text-[#2B5797] dark:text-[#60A5FA]">
                 <span
                   className="text-[11px] sm:text-sm italic font-semibold tracking-wide"
@@ -312,7 +312,7 @@ const Homepage: React.FC<HomepageProps> = ({
             </h1>
 
             {/* Bhopal Heritage Wordmark */}
-            <div className="mt-3.5 sm:mt-6 w-full max-w-[20.5rem] sm:max-w-xl flex items-center justify-center gap-2.5 sm:gap-6 px-1 sm:px-2">
+            <div className="mt-3.5 sm:mt-6 w-full max-w-[23rem] sm:max-w-2xl flex items-center justify-center gap-3 sm:gap-6 px-1 sm:px-2">
               <div className="flex-1 text-center min-w-0">
                 <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide whitespace-nowrap">
                   VIT Bhopal
@@ -326,13 +326,12 @@ const Homepage: React.FC<HomepageProps> = ({
                 </p>
               </div>
 
-              <span
-                className="text-[1.65rem] sm:text-4xl md:text-[2.65rem] font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] leading-none px-0.5 sm:px-1 flex-none select-none"
-                style={{ fontFamily: "'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif" }}
-                aria-label="Bhopal"
-              >
-                भोपाल
-              </span>
+              <img
+                src="/bhopal.png"
+                alt="Bhopal"
+                decoding="async"
+                className="h-16 sm:h-20 md:h-24 w-auto object-contain px-0.5 sm:px-1 flex-none select-none dark:brightness-0 dark:invert"
+              />
 
               <div className="flex-1 text-center min-w-0">
                 <p className="text-[9.5px] sm:text-xs font-semibold text-[#1B2C4E] dark:text-[#E6EEF9] tracking-wide whitespace-nowrap">

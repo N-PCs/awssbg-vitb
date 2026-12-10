@@ -213,12 +213,12 @@
 }
 
 .cd-heritage-bhopal {
-  color: #1b2c4e;
-  font-family: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif;
-  font-size: clamp(1.7rem, 3vw, 2.3rem);
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
+  display: block;
+  width: auto;
+  height: clamp(3.75rem, 7vw, 5.5rem);
+  flex: none;
+  object-fit: contain;
+  user-select: none;
 }
 
 .cd-heritage-rule {
@@ -1301,7 +1301,7 @@
   }
 
   .cd-hero-heritage {
-    gap: 10px;
+    gap: 12px;
   }
 
   .cd-hero-subtitle {

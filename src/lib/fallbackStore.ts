@@ -39,8 +39,11 @@ import {
   isVitBhopalEmail,
   maskName,
   maskRegNumber,
+  normalizeAnnouncementCopy,
   normalizeEmail,
   normalizeEventPassPricing,
+  normalizeRecruitmentDomainCopy,
+  replaceLegacyCommunityDayCopy,
   resolvePremiumPassPrice,
   slugify,
   validateApplicationSubmission,
@@ -191,7 +194,7 @@ function createInitialDb(): FallbackDatabase {
       id: '11111111-1111-4111-8111-111111111101',
       slug: 'aws-student-community-day-2026',
       title: 'AWS Student Community Day',
-      tagline: 'Flagship Campus Cloud Summit — Free & Premium Passes',
+      tagline: 'Flagship Campus Student Summit — Free & Premium Passes',
       category: 'Community Day',
       status: 'published',
       domainScope: 'Technical',
@@ -474,9 +477,27 @@ function loadDb(): FallbackDatabase {
         const parsed = JSON.parse(raw) as FallbackDatabase;
         if (!Array.isArray(parsed.announcements)) {
           parsed.announcements = createInitialDb().announcements;
+        } else {
+          parsed.announcements = parsed.announcements.map(normalizeAnnouncementCopy);
         }
         if (Array.isArray(parsed.events)) {
           parsed.events = parsed.events.map(normalizeEventPassPricing);
+        }
+        if (Array.isArray(parsed.recruitmentDomains)) {
+          parsed.recruitmentDomains = parsed.recruitmentDomains.map(normalizeRecruitmentDomainCopy);
+        }
+        if (Array.isArray(parsed.registrations)) {
+          parsed.registrations = parsed.registrations.map((reg) => ({
+            ...reg,
+            eventTitle: replaceLegacyCommunityDayCopy(reg.eventTitle || ''),
+          }));
+        }
+        if (Array.isArray(parsed.financeTransactions)) {
+          parsed.financeTransactions = parsed.financeTransactions.map((tx) => ({
+            ...tx,
+            sheetName: replaceLegacyCommunityDayCopy(tx.sheetName || ''),
+            description: replaceLegacyCommunityDayCopy(tx.description || ''),
+          }));
         }
         return parsed;
       }

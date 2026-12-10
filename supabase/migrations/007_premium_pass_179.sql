@@ -6,7 +6,7 @@
 
 UPDATE public.events
 SET registration_fee = 179,
-    tagline = 'Flagship Campus Cloud Summit — Free Pass & Premium Pass (INR 179)',
+    tagline = 'Flagship Campus Student Summit — Free Pass & Premium Pass (INR 179)',
     highlights = '["Free Pass (Standard Ticket) & Premium Pass (INR 179 — Swag Kit, Priority Seating & Workshop Access)", "Keynotes, live serverless & GenAI demos, and hands-on cloud booths", "Manual verification — tickets stay On Hold until approved"]'::jsonb,
     version = version + 1
 WHERE id = '11111111-1111-4111-8111-111111111101';

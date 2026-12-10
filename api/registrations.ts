@@ -31,13 +31,14 @@ import {
   maskName,
   maskRegNumber,
   normalizeEmail,
+  replaceLegacyCommunityDayCopy,
   validateParticipant,
 } from '../src/shared/validators.js';
 
 function toPublicVerification(row: Record<string, any>): PublicTicketVerification {
   return {
     registrationCode: row.registration_code,
-    eventTitle: row.event_title,
+    eventTitle: replaceLegacyCommunityDayCopy(row.event_title ?? ''),
     passType: row.pass_type === 'paid' ? 'paid' : 'free',
     passLabel: row.pass_label ?? (row.pass_type === 'paid' ? 'Premium Pass' : 'Free Pass'),
     registrationMode: row.registration_mode,

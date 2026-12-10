@@ -11,7 +11,12 @@ import type {
   SystemSettings,
   UserRoleRecord,
 } from '../../src/shared/types.js';
-import { normalizeEventPassPricing } from '../../src/shared/validators.js';
+import {
+  normalizeAnnouncementCopy,
+  normalizeEventPassPricing,
+  normalizeRecruitmentDomainCopy,
+  replaceLegacyCommunityDayCopy,
+} from '../../src/shared/validators.js';
 
 export function mapUserRoleRow(row: Record<string, any>): UserRoleRecord {
   return {
@@ -95,7 +100,7 @@ export function mapRegistrationRow(row: Record<string, any>): RegistrationRecord
     id: row.id,
     registrationCode: row.registration_code,
     eventId: row.event_id,
-    eventTitle: row.event_title,
+    eventTitle: replaceLegacyCommunityDayCopy(row.event_title ?? ''),
     registrationMode: row.registration_mode,
     passType: row.pass_type === 'paid' ? 'paid' : 'free',
     passLabel: row.pass_label ?? (row.pass_type === 'paid' ? 'Premium Pass' : 'Free Pass'),
@@ -129,7 +134,7 @@ export function mapRegistrationRow(row: Record<string, any>): RegistrationRecord
 }
 
 export function mapRecruitmentDomainRow(row: Record<string, any>): RecruitmentDomain {
-  return {
+  return normalizeRecruitmentDomainCopy({
     id: row.id,
     name: row.name,
     tagline: row.tagline,
@@ -139,7 +144,7 @@ export function mapRecruitmentDomainRow(row: Record<string, any>): RecruitmentDo
     questions: Array.isArray(row.questions) ? row.questions : [],
     sortOrder: Number(row.sort_order ?? 0),
     updatedAt: row.updated_at,
-  };
+  });
 }
 
 export function mapApplicationRow(row: Record<string, any>): ApplicationRecord {
@@ -177,7 +182,7 @@ export function mapFinanceRow(row: Record<string, any>): FinanceTransaction {
   return {
     id: row.id,
     sheetId: row.sheet_id,
-    sheetName: row.sheet_name,
+    sheetName: replaceLegacyCommunityDayCopy(row.sheet_name ?? ''),
     eventId: row.event_id ?? null,
     type: row.type,
     amount: Number(row.amount),
@@ -185,7 +190,7 @@ export function mapFinanceRow(row: Record<string, any>): FinanceTransaction {
     paymentMode: row.payment_mode,
     transactionRef: row.transaction_ref ?? '',
     transactionDate: row.transaction_date,
-    description: row.description,
+    description: replaceLegacyCommunityDayCopy(row.description ?? ''),
     addedByEmail: row.added_by_email,
     attachmentUrl: row.attachment_url ?? '',
     attachmentPath: row.attachment_path ?? '',
@@ -247,7 +252,7 @@ export function mapAuditRow(row: Record<string, any>): ActivityLog {
 }
 
 export function mapAnnouncementRow(row: Record<string, any>): AnnouncementRecord {
-  return {
+  return normalizeAnnouncementCopy({
     id: row.id,
     title: row.title,
     body: row.body ?? '',
@@ -260,5 +265,5 @@ export function mapAnnouncementRow(row: Record<string, any>): AnnouncementRecord
     createdByEmail: row.created_by_email ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-  };
+  });
 }

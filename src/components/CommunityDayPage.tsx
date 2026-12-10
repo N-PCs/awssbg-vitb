@@ -26,7 +26,7 @@ import PixelCard from './PixelCard';
 import { apiClient } from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import { getSupabaseClient } from '../lib/supabaseClient';
-import { getImageUrl } from '../utils/assets';
+import { getGalleryMediaUrl, getImageUrl } from '../utils/assets';
 import {
   DEFAULT_PAYMENT_QR_URL,
   DEFAULT_PAYMENT_UPI_ID,
@@ -451,7 +451,7 @@ function CommunityDayPage({
           <div className="cd-hero-inner">
             <div className="cd-hero-copy">
               <h1 id="event-title">AWS Student<br /><span>Community Day</span></h1>
-              <p className="cd-hero-subtitle">Flagship Campus Cloud Summit — Free Pass &amp; Premium Pass (₹{premiumPrice})</p>
+              <p className="cd-hero-subtitle">Flagship Campus Student Summit — Free Pass &amp; Premium Pass (₹{premiumPrice})</p>
               <p className="cd-hero-description">Keynotes, hands-on AWS workshops, and builder networking at VIT Bhopal.</p>
               <div className="cd-hero-actions">
                 <a className="cd-button cd-button-primary" href="#book-ticket">Book Ticket <ArrowRight aria-hidden="true" size={17} /></a>
@@ -462,7 +462,7 @@ function CommunityDayPage({
             <div className="cd-hero-art" aria-label="AWS Student Builder Group VIT Bhopal team">
               <img
                 className="cd-art-photo"
-                src={getImageUrl('community-day-team.jpg')}
+                src={getGalleryMediaUrl('20261008_143538.webp')}
                 alt="AWS Student Builder Group VIT Bhopal team"
                 decoding="async"
                 {...({ fetchpriority: 'high' } as Record<string, string>)}
@@ -493,7 +493,12 @@ function CommunityDayPage({
               <span className="cd-heritage-rule"><i /></span>
               <span>AWS SBG</span>
             </div>
-            <span className="cd-heritage-bhopal" lang="hi">भोपाल</span>
+            <img
+              src="/bhopal.png"
+              alt="Bhopal"
+              decoding="async"
+              className="cd-heritage-bhopal"
+            />
             <div>
               <strong>Build • Learn</strong>
               <span className="cd-heritage-rule"><i /></span>
@@ -824,11 +829,10 @@ function CommunityDayPage({
                 return (
                   <div className="space-y-3" role="status">
                     <div
-                      className={`flex items-start gap-2.5 text-xs font-semibold rounded-xl px-4 py-3 border ${
-                        activeReg.registrationStatus === 'confirmed'
+                      className={`flex items-start gap-2.5 text-xs font-semibold rounded-xl px-4 py-3 border ${activeReg.registrationStatus === 'confirmed'
                           ? 'text-emerald-900 bg-emerald-50 border-emerald-200'
                           : 'text-amber-900 bg-amber-50 border-amber-200'
-                      }`}
+                        }`}
                     >
                       {activeReg.registrationStatus === 'confirmed' ? (
                         <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
@@ -861,206 +865,206 @@ function CommunityDayPage({
               }
 
               return (
-              <form
-                onSubmit={handleRegisterSubmit}
-                aria-labelledby="book-form-heading"
-                className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-7 space-y-6"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 id="book-form-heading" className="text-base font-bold text-[#1B2C4E]">
-                    Step 3: Registration Details
-                  </h3>
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${selectedPass === 'premium'
-                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                    : 'bg-[#D8E3F2]/70 text-[#1B2C4E] border border-[#8A9EBC]/40'
-                    }`}>
-                    {selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'}
-                  </span>
-                </div>
+                <form
+                  onSubmit={handleRegisterSubmit}
+                  aria-labelledby="book-form-heading"
+                  className="rounded-2xl border border-[#D8E3F2] bg-[#F8FAFD] p-5 sm:p-7 space-y-6"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="book-form-heading" className="text-base font-bold text-[#1B2C4E]">
+                      Step 3: Registration Details
+                    </h3>
+                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${selectedPass === 'premium'
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                      : 'bg-[#D8E3F2]/70 text-[#1B2C4E] border border-[#8A9EBC]/40'
+                      }`}>
+                      {selectedPass === 'premium' ? `Premium Pass (₹${premiumPrice})` : 'Free Pass (₹0)'}
+                    </span>
+                  </div>
 
-                {!loadingMine && (
-                  <div className="rounded-xl border border-[#2B5797]/25 bg-white px-4 py-3 text-xs text-[#1B2C4E]">
-                    <span className="font-bold text-[#2B5797]">Not Registered Yet:</span>{' '}
-                    There is currently no active pass on file for <strong>{studentUser.email}</strong>. Fill out and submit this form to book your pass.
-                  </div>
-                )}
-
-                {formError && (
-                  <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
-                    {formError}
-                  </div>
-                )}
-
-                {isFull && (
-                  <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-bold">
-                    Registrations Closed — All {effectiveCapacity} seats are currently filled. No further passes can be booked.
-                  </div>
-                )}
-
-                {/* Individual Registration */}
-                <p className="text-xs font-bold uppercase tracking-wider text-[#2B5797]">
-                  Individual Registration
-                </p>
-
-                {/* Participant Details */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="cd-full-name" className="block text-xs font-bold text-[#1B2C4E] mb-1">Full Name *</label>
-                    <input
-                      id="cd-full-name"
-                      required
-                      autoComplete="name"
-                      value={leader.fullName}
-                      onChange={(e) => setLeader({ ...leader, fullName: e.target.value })}
-                      className={fieldInputCls}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="cd-reg-number" className="block text-xs font-bold text-[#1B2C4E] mb-1">Registration Number *</label>
-                    <input
-                      id="cd-reg-number"
-                      required
-                      placeholder="24BCE10001"
-                      value={leader.regNumber}
-                      onChange={(e) => setLeader({ ...leader, regNumber: e.target.value })}
-                      className={fieldInputCls}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="cd-email" className="block text-xs font-bold text-[#1B2C4E] mb-1">VIT Bhopal Email (Signed In) *</label>
-                    <input
-                      id="cd-email"
-                      type="email"
-                      required
-                      readOnly
-                      value={studentUser.email}
-                      className={`${fieldInputCls} bg-[#E2E8F0]/60 cursor-not-allowed`}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="cd-phone" className="block text-xs font-bold text-[#1B2C4E] mb-1">Phone Number *</label>
-                    <input
-                      id="cd-phone"
-                      type="tel"
-                      required
-                      autoComplete="tel"
-                      placeholder="9876543210"
-                      value={leader.phone}
-                      onChange={(e) => setLeader({ ...leader, phone: e.target.value })}
-                      className={fieldInputCls}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="cd-res" className="block text-xs font-bold text-[#1B2C4E] mb-1">Residence *</label>
-                    <select
-                      id="cd-res"
-                      value={leader.residenceType}
-                      onChange={(e) => setLeader({ ...leader, residenceType: e.target.value as ResidenceType })}
-                      className={fieldInputCls}
-                    >
-                      <option value="Hosteller">Hosteller</option>
-                      <option value="Day Scholar">Day Scholar</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Free Pass Summary Note */}
-                {selectedPass === 'free' && (
-                  <div className="rounded-xl border border-[#D8E3F2] bg-white px-4 py-3 text-xs text-[#475569] leading-relaxed">
-                    <strong className="text-[#1B2C4E]">Free Pass (₹0) — No Payment Required:</strong>{' '}
-                    Click <strong>Submit Free Pass</strong> below to register. Your pass will be saved as <strong>On Hold</strong> until an organizer reviews and confirms it.
-                  </div>
-                )}
-
-                {/* Premium Pass Payment QR & Cloudinary Upload */}
-                {selectedPass === 'premium' && (
-                  <div className="rounded-xl border border-amber-300 bg-white p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8E3F2] pb-3">
-                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1B2C4E] flex items-center gap-1.5">
-                        <QrCode className="w-4 h-4 text-[#2B5797]" /> Pay ₹{premiumPrice} &amp; Upload Screenshot
-                      </h4>
-                      <span className="text-xs font-bold text-[#2B5797]">Amount: INR {premiumPrice}</span>
+                  {!loadingMine && (
+                    <div className="rounded-xl border border-[#2B5797]/25 bg-white px-4 py-3 text-xs text-[#1B2C4E]">
+                      <span className="font-bold text-[#2B5797]">Not Registered Yet:</span>{' '}
+                      There is currently no active pass on file for <strong>{studentUser.email}</strong>. Fill out and submit this form to book your pass.
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                      <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-[#F8FAFD] border border-dashed border-[#8A9EBC] min-h-[160px] text-center">
-                        <img
-                          src={paymentQrSrc}
-                          alt="Event Payment QR Code"
-                          className="w-auto max-w-full max-h-44 h-auto object-contain rounded-lg bg-white p-1 border border-[#D8E3F2] mx-auto"
-                        />
-                        {paymentUpiId && (
-                          <p className="text-xs font-mono font-semibold text-[#2B5797] mt-2">
-                            UPI: {paymentUpiId}
-                          </p>
-                        )}
-                      </div>
+                  )}
 
-                      <div className="space-y-3">
-                        <label className="block border-2 border-dashed border-[#8A9EBC]/70 hover:border-[#2B5797] rounded-xl p-4 text-center cursor-pointer bg-[#F8FAFD] transition">
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            className="sr-only"
-                            onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
+                  {formError && (
+                    <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                      {formError}
+                    </div>
+                  )}
+
+                  {isFull && (
+                    <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-bold">
+                      Registrations Closed — All {effectiveCapacity} seats are currently filled. No further passes can be booked.
+                    </div>
+                  )}
+
+                  {/* Individual Registration */}
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#2B5797]">
+                    Individual Registration
+                  </p>
+
+                  {/* Participant Details */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="cd-full-name" className="block text-xs font-bold text-[#1B2C4E] mb-1">Full Name *</label>
+                      <input
+                        id="cd-full-name"
+                        required
+                        autoComplete="name"
+                        value={leader.fullName}
+                        onChange={(e) => setLeader({ ...leader, fullName: e.target.value })}
+                        className={fieldInputCls}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cd-reg-number" className="block text-xs font-bold text-[#1B2C4E] mb-1">Registration Number *</label>
+                      <input
+                        id="cd-reg-number"
+                        required
+                        placeholder="24BCE10001"
+                        value={leader.regNumber}
+                        onChange={(e) => setLeader({ ...leader, regNumber: e.target.value })}
+                        className={fieldInputCls}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cd-email" className="block text-xs font-bold text-[#1B2C4E] mb-1">VIT Bhopal Email (Signed In) *</label>
+                      <input
+                        id="cd-email"
+                        type="email"
+                        required
+                        readOnly
+                        value={studentUser.email}
+                        className={`${fieldInputCls} bg-[#E2E8F0]/60 cursor-not-allowed`}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cd-phone" className="block text-xs font-bold text-[#1B2C4E] mb-1">Phone Number *</label>
+                      <input
+                        id="cd-phone"
+                        type="tel"
+                        required
+                        autoComplete="tel"
+                        placeholder="9876543210"
+                        value={leader.phone}
+                        onChange={(e) => setLeader({ ...leader, phone: e.target.value })}
+                        className={fieldInputCls}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cd-res" className="block text-xs font-bold text-[#1B2C4E] mb-1">Residence *</label>
+                      <select
+                        id="cd-res"
+                        value={leader.residenceType}
+                        onChange={(e) => setLeader({ ...leader, residenceType: e.target.value as ResidenceType })}
+                        className={fieldInputCls}
+                      >
+                        <option value="Hosteller">Hosteller</option>
+                        <option value="Day Scholar">Day Scholar</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Free Pass Summary Note */}
+                  {selectedPass === 'free' && (
+                    <div className="rounded-xl border border-[#D8E3F2] bg-white px-4 py-3 text-xs text-[#475569] leading-relaxed">
+                      <strong className="text-[#1B2C4E]">Free Pass (₹0) — No Payment Required:</strong>{' '}
+                      Click <strong>Submit Free Pass</strong> below to register. Your pass will be saved as <strong>On Hold</strong> until an organizer reviews and confirms it.
+                    </div>
+                  )}
+
+                  {/* Premium Pass Payment QR & Cloudinary Upload */}
+                  {selectedPass === 'premium' && (
+                    <div className="rounded-xl border border-amber-300 bg-white p-4 sm:p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8E3F2] pb-3">
+                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1B2C4E] flex items-center gap-1.5">
+                          <QrCode className="w-4 h-4 text-[#2B5797]" /> Pay ₹{premiumPrice} &amp; Upload Screenshot
+                        </h4>
+                        <span className="text-xs font-bold text-[#2B5797]">Amount: INR {premiumPrice}</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                        <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-[#F8FAFD] border border-dashed border-[#8A9EBC] min-h-[160px] text-center">
+                          <img
+                            src={paymentQrSrc}
+                            alt="Event Payment QR Code"
+                            className="w-auto max-w-full max-h-44 h-auto object-contain rounded-lg bg-white p-1 border border-[#D8E3F2] mx-auto"
                           />
-                          {uploadingProof ? (
-                            <p className="text-xs font-bold text-[#2B5797]">Uploading screenshot...</p>
-                          ) : proofUrl ? (
-                            <div className="space-y-1.5">
-                              {proofPreviewUrl && (
-                                <img
-                                  src={proofPreviewUrl}
-                                  alt="Payment screenshot"
-                                  className="w-20 h-20 object-cover rounded-lg mx-auto"
-                                />
-                              )}
-                              <p className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Uploaded ({proofFile?.name})
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="space-y-1">
-                              <Upload className="w-5 h-5 text-[#2B5797] mx-auto" />
-                              <p className="text-xs font-bold text-[#1B2C4E]">Upload Payment Screenshot *</p>
-                              <p className="text-[11px] text-[#64748B]">PNG, JPG, WEBP up to 5 MB</p>
-                            </div>
+                          {paymentUpiId && (
+                            <p className="text-xs font-mono font-semibold text-[#2B5797] mt-2">
+                              UPI: {paymentUpiId}
+                            </p>
                           )}
-                        </label>
-                        <div>
-                          <label htmlFor="cd-utr" className="block text-xs font-bold text-[#1B2C4E] mb-1">
-                            UPI Transaction ID / UTR *
+                        </div>
+
+                        <div className="space-y-3">
+                          <label className="block border-2 border-dashed border-[#8A9EBC]/70 hover:border-[#2B5797] rounded-xl p-4 text-center cursor-pointer bg-[#F8FAFD] transition">
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="sr-only"
+                              onChange={(e) => handleProofFileChange(e.target.files?.[0] || null)}
+                            />
+                            {uploadingProof ? (
+                              <p className="text-xs font-bold text-[#2B5797]">Uploading screenshot...</p>
+                            ) : proofUrl ? (
+                              <div className="space-y-1.5">
+                                {proofPreviewUrl && (
+                                  <img
+                                    src={proofPreviewUrl}
+                                    alt="Payment screenshot"
+                                    className="w-20 h-20 object-cover rounded-lg mx-auto"
+                                  />
+                                )}
+                                <p className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Uploaded ({proofFile?.name})
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="space-y-1">
+                                <Upload className="w-5 h-5 text-[#2B5797] mx-auto" />
+                                <p className="text-xs font-bold text-[#1B2C4E]">Upload Payment Screenshot *</p>
+                                <p className="text-[11px] text-[#64748B]">PNG, JPG, WEBP up to 5 MB</p>
+                              </div>
+                            )}
                           </label>
-                          <input
-                            id="cd-utr"
-                            required
-                            placeholder="e.g. 432918273645"
-                            value={transactionRef}
-                            onChange={(e) => setTransactionRef(e.target.value)}
-                            className={fieldInputCls}
-                          />
+                          <div>
+                            <label htmlFor="cd-utr" className="block text-xs font-bold text-[#1B2C4E] mb-1">
+                              UPI Transaction ID / UTR *
+                            </label>
+                            <input
+                              id="cd-utr"
+                              required
+                              placeholder="e.g. 432918273645"
+                              value={transactionRef}
+                              onChange={(e) => setTransactionRef(e.target.value)}
+                              className={fieldInputCls}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                  <p className="text-xs text-[#475569]">
-                    All submitted passes start <strong>On Hold</strong> until approved by organizers.
-                  </p>
-                  <button
-                    type="submit"
-                    disabled={submitting || uploadingProof || isFull}
-                    className="px-6 py-3 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider transition"
-                  >
-                    {submitting
-                      ? 'Submitting...'
-                      : selectedPass === 'premium'
-                        ? `Submit Premium Pass (₹${premiumPrice})`
-                        : 'Submit Free Pass'}
-                  </button>
-                </div>
-              </form>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <p className="text-xs text-[#475569]">
+                      All submitted passes start <strong>On Hold</strong> until approved by organizers.
+                    </p>
+                    <button
+                      type="submit"
+                      disabled={submitting || uploadingProof || isFull}
+                      className="px-6 py-3 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider transition"
+                    >
+                      {submitting
+                        ? 'Submitting...'
+                        : selectedPass === 'premium'
+                          ? `Submit Premium Pass (₹${premiumPrice})`
+                          : 'Submit Free Pass'}
+                    </button>
+                  </div>
+                </form>
               );
             })()}
           </div>

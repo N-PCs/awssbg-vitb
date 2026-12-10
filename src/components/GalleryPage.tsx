@@ -86,13 +86,13 @@ const RAW_GALLERY_ITEMS: Array<{ file: string; title: string; caption?: string }
   },
   {
     file: '1.JPG',
-    title: 'AWS Cloud Community Day 2024',
+    title: 'AWS Student Community Day 2024',
     caption: 'AWS SBG VITB members and guest speakers on stage at VIT Bhopal',
   },
   {
     file: '2.JPG',
     title: 'Guest Speaker with AWS SBG VITB Members',
-    caption: 'AWS SBG VITB members alongside guest speakers during AWS Cloud Community Day 2024',
+    caption: 'AWS SBG VITB members alongside guest speakers during AWS Student Community Day 2024',
   },
   {
     file: '3.JPG',

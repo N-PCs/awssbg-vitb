@@ -11,12 +11,12 @@ task to be completed!
 
 - remove razorpay system
 
-- for now only one event aws cloud community day, on 24th december 2026
+- for now only one event aws student community day, on 24th december 2026
 
 - replace the existing event registrations system based on the prompt given below :
 " ask for details, let them pay via the qr code given by us in the registration form for event and let them upload the screenshot of payment on cloudinary so i can directly verify/revoke/hold the registrations. and also remove them, all data must be visible in admin panel"
 
-- aws cloud community day has two passes one free pass and another pass worth 200 make sure the registration process is accordingly for both the passes 
+- aws student community day has two passes one free pass and another pass worth 200 make sure the registration process is accordingly for both the passes 
 
 -  for free passes dont ask for payment directly let them register directly.
 

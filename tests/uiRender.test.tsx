@@ -49,7 +49,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Submit Sponsorship Inquiry');
     expect(html).toContain('Send Message');
     expect(html).toContain('Management Portal');
-    expect(html).toContain('Tiro Devanagari Hindi');
+    expect(html).toContain('/bhopal.png');
     expect(html).not.toContain('Explore Domains');
     expect(html).not.toContain('Join Core Team');
   });
@@ -73,9 +73,10 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Contact the organizing team');
     expect(html).toContain('href="/"');
     expect(html).toContain('class="cd-heritage-divider"');
+    expect(html).toContain('/bhopal.png');
     expect(html).toContain('Upper Lake in Bhopal separates the overview from the focus areas');
     expect(html).toContain('class="cd-art-photo"');
-    expect(html).toContain('community-day-team.jpg');
+    expect(html).toContain('20261008_143538.webp');
 
     const fullHtml = stripComments(
       renderToString(

@@ -8,7 +8,10 @@ import {
   isVitBhopalEmail,
   maskName,
   maskRegNumber,
+  normalizeAnnouncementCopy,
   normalizeEventPassPricing,
+  normalizeRecruitmentDomainCopy,
+  replaceLegacyCommunityDayCopy,
   resolvePremiumPassPrice,
   validateApplicationSubmission,
   validateEventForPublish,
@@ -232,7 +235,7 @@ describe('Recruitment, Finance & Sponsor Validators', () => {
       id: COMMUNITY_DAY_EVENT_ID,
       slug: 'aws-student-community-day-2026',
       title: 'AWS Student Community Day',
-      tagline: 'Flagship Campus Cloud Summit — Free Pass & Premium Pass (INR 200)',
+      tagline: 'Flagship Campus Student Summit — Free Pass & Premium Pass (INR 200)',
       category: 'Community Day',
       status: 'published',
       domainScope: 'Technical',
@@ -268,5 +271,92 @@ describe('Recruitment, Finance & Sponsor Validators', () => {
     expect(normalized.highlights[0]).toContain('₹179');
     expect(resolvePremiumPassPrice({ id: COMMUNITY_DAY_EVENT_ID, registrationFee: 200 })).toBe(179);
     expect(resolvePremiumPassPrice({ id: COMMUNITY_DAY_EVENT_ID, registrationFee: 249 })).toBe(249);
+  });
+
+  it('normalizes legacy AWS Cloud Community Day copy across events, announcements, and recruitment', () => {
+    expect(replaceLegacyCommunityDayCopy('Join AWS Cloud Community Day 2026')).toBe(
+      'Join AWS Student Community Day 2026'
+    );
+    expect(replaceLegacyCommunityDayCopy('aws cloud community day')).toBe('AWS Student Community Day');
+
+    const normalizedEvent = normalizeEventPassPricing({
+      id: COMMUNITY_DAY_EVENT_ID,
+      slug: 'aws-student-community-day-2026',
+      title: 'AWS Cloud Community Day',
+      tagline: 'AWS Cloud Community Day — INR 200',
+      category: 'Community Day',
+      status: 'published',
+      domainScope: 'Technical',
+      startDate: '2026-12-24T10:00:00+05:30',
+      endDate: '2026-12-24T17:00:00+05:30',
+      timeDisplay: '10:00 AM - 5:00 PM IST',
+      venue: 'Auditorium AB-1',
+      mode: 'In-Person',
+      speaker: 'AWS Advocates',
+      speakersList: [],
+      highlights: ['AWS Cloud Community Day Pass (₹200)'],
+      description: 'Welcome to AWS Cloud Community Day',
+      longBio: 'About AWS Cloud Community Day at VIT Bhopal',
+      maxCapacity: 250,
+      currentRegistrations: 0,
+      registrationDeadline: '2026-12-23T23:59:59+05:30',
+      isRegistrationOpen: true,
+      externalRegistrationUrl: null,
+      registrationFee: 200,
+      posterUrl: null,
+      createdByUid: null,
+      createdByEmail: 'neelpandeyofficial@gmail.com',
+      createdByName: 'Neel',
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+      publishedAt: '2026-12-01T00:00:00Z',
+      archivedAt: null,
+      version: 1,
+    });
+    expect(normalizedEvent.title).toBe('AWS Student Community Day');
+    expect(normalizedEvent.tagline).toBe('AWS Student Community Day — INR 179');
+    expect(normalizedEvent.highlights[0]).toBe('AWS Student Community Day Pass (₹179)');
+    expect(normalizedEvent.description).toBe('Welcome to AWS Student Community Day');
+    expect(normalizedEvent.longBio).toBe('About AWS Student Community Day at VIT Bhopal');
+
+    const normalizedAnn = normalizeAnnouncementCopy({
+      id: 'ann-1',
+      title: 'AWS Cloud Community Day Registrations Open',
+      body: 'Register for aws cloud community day now',
+      badge: 'LIVE',
+      ctaLabel: 'Register',
+      ctaTarget: 'community-day',
+      isActive: true,
+      priority: 10,
+      expiresAt: null,
+      createdByEmail: 'neel@vitbhopal.ac.in',
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    });
+    expect(normalizedAnn.title).toBe('AWS Student Community Day Registrations Open');
+    expect(normalizedAnn.body).toBe('Register for AWS Student Community Day now');
+
+    const normalizedDomain = normalizeRecruitmentDomainCopy({
+      id: 'Management & PR',
+      name: 'Management & PR',
+      tagline: 'Operations & Community',
+      description: 'Manage AWS Cloud Community Day outreach',
+      requiredSkills: [],
+      isOpen: true,
+      questions: [
+        {
+          id: 'pr_scenario',
+          label: 'Pitch a startup to sponsor an AWS Cloud Community Day?',
+          type: 'textarea',
+          required: true,
+        },
+      ],
+      sortOrder: 5,
+      updatedAt: '2026-12-01T00:00:00Z',
+    });
+    expect(normalizedDomain.description).toBe('Manage AWS Student Community Day outreach');
+    expect(normalizedDomain.questions[0].label).toBe(
+      'Pitch a startup to sponsor an AWS Student Community Day?'
+    );
   });
 });

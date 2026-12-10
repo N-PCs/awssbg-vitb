@@ -108,14 +108,14 @@ VALUES
     '["Event Operations", "Sponsorship Outreach", "Public Speaking", "Team Coordination"]'::jsonb,
     true,
     '[
-      {"id": "pr_scenario", "label": "How would you pitch a tech startup to sponsor an AWS Cloud Community Day?", "type": "textarea", "required": true},
+      {"id": "pr_scenario", "label": "How would you pitch a tech startup to sponsor an AWS Student Community Day?", "type": "textarea", "required": true},
       {"id": "pr_experience", "label": "Prior event management or outreach experience", "type": "text", "required": false}
     ]'::jsonb,
     5
   )
 ON CONFLICT (id) DO NOTHING;
 
--- 4. Single Published Flagship Event: AWS Cloud Community Day (24th December 2026)
+-- 4. Single Published Flagship Event: AWS Student Community Day (24th December 2026)
 INSERT INTO public.events (
   id, slug, title, tagline, category, status, domain_scope,
   start_date, end_date, time_display, venue, mode, speaker, speakers_list, highlights,
@@ -125,7 +125,7 @@ INSERT INTO public.events (
   '11111111-1111-4111-8111-111111111101',
   'aws-student-community-day-2026',
   'AWS Student Community Day',
-  'Flagship Campus Cloud Summit — Free Pass & Premium Pass (INR 179)',
+  'Flagship Campus Student Summit — Free Pass & Premium Pass (INR 179)',
   'Community Day',
   'published',
   'Technical',

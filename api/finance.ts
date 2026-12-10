@@ -4,7 +4,7 @@ import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.
 import { mapFinanceRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import type { FinancePaymentMode, FinanceType } from '../src/shared/types.js';
-import { validateFinanceTransactionInput } from '../src/shared/validators.js';
+import { replaceLegacyCommunityDayCopy, validateFinanceTransactionInput } from '../src/shared/validators.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCorsHeaders(req, res)) return;
@@ -52,7 +52,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     for (const ev of eventRows || []) {
       sheetMap.set(ev.id, {
         sheetId: ev.id,
-        sheetName: ev.title,
+        sheetName: replaceLegacyCommunityDayCopy(ev.title ?? ''),
         eventId: ev.id,
         totalIncome: 0,
         totalExpense: 0,

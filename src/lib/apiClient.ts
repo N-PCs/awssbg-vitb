@@ -21,11 +21,18 @@ import type {
   SystemSettings,
   UserRoleRecord,
 } from '../shared/types';
-import { isVitBhopalEmail, normalizeEmail, normalizeEventPassPricing } from '../shared/validators';
+import {
+  isVitBhopalEmail,
+  normalizeAnnouncementCopy,
+  normalizeEmail,
+  normalizeEventPassPricing,
+  normalizeRecruitmentDomainCopy,
+  replaceLegacyCommunityDayCopy,
+} from '../shared/validators';
 import { fallbackStore } from './fallbackStore';
 import { getSupabaseClient, isSupabaseClientConfigured } from './supabaseClient';
 
-const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v3';
+const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v4';
 const DEFAULT_TIMEOUT_MS = 25000;
 
 export interface PublicBootstrapPayload {
@@ -109,7 +116,13 @@ export function readCachedPublicBootstrap(): PublicBootstrapPayload | null {
     if (!parsed?.data?.settings || !Array.isArray(parsed?.data?.events)) return null;
     return {
       ...parsed.data,
+      announcements: Array.isArray(parsed.data.announcements)
+        ? parsed.data.announcements.map(normalizeAnnouncementCopy)
+        : [],
       events: parsed.data.events.map(normalizeEventPassPricing),
+      domains: Array.isArray(parsed.data.domains)
+        ? parsed.data.domains.map(normalizeRecruitmentDomainCopy)
+        : [],
     };
   } catch {
     return null;
@@ -260,9 +273,9 @@ export const apiClient = {
     const res = await apiFetch<{ ok: true } & PublicBootstrapPayload>('/api/settings?include=bootstrap');
     const payload: PublicBootstrapPayload = {
       settings: res.settings,
-      announcements: res.announcements || [],
+      announcements: (res.announcements || []).map(normalizeAnnouncementCopy),
       events: (res.events || []).filter((e) => e.status === 'published').map(normalizeEventPassPricing),
-      domains: res.domains || [],
+      domains: (res.domains || []).map(normalizeRecruitmentDomainCopy),
     };
     writeCachedPublicBootstrap(payload);
     return payload;
@@ -469,7 +482,18 @@ export const apiClient = {
       verification: PublicTicketVerification;
       registration?: RegistrationRecord;
     }>(`/api/registrations?code=${encodeURIComponent(clean)}`);
-    return { verification: res.verification, registration: res.registration };
+    return {
+      verification: {
+        ...res.verification,
+        eventTitle: replaceLegacyCommunityDayCopy(res.verification.eventTitle || ''),
+      },
+      registration: res.registration
+        ? {
+            ...res.registration,
+            eventTitle: replaceLegacyCommunityDayCopy(res.registration.eventTitle || ''),
+          }
+        : undefined,
+    };
   },
 
   async getMyRegistrations(): Promise<RegistrationRecord[]> {
@@ -541,7 +565,7 @@ export const apiClient = {
     const res = await apiFetch<{ ok: true; domains: RecruitmentDomain[] }>(
       '/api/recruitment?resource=domains'
     );
-    return res.domains;
+    return res.domains.map(normalizeRecruitmentDomainCopy);
   },
 
   async uploadResume(file: File): Promise<{ path: string; url: string }> {
@@ -773,7 +797,7 @@ export const apiClient = {
     const res = await apiFetch<{ ok: true; announcements: AnnouncementRecord[] }>(
       '/api/settings?resource=announcements'
     );
-    return res.announcements;
+    return res.announcements.map(normalizeAnnouncementCopy);
   },
 
   async createAnnouncement(
