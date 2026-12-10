@@ -8,7 +8,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  Cloud,
+  Gift,
   Lock,
   LogOut,
   Mail,
@@ -20,6 +20,7 @@ import {
   Sparkles,
   Ticket,
   Upload,
+  X,
 } from 'lucide-react';
 import TicketPassCard from './TicketPassCard';
 import PixelCard from './PixelCard';
@@ -55,17 +56,86 @@ interface CommunityDayPageProps {
   onNavigate?: (page: string) => void;
 }
 
-const focusAreas = [
-  { number: '01', title: 'Serverless Engineering', detail: 'Event-driven systems with AWS Lambda and API Gateway.' },
-  { number: '02', title: 'Generative AI on Amazon Bedrock', detail: 'Production foundation model workflows and RAG.' },
-  { number: '03', title: 'DevOps', detail: 'Automated CI/CD pipelines, containers, and observability.' },
-  { number: '04', title: 'Cloud Security', detail: 'Least-privilege IAM, encryption, and workload resilience.' },
+const tracks = [
+  'Serverless Engineering',
+  'Generative AI on Amazon Bedrock',
+  'DevOps',
+  'Cloud Security',
+];
+
+const freePassGoodies = [
+  {
+    name: 'Mouse Pad',
+    image: '/goodies/mouse-pad.jpeg',
+    alt: 'Black and blue AWS Student Builder Group mouse pad',
+  },
+  {
+    name: 'Event Notepad',
+    image: '/goodies/event-notepad.png',
+    alt: 'Spiral-bound Student Community Day notepad',
+  },
+];
+
+const freePassPerks = [
+  'Paper Bag',
+  'Digital Credly Certificate',
+  'AWS Certificate',
+];
+
+const premiumPassGoodies = [
+  {
+    name: 'AWS Desk Mat',
+    image: '/goodies/desk-mat.jpeg',
+    alt: 'AWS desk mat shown on a desk',
+    wide: true,
+  },
+  {
+    name: 'Tote Bag',
+    image: '/goodies/tote-bag.png',
+    alt: 'AWS Builder Community canvas tote bag',
+    wide: false,
+  },
+  {
+    name: 'Custom Keychain',
+    image: '/goodies/keychain.png',
+    alt: 'AWS Student Builder Group VIT Bhopal keychain',
+    wide: false,
+  },
+];
+
+const premiumPassPerks = [
+  'Event Notepad',
+  'Paper Bag',
+  'Digital Credly Certificate',
+  'AWS Certificate',
+];
+
+const passComparisonRows = [
+  { item: 'Mouse pad', free: true, premium: false },
+  { item: 'Paper bag', free: true, premium: true },
+  { item: 'Notepad', free: true, premium: true },
+  { item: 'Digital Credly certificate', free: true, premium: true },
+  { item: 'AWS certificate', free: true, premium: true },
+  { item: 'Desk mat', free: false, premium: true },
+  { item: 'Tote bag', free: false, premium: true },
+  { item: 'Keychain', free: false, premium: true },
 ];
 
 const speakers = [
-  { category: 'AWS Developer Advocates & Community Builders', name: 'Speaker lineup coming soon', session: 'Keynote & Architecture' },
-  { category: 'Industry Cloud Architects & GenAI Practitioners', name: 'Speaker lineup coming soon', session: 'Bedrock & Serverless Track' },
-  { category: 'VIT Bhopal AWS SBG Core Mentors', name: 'Mentor sessions', session: 'Hands-on Cloud Labs' },
+  {
+    category: 'Keynote Speaker',
+    name: 'Jatin Mehrotra',
+    session: 'Developer Advocate at AWS',
+    image: '/speakers/jatin-mehrotra.png',
+    linkedinUrl: 'https://www.linkedin.com/search/results/people/?keywords=Jatin%20Mehrotra%20Developer%20Advocate%20AWS',
+  },
+  {
+    category: 'Guest Speaker',
+    name: 'Vaibhav Shukla',
+    session: 'Technical Product Lead at PMC',
+    image: '/speakers/vaibhav-shukla.jpg',
+    linkedinUrl: 'https://www.linkedin.com/search/results/people/?keywords=Vaibhav%20Shukla%20Technical%20Product%20Lead%20PMC',
+  },
 ];
 
 const faqs = [
@@ -109,6 +179,24 @@ function CommunityDayPage({
 }: CommunityDayPageProps) {
   const pageRef = React.useRef<HTMLDivElement>(null);
   const lakeHills = getImageUrl('hero/hero-lake-hills.webp');
+  const [isGoodiesOrBookOpen, setIsGoodiesOrBookOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isGoodiesOrBookOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsGoodiesOrBookOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isGoodiesOrBookOpen]);
+
+  const jumpToSection = (sectionId: string) => {
+    setIsGoodiesOrBookOpen(false);
+    const el = document.getElementById(sectionId);
+    el?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const resolvedSettings = propSettings || fallbackStore.getSettings();
   const resolvedEvent: EventRecord =
@@ -217,6 +305,27 @@ function CommunityDayPage({
   }, []);
 
   useEffect(() => {
+    if (!studentUser) return;
+    let shouldScroll = false;
+    try {
+      if (window.sessionStorage.getItem('cd_post_login_scroll') === 'book-ticket') {
+        window.sessionStorage.removeItem('cd_post_login_scroll');
+        shouldScroll = true;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    if (window.location.hash === '#book-ticket') {
+      shouldScroll = true;
+    }
+    if (shouldScroll) {
+      window.requestAnimationFrame(() => {
+        document.getElementById('book-ticket')?.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+  }, [studentUser]);
+
+  useEffect(() => {
     loadStudentState();
     const supabase = getSupabaseClient();
     if (!supabase) return;
@@ -292,8 +401,18 @@ function CommunityDayPage({
     setAuthError(null);
     setAuthNotice(null);
     try {
-      await apiClient.signInStudentWithGoogle('/community-day');
+      try {
+        window.sessionStorage.setItem('cd_post_login_scroll', 'book-ticket');
+      } catch {
+        // Ignore storage errors
+      }
+      await apiClient.signInStudentWithGoogle('/community-day#book-ticket');
     } catch (err: any) {
+      try {
+        window.sessionStorage.removeItem('cd_post_login_scroll');
+      } catch {
+        // Ignore storage errors
+      }
       setAuthError(err?.message || 'Google sign-in failed.');
     }
   };
@@ -439,7 +558,7 @@ function CommunityDayPage({
           </a>
           <nav className="cd-nav" aria-label="Event sections">
             <a href="#overview">Overview</a>
-            <a href="#focus-areas">Tracks</a>
+            <a href="#pass-goodies">Goodies</a>
             <a href="#book-ticket">Passes &amp; Book</a>
             <a href="#verify-ticket">Check Status</a>
           </nav>
@@ -454,7 +573,13 @@ function CommunityDayPage({
               <p className="cd-hero-subtitle">Flagship Campus Student Summit — Free Pass &amp; Premium Pass (₹{premiumPrice})</p>
               <p className="cd-hero-description">Keynotes, hands-on AWS workshops, and builder networking at VIT Bhopal.</p>
               <div className="cd-hero-actions">
-                <a className="cd-button cd-button-primary" href="#book-ticket">Book Ticket <ArrowRight aria-hidden="true" size={17} /></a>
+                <button
+                  type="button"
+                  className="cd-button cd-button-primary"
+                  onClick={() => setIsGoodiesOrBookOpen(true)}
+                >
+                  View Goodies &amp; Book <ArrowRight aria-hidden="true" size={17} />
+                </button>
                 <a className="cd-button cd-button-secondary" href="#verify-ticket">Check Ticket Status <ArrowDownRight aria-hidden="true" size={17} /></a>
               </div>
             </div>
@@ -512,35 +637,152 @@ function CommunityDayPage({
             <div className="cd-section-heading" data-reveal>
               <p className="cd-kicker">01 / Overview</p>
               <h2>AWS Student<br /><span>Community Day</span></h2>
+              <div className="cd-overview-tagline">
+                <p className="cd-overview-invited">You&rsquo;re invited</p>
+                <p className="cd-overview-slogan">
+                  Come to learn.
+                  <br />
+                  Leave with the loot.
+                </p>
+              </div>
             </div>
             <div className="cd-overview-copy" data-reveal>
               <p className="cd-lead">One full day of keynotes, workshops, and community sessions on 24 Dec 2026.</p>
-              <p>Join student developers, AWS Community Builders, and cloud architects at VIT Bhopal for sessions covering Serverless, Amazon Bedrock GenAI, DevOps, and Cloud Security.</p>
-              <a className="cd-text-link" href="#focus-areas">View tracks <ArrowRight aria-hidden="true" size={16} /></a>
+              <p>Join student developers, AWS Community Builders, and cloud architects at VIT Bhopal for sessions covering:</p>
+              <div className="cd-track-pills" aria-label="Technical tracks">
+                {tracks.map((track) => (
+                  <span className="cd-track-pill" key={track}>{track}</span>
+                ))}
+              </div>
+              <a className="cd-text-link" href="#pass-goodies">View pass goodies <ArrowRight aria-hidden="true" size={16} /></a>
             </div>
           </div>
         </section>
 
-        <figure className="cd-lake-divider" aria-label="Upper Lake in Bhopal separates the overview from the focus areas" data-reveal>
+        <figure className="cd-lake-divider" aria-label="Upper Lake in Bhopal separates the overview from the pass goodies" data-reveal>
           <img src={lakeHills} alt="Bhopal's Upper Lake, with hills and a boat along the shore" />
           <figcaption>Upper Lake · Bhopal</figcaption>
         </figure>
 
-        <section className="cd-section cd-focus-section" id="focus-areas">
+        <section className="cd-section cd-goodies-section" id="pass-goodies">
           <div className="cd-section-inner">
             <div className="cd-section-topline">
-              <div><p className="cd-kicker">02 / Tracks</p><h2>Four technical<br /><span>focus areas</span></h2></div>
-              <p>Focused sessions across modern AWS architectures.</p>
+              <div><p className="cd-kicker">02 / Pass Goodies</p><h2>What you get<br /><span>with your pass</span></h2></div>
+              <p>Both passes come with goodies, an AWS event certificate, and a digital Credly certificate.</p>
             </div>
-            <div className="cd-focus-grid">
-              {focusAreas.map((area) => (
-                <article className="cd-focus-card" key={area.number} data-reveal>
-                  <span className="cd-card-number">{area.number}</span>
-                  <span className="cd-focus-mark" aria-hidden="true"><Cloud size={18} /></span>
-                  <h3>{area.title}</h3>
-                  <p>{area.detail}</p>
-                </article>
-              ))}
+            <div className="cd-goodies-grid">
+              <article className="cd-goodies-card cd-goodies-card-free" data-reveal>
+                <div className="cd-goodies-head">
+                  <div>
+                    <span className="cd-goodies-tier">Standard Tier</span>
+                    <h3>Free Pass</h3>
+                  </div>
+                  <span className="cd-goodies-price">₹0</span>
+                </div>
+                <div className="cd-goodies-media cd-goodies-media-free">
+                  {freePassGoodies.map((item) => (
+                    <figure className="cd-goodie-item" key={item.name}>
+                      <div className="cd-goodie-thumb">
+                        <img src={item.image} alt={item.alt} loading="lazy" decoding="async" />
+                      </div>
+                      <figcaption>{item.name}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+                <div className="cd-goodies-foot">
+                  <p className="cd-goodies-foot-label">Also included</p>
+                  <ul className="cd-goodies-list">
+                    {freePassPerks.map((perk) => (
+                      <li key={perk}>
+                        <Check aria-hidden="true" size={14} />
+                        <span>{perk}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+
+              <article className="cd-goodies-card cd-goodies-card-premium" data-reveal>
+                <div className="cd-goodies-head cd-goodies-head-premium">
+                  <div>
+                    <span className="cd-goodies-tier cd-goodies-tier-premium">All-Access Tier</span>
+                    <h3>Premium Pass</h3>
+                  </div>
+                  <span className="cd-goodies-price cd-goodies-price-premium">₹{premiumPrice}</span>
+                </div>
+                <div className="cd-goodies-media">
+                  {premiumPassGoodies.map((item) => (
+                    <figure
+                      className={`cd-goodie-item${item.wide ? ' cd-goodie-item-wide' : ''}`}
+                      key={item.name}
+                    >
+                      <div className="cd-goodie-thumb">
+                        <img src={item.image} alt={item.alt} loading="lazy" decoding="async" />
+                      </div>
+                      <figcaption>{item.name}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+                <div className="cd-goodies-foot cd-goodies-foot-premium">
+                  <p className="cd-goodies-foot-label">Also included</p>
+                  <ul className="cd-goodies-list">
+                    {premiumPassPerks.map((perk) => (
+                      <li key={perk}>
+                        <Check aria-hidden="true" size={14} />
+                        <span>{perk}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            </div>
+
+            <div className="cd-compare-wrap" data-reveal>
+              <div className="cd-compare-head">
+                <p className="cd-compare-kicker">Side by Side</p>
+                <h3>Pick your pass</h3>
+              </div>
+              <div className="cd-compare-table-scroll">
+                <table className="cd-compare-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">What you get</th>
+                      <th scope="col">Free</th>
+                      <th scope="col">
+                        Premium
+                        <span>₹{premiumPrice}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {passComparisonRows.map((row) => (
+                      <tr key={row.item}>
+                        <th scope="row">{row.item}</th>
+                        <td>
+                          {row.free ? (
+                            <Check aria-label="Included" size={16} className="cd-compare-check" />
+                          ) : (
+                            <span aria-label="Not included" className="cd-compare-dash">—</span>
+                          )}
+                        </td>
+                        <td>
+                          {row.premium ? (
+                            <Check aria-label="Included" size={16} className="cd-compare-check" />
+                          ) : (
+                            <span aria-label="Not included" className="cd-compare-dash">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="cd-compare-cta" data-reveal>
+              <a className="cd-button cd-button-primary" href="#book-ticket">
+                Proceed to Book Your Pass <ArrowRight aria-hidden="true" size={17} />
+              </a>
             </div>
           </div>
         </section>
@@ -553,11 +795,34 @@ function CommunityDayPage({
             </div>
             <div className="cd-speaker-grid">
               {speakers.map((speaker, index) => (
-                <article className="cd-speaker-card" key={speaker.category} data-reveal>
-                  <div className={`cd-speaker-avatar cd-speaker-avatar-${index + 1}`} aria-hidden="true">{String(index + 1).padStart(2, '0')}</div>
-                  <p className="cd-speaker-category">{speaker.category}</p>
-                  <h3>{speaker.name}</h3>
-                  <p className="cd-speaker-session">{speaker.session}</p>
+                <article className="cd-speaker-card" key={speaker.name} data-reveal>
+                  <div className={`cd-speaker-avatar cd-speaker-avatar-${index + 1}`}>
+                    <img
+                      src={speaker.image}
+                      alt={speaker.name}
+                      className="cd-speaker-photo"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <div className="cd-speaker-info">
+                    <p className="cd-speaker-category">{speaker.category}</p>
+                    <h3>{speaker.name}</h3>
+                    <p className="cd-speaker-session">{speaker.session}</p>
+                    <a
+                      href={speaker.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="cd-speaker-linkedin"
+                      aria-label={`Connect with ${speaker.name} on LinkedIn`}
+                    >
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                      </svg>
+                      <span>LinkedIn</span>
+                      <ArrowUpRight aria-hidden="true" size={13} />
+                    </a>
+                  </div>
                 </article>
               ))}
             </div>
@@ -1219,6 +1484,85 @@ function CommunityDayPage({
           <a href="/" onClick={(e) => goHome(e, 'home')}>AWS SBG Bhopal <ArrowUpRight aria-hidden="true" size={15} /></a>
         </div>
       </footer >
+
+      {isGoodiesOrBookOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cd-goodies-book-modal-title"
+          onClick={() => setIsGoodiesOrBookOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-[#cfdded] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setIsGoodiesOrBookOpen(false)}
+              aria-label="Close popup"
+              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#cfdded] text-[#223d5e] transition hover:bg-[#eff6ff]"
+            >
+              <X aria-hidden="true" size={16} />
+            </button>
+
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#245c95]">
+              Community Day Pass
+            </p>
+            <h2
+              id="cd-goodies-book-modal-title"
+              className="mt-1 text-xl font-extrabold tracking-tight text-[#0f172a]"
+            >
+              Where would you like to go?
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
+              Check out what is included in the Free and Premium passes first, or jump straight to booking your ticket.
+            </p>
+
+            <div className="mt-5 grid gap-3">
+              <a
+                href="#pass-goodies"
+                onClick={(e) => {
+                  e.preventDefault();
+                  jumpToSection('pass-goodies');
+                }}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#cfdded] bg-[#f8fafc] px-4 py-3.5 text-left transition hover:border-[#2b5797] hover:bg-[#eff6ff]"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#dbeafa] text-[#143b66]">
+                    <Gift aria-hidden="true" size={18} />
+                  </span>
+                  <span>
+                    <strong className="block text-sm font-bold text-[#0f172a]">See Pass Goodies</strong>
+                    <span className="block text-xs text-[#475569]">Compare Free &amp; Premium (₹{premiumPrice}) swag</span>
+                  </span>
+                </span>
+                <ArrowRight aria-hidden="true" size={16} className="shrink-0 text-[#2b5797]" />
+              </a>
+
+              <a
+                href="#book-ticket"
+                onClick={(e) => {
+                  e.preventDefault();
+                  jumpToSection('book-ticket');
+                }}
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#1d4ed8] px-4 py-3.5 text-left text-white transition hover:bg-[#1e40af]"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
+                    <Ticket aria-hidden="true" size={18} />
+                  </span>
+                  <span>
+                    <strong className="block text-sm font-bold text-white">Go Directly to Book</strong>
+                    <span className="block text-xs text-blue-100">Reserve your Free or Premium pass now</span>
+                  </span>
+                </span>
+                <ArrowRight aria-hidden="true" size={16} className="shrink-0 text-white" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div >
   );
 }
