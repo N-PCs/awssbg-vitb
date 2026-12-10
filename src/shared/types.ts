@@ -47,7 +47,7 @@ export const COMMUNITY_DAY_FREE_CAP = 200;
 export const COMMUNITY_DAY_PAID_CAP = 50;
 export const PREMIUM_PASS_PRICE_INR = 249;
 export const DEFAULT_PAYMENT_QR_URL = '/qr.jpeg';
-export const DEFAULT_PAYMENT_UPI_ID = 'awssbg1@indianbk';
+export const DEFAULT_PAYMENT_UPI_ID = '';
 
 export interface AuthenticatedActor {
   uid: string;
@@ -91,6 +91,8 @@ export interface SystemSettings {
   paymentUpiName: string;
   sponsorDeckUrl: string;
   premiumPassPrice: number;
+  isPremiumPassOpen: boolean;
+  isFreePassOpen: boolean;
   updatedAt: string;
   updatedByEmail: string | null;
   version: number;
