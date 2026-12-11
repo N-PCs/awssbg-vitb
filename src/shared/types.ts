@@ -47,7 +47,7 @@ export const COMMUNITY_DAY_FREE_CAP = 200;
 export const COMMUNITY_DAY_PAID_CAP = 130;
 export const PREMIUM_PASS_PRICE_INR = 249;
 export const DEFAULT_PAYMENT_QR_URL = '/qr.jpeg';
-export const DEFAULT_PAYMENT_UPI_ID = '';
+export const DEFAULT_PAYMENT_UPI_ID = 'awssbg1@indianbk';
 
 export interface AuthenticatedActor {
   uid: string;
