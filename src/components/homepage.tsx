@@ -6,7 +6,14 @@ import AnnouncementBanner from "./AnnouncementBanner";
 import LakeWaterRipple from "./LakeWaterRipple";
 import { useIntroPhase } from "./IntroSplash";
 import { apiClient } from "../lib/apiClient";
-import type { AnnouncementRecord, EventRecord, SystemSettings } from "../shared/types";
+import {
+  COMMUNITY_DAY_FREE_CAP,
+  COMMUNITY_DAY_MAX_CAPACITY,
+  COMMUNITY_DAY_PAID_CAP,
+  type AnnouncementRecord,
+  type EventRecord,
+  type SystemSettings,
+} from "../shared/types";
 import { getEffectiveEventCapacity, resolvePremiumPassPrice } from "../shared/validators";
 import { getImageUrl } from "../utils/assets";
 import "../styles/homepage.css";
@@ -31,7 +38,7 @@ const SCD_STATS = [
   { label: "Date", value: "24 Dec 2026", sub: "Thursday" },
   { label: "Time", value: "10:00 AM – 5:30 PM", sub: "10 AM Onwards" },
   { label: "Venue", value: "Auditorium AB-1", sub: "VIT Bhopal University" },
-  { label: "Audience", value: "250 Builders", sub: "200 Free • 50 Premium" },
+  { label: "Audience", value: `${COMMUNITY_DAY_MAX_CAPACITY} Builders`, sub: `${COMMUNITY_DAY_FREE_CAP} Free • ${COMMUNITY_DAY_PAID_CAP} Premium` },
 ];
 
 const SCD_SCHEDULE = [
@@ -342,7 +349,7 @@ const Homepage: React.FC<HomepageProps> = ({
                   <span className="h-[1px] flex-1 bg-[#1B2C4E] dark:bg-[#93C5FD]/60" />
                 </div>
                 <p className="text-[9.5px] sm:text-xs font-medium text-[#2B5797] dark:text-[#60A5FA] tracking-wide whitespace-nowrap">
-                  250 Builders
+                  {COMMUNITY_DAY_MAX_CAPACITY} Builders
                 </p>
               </div>
             </div>

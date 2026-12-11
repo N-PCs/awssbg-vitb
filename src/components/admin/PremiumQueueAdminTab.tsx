@@ -1,7 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Download, ExternalLink, Play, Power, Search, Trash2, Users } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
-import type { PremiumQueueRecord, PremiumQueueStatus, SystemSettings } from '../../shared/types';
+import {
+  COMMUNITY_DAY_PAID_CAP,
+  type PremiumQueueRecord,
+  type PremiumQueueStatus,
+  type SystemSettings,
+} from '../../shared/types';
 
 interface PremiumQueueAdminTabProps {
   isSuperAdmin: boolean;
@@ -186,7 +191,7 @@ export const PremiumQueueAdminTab: React.FC<PremiumQueueAdminTabProps> = ({
             Premium Pass Queue
           </h2>
           <p className="text-xs text-[#232F3E]/75 dark:text-[#CBD5E1]/75">
-            Launch this queue when Premium seats are full or closed. Entries are stored separately and do not count toward the 50-seat registration cap.
+            Launch this queue when Premium seats are full or closed. Entries are stored separately and do not count toward the {COMMUNITY_DAY_PAID_CAP}-seat registration cap.
           </p>
         </div>
 

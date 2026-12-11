@@ -293,16 +293,16 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     expect(dom.isOpen).toBe(false);
   });
 
-  it('strictly enforces 250 total Community Day seats (200 Free + 50 Premium) and rejects #251', () => {
+  it('strictly enforces 330 total Community Day seats (200 Free + 130 Premium) and rejects #331', () => {
     const admin = fallbackStore.demoSignIn('neelpandeyofficial@gmail.com');
     const scd = fallbackStore
       .getEvents(admin)
       .find((e) => e.id === '11111111-1111-4111-8111-111111111101')!;
-    expect(scd.maxCapacity).toBe(250);
+    expect(scd.maxCapacity).toBe(330);
 
-    // Admin cannot raise Community Day capacity above 250 or set to unlimited (0)
-    expect(() => fallbackStore.updateEventContent(admin, scd.id, { maxCapacity: 251 })).toThrow(/250/);
-    expect(() => fallbackStore.updateEventContent(admin, scd.id, { maxCapacity: 0 })).toThrow(/250/);
+    // Admin cannot raise Community Day capacity above 330 or set to unlimited (0)
+    expect(() => fallbackStore.updateEventContent(admin, scd.id, { maxCapacity: 331 })).toThrow(/330/);
+    expect(() => fallbackStore.updateEventContent(admin, scd.id, { maxCapacity: 0 })).toThrow(/330/);
 
     for (let i = 1; i <= 200; i++) {
       fallbackStore.registerForEvent({
@@ -355,7 +355,7 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       })
     ).toThrow(/UTR/i);
 
-    for (let i = 1; i <= 50; i++) {
+    for (let i = 1; i <= 130; i++) {
       const paid = fallbackStore.registerForEvent({
         eventId: scd.id,
         registrationMode: 'individual',
@@ -375,9 +375,9 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     }
 
     const updated = fallbackStore.getEvents(admin).find((e) => e.id === scd.id)!;
-    expect(updated.currentRegistrations).toBe(250);
+    expect(updated.currentRegistrations).toBe(330);
 
-    // 251st registration (51st Premium) must be rejected strictly
+    // 331st registration (131st Premium) must be rejected strictly
     expect(() =>
       fallbackStore.registerForEvent({
         eventId: scd.id,
@@ -385,16 +385,16 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
         passType: 'paid',
         paymentProofUrl: 'https://res.cloudinary.com/ozobucet/image/upload/v1/proof.png',
         transactionRef: 'UTR20269999',
-        fullName: 'Overflow Student 251',
+        fullName: 'Overflow Student 331',
         regNumber: '24BCE20999',
-        email: 'overflow.251@vitbhopal.ac.in',
+        email: 'overflow.331@vitbhopal.ac.in',
         phone: '9876543212',
         branch: 'CSE',
         yearSemester: '2nd',
         department: 'SCSE',
         residenceType: 'Hosteller',
       })
-    ).toThrow(/250/);
+    ).toThrow(/330/);
   });
 
   it('supports separate Premium Pass Queue toggle, joining, duplicate prevention, and admin management', () => {

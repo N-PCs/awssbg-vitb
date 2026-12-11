@@ -2,7 +2,9 @@ import {
   ACTIVE_DOMAINS,
   ALLOWED_ROLES,
   COMMUNITY_DAY_EVENT_ID,
+  COMMUNITY_DAY_FREE_CAP,
   COMMUNITY_DAY_MAX_CAPACITY,
+  COMMUNITY_DAY_PAID_CAP,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   ORGANIZATIONAL_DOMAINS,
@@ -194,7 +196,7 @@ export function validateEventForPublish(event: Partial<EventRecord>): { ok: true
   if (isCommunityDayEvent(event) && (cap <= 0 || cap > COMMUNITY_DAY_MAX_CAPACITY)) {
     return {
       ok: false,
-      error: `Community Day maximum seat capacity must be between 1 and ${COMMUNITY_DAY_MAX_CAPACITY} (200 Free + 50 Premium).`,
+      error: `Community Day maximum seat capacity must be between 1 and ${COMMUNITY_DAY_MAX_CAPACITY} (${COMMUNITY_DAY_FREE_CAP} Free + ${COMMUNITY_DAY_PAID_CAP} Premium).`,
     };
   }
   if (event.externalRegistrationUrl && !isSafeHttpUrl(event.externalRegistrationUrl)) {
