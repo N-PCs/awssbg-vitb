@@ -162,7 +162,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // POST: Authenticated @vitbhopal.ac.in Student Event Registration (Manual Verification Only -> on_hold)
   if (req.method === 'POST') {
-    // High per-IP ceiling so 330 students sharing campus/hostel NAT Wi-Fi are never blocked
+    // High per-IP ceiling so 350 students sharing campus/hostel NAT Wi-Fi are never blocked
     if (!checkRateLimit(req, res, 'reg_create_ip', 300, 60_000)) return;
 
     const studentAuth = await authenticateStudentRequest(req);

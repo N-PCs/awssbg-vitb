@@ -547,9 +547,9 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
     expect(delRes.body.deleted).toBe(true);
   });
 
-  it('strictly rejects registration requests once 330 seats are filled (409)', async () => {
+  it('strictly rejects registration requests once 350 seats are filled (409)', async () => {
     mockGetUser.mockResolvedValueOnce({
-      data: { user: { id: 'u-vitb-331', email: 'student331@vitbhopal.ac.in', user_metadata: {} } },
+      data: { user: { id: 'u-vitb-351', email: 'student351@vitbhopal.ac.in', user_metadata: {} } },
       error: null,
     });
     mockFrom.mockImplementation((table: string) => {
@@ -562,8 +562,8 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
                   id: '11111111-1111-4111-8111-111111111101',
                   slug: 'aws-student-community-day-2026',
                   category: 'Community Day',
-                  max_capacity: 330,
-                  current_registrations: 330,
+                  max_capacity: 350,
+                  current_registrations: 350,
                 },
                 error: null,
               }),
@@ -584,7 +584,7 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
         return {
           select: () => ({
             eq: () => ({
-              in: async () => ({ count: 330, error: null }),
+              in: async () => ({ count: 350, error: null }),
             }),
           }),
         };
@@ -602,9 +602,9 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
           eventId: '11111111-1111-4111-8111-111111111101',
           registrationMode: 'individual',
           passType: 'free',
-          fullName: 'Student 331',
-          regNumber: '24BCE10331',
-          email: 'student331@vitbhopal.ac.in',
+          fullName: 'Student 351',
+          regNumber: '24BCE10351',
+          email: 'student351@vitbhopal.ac.in',
           phone: '9876543210',
           residenceType: 'Hosteller',
         },
@@ -612,7 +612,7 @@ describe('HTTP API Security & RBAC Handler Tests', () => {
       fullRes
     );
     expect(fullRes.statusCode).toBe(409);
-    expect(fullRes.body.error).toContain('330');
+    expect(fullRes.body.error).toContain('350');
 
     // Rejects paid pass registration without UTR (400)
     mockGetUser.mockResolvedValueOnce({

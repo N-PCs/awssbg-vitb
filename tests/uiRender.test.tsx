@@ -54,7 +54,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).not.toContain('Join Core Team');
   });
 
-  it('renders the dedicated Community Day page with auth gate, booking, verification, ₹249 pricing, and 330 capacity', () => {
+  it('renders the dedicated Community Day page with auth gate, booking, verification, ₹249 pricing, and 350 capacity', () => {
     const events = fallbackStore.getEvents(null);
     const settings = fallbackStore.getSettings();
     const html = stripComments(renderToString(<CommunityDayPage event={events[0]} settings={settings} />));
@@ -80,8 +80,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).not.toContain('Free Pass Verification');
     expect(html).toContain('Register Free Pass');
     expect(html).toContain('Get Premium Pass (₹249)');
-    expect(html).toContain('330 of 330 seats left');
-    expect(html).toContain('130 passes');
+    expect(html).toContain('350 of 350 seats left');
+    expect(html).toContain('150 passes');
     expect(html).toContain('Contact the organizing team');
     expect(html).toContain('href="/"');
     expect(html).toContain('class="cd-heritage-divider"');
@@ -97,12 +97,12 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const fullHtml = stripComments(
       renderToString(
         <CommunityDayPage
-          event={{ ...events[0], currentRegistrations: 330, maxCapacity: 330 }}
+          event={{ ...events[0], currentRegistrations: 350, maxCapacity: 350 }}
           settings={settings}
         />
       )
     );
-    expect(fullHtml).toContain('0 of 330 seats left');
+    expect(fullHtml).toContain('0 of 350 seats left');
   });
 
   it('renders distinct ordinary Free Pass and designed Premium Pass tickets', () => {
@@ -222,7 +222,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const fullModalHtml = stripComments(
       renderToString(
         <EventModal
-          event={{ ...events[0], currentRegistrations: 330, maxCapacity: 330 }}
+          event={{ ...events[0], currentRegistrations: 350, maxCapacity: 350 }}
           settings={settings}
           initialTab="register"
           onClose={() => { }}
@@ -230,7 +230,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         />
       )
     );
-    expect(fullModalHtml).toContain('Registrations Closed — All 330 combined seats');
+    expect(fullModalHtml).toContain('Registrations Closed — All 350 combined seats');
 
     const communityDayModalHtml = renderToString(
       <EventModal

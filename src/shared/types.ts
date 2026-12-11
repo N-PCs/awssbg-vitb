@@ -42,9 +42,9 @@ export const SEEDED_SUPER_ADMIN_EMAILS: readonly string[] = [
 ] as const;
 
 export const COMMUNITY_DAY_EVENT_ID = '11111111-1111-4111-8111-111111111101';
-export const COMMUNITY_DAY_MAX_CAPACITY = 330;
+export const COMMUNITY_DAY_MAX_CAPACITY = 350;
 export const COMMUNITY_DAY_FREE_CAP = 200;
-export const COMMUNITY_DAY_PAID_CAP = 130;
+export const COMMUNITY_DAY_PAID_CAP = 150;
 export const PREMIUM_PASS_PRICE_INR = 249;
 export const DEFAULT_PAYMENT_QR_URL = '/qr.jpeg';
 export const DEFAULT_PAYMENT_UPI_ID = 'awssbg1@indianbk';
