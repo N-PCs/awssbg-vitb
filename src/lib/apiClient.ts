@@ -1297,4 +1297,15 @@ export const apiClient = {
     }
     await apiFetch(`/api/premium-queue?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
+
+  async clearPremiumQueue(eventId: string): Promise<number> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.clearPremiumQueue(fallbackStore.getCurrentActor()!, eventId);
+    }
+    const res = await apiFetch<{ ok: true; cleared: number }>(
+      `/api/premium-queue?action=clear&eventId=${encodeURIComponent(eventId)}`,
+      { method: 'DELETE' }
+    );
+    return res.cleared;
+  },
 };

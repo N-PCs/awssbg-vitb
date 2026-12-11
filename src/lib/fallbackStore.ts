@@ -1848,4 +1848,15 @@ export const fallbackStore = {
     logAudit(db, actor, 'DELETE_PREMIUM_QUEUE', 'premium_queue', id, {});
     saveDb(db);
   },
+
+  clearPremiumQueue(actor: AuthenticatedActor, eventId: string): number {
+    if (actor.role !== 'super_admin') throw new Error('Only Super Admins can clear the Premium Queue.');
+    const db = loadDb();
+    const before = db.premiumQueue.length;
+    db.premiumQueue = db.premiumQueue.filter((q) => q.eventId !== eventId);
+    const cleared = before - db.premiumQueue.length;
+    logAudit(db, actor, 'CLEAR_PREMIUM_QUEUE', 'premium_queue', eventId, { cleared });
+    saveDb(db);
+    return cleared;
+  },
 };

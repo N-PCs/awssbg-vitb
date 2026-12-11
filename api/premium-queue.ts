@@ -275,7 +275,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 403, 'Only Super Admins can remove Premium Queue entries.');
     }
 
-    const id = String(req.query.id || parseJsonBody<Record<string, any>>(req).id || '').trim();
+    const body = parseJsonBody<Record<string, any>>(req);
+
+    // Bulk clear: ?action=clear&eventId=... or body { action: 'clear', eventId: '...' }
+    const action = String(req.query.action || body.action || '').trim();
+    if (action === 'clear') {
+      const eventId = String(req.query.eventId || body.eventId || COMMUNITY_DAY_EVENT_ID).trim();
+
+      const { count, error: delErr } = await supabase
+        .from('premium_queue')
+        .delete({ count: 'exact' })
+        .eq('event_id', eventId);
+
+      if (delErr) return safeInternalError(res, 'premium-queue:clear');
+
+      await writeAuditLog({
+        actorEmail: actor.email,
+        actorName: actor.name,
+        actorRole: actor.role,
+        actionType: 'CLEAR_PREMIUM_QUEUE',
+        targetModule: 'premium_queue',
+        targetEntityId: eventId,
+        details: { cleared: count ?? 0 },
+      });
+
+      return sendJson(res, 200, { ok: true, cleared: count ?? 0 });
+    }
+
+    // Single entry delete
+    const id = String(req.query.id || body.id || '').trim();
     if (!id) return sendError(res, 400, 'Queue entry id is required.');
 
     const { error: delErr } = await supabase

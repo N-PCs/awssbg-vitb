@@ -39,6 +39,7 @@ export const PremiumQueueAdminTab: React.FC<PremiumQueueAdminTabProps> = ({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | PremiumQueueStatus>('all');
   const [toggling, setToggling] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const isOpen = Boolean(settings.isPremiumQueueOpen);
@@ -85,6 +86,30 @@ export const PremiumQueueAdminTab: React.FC<PremiumQueueAdminTabProps> = ({
       onError(err?.message || 'Failed to toggle Premium Queue.');
     } finally {
       setToggling(false);
+    }
+  };
+
+  const handleClearQueue = async () => {
+    if (!isSuperAdmin || isReadOnly) return;
+    const count = entries.length;
+    if (count === 0) {
+      onStatus('Queue is already empty.');
+      return;
+    }
+    const confirmed = window.confirm(
+      `This will permanently delete all ${count} queue entr${count === 1 ? 'y' : 'ies'}. This cannot be undone. Continue?`
+    );
+    if (!confirmed) return;
+    setClearing(true);
+    try {
+      const eventId = entries[0]?.eventId || '11111111-1111-4111-8111-111111111101';
+      const cleared = await apiClient.clearPremiumQueue(eventId);
+      onStatus(`Cleared ${cleared} entr${cleared === 1 ? 'y' : 'ies'} from the Premium Queue.`);
+      await onRefresh();
+    } catch (err: any) {
+      onError(err?.message || 'Failed to clear Premium Queue.');
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -206,23 +231,34 @@ export const PremiumQueueAdminTab: React.FC<PremiumQueueAdminTabProps> = ({
           </button>
 
           {isSuperAdmin && !isReadOnly && (
-            <button
-              type="button"
-              disabled={toggling}
-              onClick={handleToggleQueue}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition ${
-                isOpen
-                  ? 'bg-red-600 hover:bg-red-700 text-white'
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-              } disabled:opacity-50`}
-            >
-              {isOpen ? <Power className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              {toggling
-                ? 'Updating...'
-                : isOpen
-                ? 'Close Premium Queue'
-                : 'Launch Premium Queue'}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={clearing || entries.length === 0}
+                onClick={handleClearQueue}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition bg-slate-600 hover:bg-slate-700 text-white disabled:opacity-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                {clearing ? 'Clearing...' : 'Clear Queue'}
+              </button>
+              <button
+                type="button"
+                disabled={toggling}
+                onClick={handleToggleQueue}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition ${
+                  isOpen
+                    ? 'bg-red-600 hover:bg-red-700 text-white'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                } disabled:opacity-50`}
+              >
+                {isOpen ? <Power className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                {toggling
+                  ? 'Updating...'
+                  : isOpen
+                  ? 'Close Premium Queue'
+                  : 'Launch Premium Queue'}
+              </button>
+            </>
           )}
         </div>
       </div>
