@@ -23,6 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data, error } = await supabase
         .from('user_roles')
         .select('*')
+        .neq('role', 'member')
         .order('created_at', { ascending: true });
       if (error) return sendError(res, 500, error.message);
       return sendJson(res, 200, { ok: true, actor, roles: (data || []).map(mapUserRoleRow) });

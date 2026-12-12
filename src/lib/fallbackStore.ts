@@ -620,7 +620,7 @@ export const fallbackStore = {
     if (actor.role !== 'super_admin' && actor.role !== 'faculty_coordinator') {
       throw new Error('Forbidden: role roster requires super_admin or faculty_coordinator.');
     }
-    return loadDb().userRoles;
+    return loadDb().userRoles.filter((r) => r.role !== 'member');
   },
 
   assignRole(

@@ -370,7 +370,7 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                   onChange={(e) => setRoleForm({ ...roleForm, role: e.target.value as AppRole })}
                   className={inputCls}
                 >
-                  {ALLOWED_ROLES.map((r) => (
+                  {ALLOWED_ROLES.filter((r) => r !== 'member').map((r) => (
                     <option key={r} value={r}>{r}</option>
                   ))}
                 </select>
@@ -391,51 +391,85 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                 onChange={(e) => setRoleForm({ ...roleForm, title: e.target.value })}
                 className={`w-full ${inputCls}`}
               />
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] uppercase transition">
-                Assign / Update Role
-              </button>
+              <div className="flex gap-2">
+                <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] text-xs font-bold text-[#F8FAFD] uppercase transition">
+                  Assign / Update Role
+                </button>
+                {roleForm.targetEmail && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRoleForm({ targetEmail: '', role: 'team_lead', leadDomain: 'Technical', title: '' })
+                    }
+                    className="px-3 py-2.5 rounded-xl bg-[#D8E3F2]/75 dark:bg-[#1E293B] hover:bg-[#D8E3F2] text-xs font-bold text-[#1B2C4E] dark:text-[#E6EEF9] uppercase transition"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </form>
           )}
 
           <div className="space-y-2 max-h-80 overflow-y-auto">
-            {roles.map((r) => {
-              const isSelf = r.email.toLowerCase() === actor.email.toLowerCase();
-              return (
-                <div key={r.id} className="p-3 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#243554] flex justify-between items-center gap-2 text-xs">
-                  <div className="min-w-0">
-                    <p className="font-bold text-[#1B2C4E] dark:text-[#E6EEF9] truncate">{r.email}</p>
-                    <p className="text-[#8A9EBC]">{r.title} • Domain: {r.leadDomain}</p>
+            {roles
+              .filter((r) => r.role !== 'member')
+              .map((r) => {
+                const isSelf = r.email.toLowerCase() === actor.email.toLowerCase();
+                return (
+                  <div key={r.id} className="p-3 rounded-xl bg-[#F8FAFD] dark:bg-[#0B1220] border border-[#D8E3F2] dark:border-[#243554] flex justify-between items-center gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#1B2C4E] dark:text-[#E6EEF9] truncate">{r.email}</p>
+                      <p className="text-[#8A9EBC]">{r.title} • Domain: {r.leadDomain}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-none">
+                      <span className="px-2 py-0.5 rounded bg-[#D8E3F2] dark:bg-[#1E293B] text-[#2B5797] dark:text-[#60A5FA] font-bold uppercase text-[10px]">
+                        {r.role}
+                      </span>
+                      {isSuperAdmin && !isSelf && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRoleForm({
+                                targetEmail: r.email,
+                                role: r.role,
+                                leadDomain: r.leadDomain,
+                                title: r.title || '',
+                              });
+                            }}
+                            className="px-2 py-0.5 rounded bg-[#D8E3F2]/75 dark:bg-[#1E293B] hover:bg-[#D8E3F2] text-[#2B5797] dark:text-[#60A5FA] text-[10px] font-bold"
+                          >
+                            Manage
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await apiClient.assignRole({
+                                  targetEmail: r.email,
+                                  role: 'member',
+                                  leadDomain: 'None',
+                                  title: 'Member',
+                                });
+                                onStatus(`Revoked admin role for ${r.email}.`);
+                                await onRefresh();
+                              } catch (err: any) {
+                                onError(err?.message || 'Failed revoking role.');
+                              }
+                            }}
+                            className="px-2 py-0.5 rounded bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 text-[10px] font-bold"
+                          >
+                            Revoke
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 flex-none">
-                    <span className="px-2 py-0.5 rounded bg-[#D8E3F2] dark:bg-[#1E293B] text-[#2B5797] dark:text-[#60A5FA] font-bold uppercase text-[10px]">
-                      {r.role}
-                    </span>
-                    {isSuperAdmin && !isSelf && r.role !== 'member' && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            await apiClient.assignRole({
-                              targetEmail: r.email,
-                              role: 'member',
-                              leadDomain: 'None',
-                              title: 'Member',
-                            });
-                            onStatus(`Revoked role for ${r.email}.`);
-                            await onRefresh();
-                          } catch (err: any) {
-                            onError(err?.message || 'Failed revoking role.');
-                          }
-                        }}
-                        className="px-2 py-0.5 rounded bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 text-[10px] font-bold"
-                      >
-                        Revoke
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            {roles.filter((r) => r.role !== 'member').length === 0 && (
+              <p className="text-xs text-[#8A9EBC]">No admin or lead roles assigned yet.</p>
+            )}
           </div>
         </div>
 
