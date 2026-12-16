@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Download,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
 import { downloadRegistrationPassPdf, exportRegistrationsSheet } from '../../lib/exports';
+import { scoreRegistrationAnomalies } from '../../lib/analyticsEngine';
 import {
   COMMUNITY_DAY_MAX_CAPACITY,
   type EventRecord,
@@ -77,8 +78,18 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
   );
   const [savingSeats, setSavingSeats] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [optimisticRegs, setOptimisticRegs] = useState<RegistrationRecord[]>(registrations);
 
-  const filtered = registrations.filter((r) => {
+  useEffect(() => {
+    setOptimisticRegs(registrations);
+  }, [registrations]);
+
+  const anomalyMap = useMemo(
+    () => scoreRegistrationAnomalies(optimisticRegs),
+    [optimisticRegs]
+  );
+
+  const filtered = optimisticRegs.filter((r) => {
     if (eventFilter && r.eventId !== eventFilter) return false;
     if (statusFilter && r.registrationStatus !== statusFilter) return false;
     if (passFilter && r.passType !== passFilter) return false;
@@ -93,11 +104,11 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
     );
   });
 
-  const freeCount = registrations.filter((r) => r.passType === 'free').length;
-  const paidCount = registrations.filter((r) => r.passType === 'paid').length;
-  const verifiedCount = registrations.filter((r) => r.registrationStatus === 'confirmed').length;
-  const pendingCount = registrations.filter((r) => r.registrationStatus === 'pending_verification').length;
-  const holdCount = registrations.filter((r) => r.registrationStatus === 'on_hold').length;
+  const freeCount = optimisticRegs.filter((r) => r.passType === 'free').length;
+  const paidCount = optimisticRegs.filter((r) => r.passType === 'paid').length;
+  const verifiedCount = optimisticRegs.filter((r) => r.registrationStatus === 'confirmed').length;
+  const pendingCount = optimisticRegs.filter((r) => r.registrationStatus === 'pending_verification').length;
+  const holdCount = optimisticRegs.filter((r) => r.registrationStatus === 'on_hold').length;
 
   const handleSetSeats = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,7 +153,13 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
           return;
         }
       }
-      await apiClient.manageRegistration(reg.id, action, note);
+      const result = await apiClient.manageRegistration(reg.id, action, note);
+      if (action === 'remove' || result.removed) {
+        setOptimisticRegs((prev) => prev.filter((item) => item.id !== reg.id));
+      } else if (result.registration) {
+        const nextReg = result.registration;
+        setOptimisticRegs((prev) => prev.map((item) => (item.id === reg.id ? nextReg : item)));
+      }
       onStatus(
         action === 'verify'
           ? `Verified ${reg.registrationCode} — Verified Ticket is now active!`
@@ -152,7 +169,6 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
               ? `Revoked ${reg.registrationCode} and freed seat.`
               : `Removed ${reg.registrationCode} permanently.`
       );
-      await onRefresh();
       onEventsUpdated();
     } catch (err: any) {
       onError(err?.message || `Failed to ${action} registration.`);
@@ -449,6 +465,22 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
                     {r.registrationStatus.replace('_', ' ')}
                   </span>
                   <span className="block text-[10px] text-[#8A9EBC]">Pay: {r.paymentStatus}</span>
+                  {(() => {
+                    const risk = anomalyMap.get(r.id);
+                    if (!risk || risk.level === 'low') return null;
+                    return (
+                      <span
+                        title={risk.reasons.join(' | ')}
+                        className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                          risk.level === 'high'
+                            ? 'bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30'
+                            : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+                        }`}
+                      >
+                        Risk {risk.score}: {risk.level}
+                      </span>
+                    );
+                  })()}
                   {r.adminNotes && (
                     <span className="block text-[10px] text-amber-700 dark:text-amber-300 max-w-[160px] truncate" title={r.adminNotes}>
                       Note: {r.adminNotes}
@@ -461,8 +493,25 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={async () => {
-                        await apiClient.toggleCheckIn(r.id, !r.checkedIn);
-                        await onRefresh();
+                        const nextCheckedIn = !r.checkedIn;
+                        setOptimisticRegs((prev) =>
+                          prev.map((item) =>
+                            item.id === r.id ? { ...item, checkedIn: nextCheckedIn } : item
+                          )
+                        );
+                        try {
+                          const updated = await apiClient.toggleCheckIn(r.id, nextCheckedIn);
+                          setOptimisticRegs((prev) =>
+                            prev.map((item) => (item.id === r.id ? updated : item))
+                          );
+                        } catch (err: any) {
+                          setOptimisticRegs((prev) =>
+                            prev.map((item) =>
+                              item.id === r.id ? { ...item, checkedIn: r.checkedIn } : item
+                            )
+                          );
+                          onError(err?.message || 'Failed to toggle check-in.');
+                        }
                       }}
                       className={`px-2.5 py-1 rounded text-[10px] font-bold ${
                         r.checkedIn

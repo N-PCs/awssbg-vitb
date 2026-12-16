@@ -481,13 +481,14 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
             {isSuperAdmin && (
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   if (typeof window !== 'undefined') {
-                    window.localStorage.clear();
-                    window.sessionStorage.clear();
+                    Object.keys(window.localStorage || {})
+                      .filter((k) => k.startsWith('awssbg_public_bootstrap_'))
+                      .forEach((k) => window.localStorage.removeItem(k));
                   }
-                  onStatus('All caches cleared! Refreshing page...');
-                  setTimeout(() => window.location.reload(), 1000);
+                  await onRefresh();
+                  onStatus('Public cache cleared and dashboard refreshed.');
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-xs font-bold text-amber-800 dark:text-amber-300 border border-amber-500/30 transition"
               >
@@ -502,9 +503,7 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
               try {
                 const updated = await apiClient.updateSettings(settingsForm);
                 onSettingsUpdated(updated);
-                onStatus('Global system & payment QR settings updated. Refreshing...');
-                // Force page reload to clear all caches
-                setTimeout(() => window.location.reload(), 1500);
+                onStatus('Global system & payment QR settings updated.');
               } catch (err: any) {
                 onError(err?.message || 'Settings update failed.');
               }
@@ -672,9 +671,7 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                   isPremiumQueueOpen: settingsForm.isPremiumQueueOpen
                 });
                 onSettingsUpdated(updated);
-                onStatus(`Premium pass settings updated successfully! Refreshing...`);
-                // Force page reload to clear all caches
-                setTimeout(() => window.location.reload(), 1500);
+                onStatus('Premium pass settings updated successfully.');
               } catch (err: any) {
                 onError(err?.message || 'Premium pricing update failed.');
               }
@@ -762,9 +759,7 @@ export const AnnouncementsSettingsTab: React.FC<Props> = ({
                   isFreePassOpen: settingsForm.isFreePassOpen
                 });
                 onSettingsUpdated(updated);
-                onStatus(`Free pass settings updated successfully! Refreshing...`);
-                // Force page reload to clear all caches
-                setTimeout(() => window.location.reload(), 1500);
+                onStatus('Free pass settings updated successfully.');
               } catch (err: any) {
                 onError(err?.message || 'Free pass update failed.');
               }

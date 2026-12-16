@@ -3,6 +3,7 @@ import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapEventRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
+import { cacheDel, REDIS_KEYS } from './_lib/redis.js';
 import { ACTIVE_DOMAINS, ORGANIZATIONAL_DOMAINS, type ActiveDomain, type LeadDomain } from '../src/shared/types.js';
 import { slugify, validateEventForPublish } from '../src/shared/validators.js';
 
@@ -31,6 +32,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const { data, error } = await query;
     if (error) return sendError(res, 500, error.message);
+    if (!actor || actor.role === 'member') {
+      res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
+    }
     return sendJson(res, 200, {
       ok: true,
       events: (data || []).map((row) => {
@@ -127,6 +131,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       details: { title: data.title, domainScope: data.domain_scope },
     });
 
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 201, { ok: true, event: mapEventRow(data) });
   }
 
@@ -156,6 +161,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const status = rpcErr.message.includes('CONFLICT') ? 409 : 400;
         return sendError(res, status, rpcErr.message);
       }
+      await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
       return sendJson(res, 200, { ok: true, event: mapEventRow(rpcResult) });
     }
 
@@ -238,6 +244,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       details: { title: updated.title, version: updated.version },
     });
 
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 200, { ok: true, event: mapEventRow(updated) });
   }
 
@@ -257,6 +264,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       p_actor_role: actor.role,
     });
     if (rpcErr) return sendError(res, 400, rpcErr.message);
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 200, { ok: true, result: rpcResult });
   }
 

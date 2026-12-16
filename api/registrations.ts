@@ -13,6 +13,7 @@ import {
 } from './_lib/http.js';
 import { mapRegistrationRow } from './_lib/mappers.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
+import { cacheDel, REDIS_KEYS } from './_lib/redis.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import {
   COMMUNITY_DAY_FREE_CAP,
@@ -277,38 +278,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       category: eventRow.category,
       maxCapacity: Number(eventRow.max_capacity ?? 0),
     });
-    if (effectiveCap > 0) {
-      const { count: activeCount, error: countErr } = await supabase
-        .from('registrations')
-        .select('id', { count: 'exact', head: true })
-        .eq('event_id', eventId)
-        .in('registration_status', ['confirmed', 'pending_verification', 'on_hold', 'waitlisted']);
-      const occupied = countErr
-        ? Number(eventRow.current_registrations ?? 0)
-        : Number(activeCount ?? 0);
-      if (occupied >= effectiveCap) {
-        return sendError(
-          res,
-          409,
-          `CAPACITY_FULL: Registration closed — all ${effectiveCap} seats for this event are currently filled.`
-        );
-      }
-    }
-    if (isCommunityDayEvent({ id: eventRow.id, slug: eventRow.slug, category: eventRow.category })) {
-      const tierLimit = passType === 'paid' ? COMMUNITY_DAY_PAID_CAP : COMMUNITY_DAY_FREE_CAP;
-      const { count: tierCount, error: tierErr } = await supabase
-        .from('registrations')
-        .select('id', { count: 'exact', head: true })
-        .eq('event_id', eventId)
-        .eq('pass_type', passType)
-        .in('registration_status', ['confirmed', 'pending_verification', 'on_hold', 'waitlisted']);
-      if (!tierErr && typeof tierCount === 'number' && tierCount >= tierLimit) {
-        return sendError(
-          res,
-          409,
-          `CAPACITY_FULL: All ${tierLimit} ${passType === 'paid' ? 'Premium' : 'Free'} Passes are currently filled.`
-        );
-      }
+    if (effectiveCap > 0 && Number(eventRow.current_registrations ?? 0) >= effectiveCap) {
+      return sendError(
+        res,
+        409,
+        `CAPACITY_FULL: Registration closed — all ${effectiveCap} seats for this event are currently filled.`
+      );
     }
 
     const orgShort = settingsRow?.organization_short || 'AWSSBG';
@@ -345,6 +320,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, status, rpcErr.message);
     }
 
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 201, {
       ok: true,
       registration: mapRegistrationRow(regData),

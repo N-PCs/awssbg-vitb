@@ -3,6 +3,7 @@ import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapAnnouncementRow, mapEventRow, mapRecruitmentDomainRow, mapSystemSettingsRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
+import { cacheDel, cacheGet, cacheSet, REDIS_KEYS } from './_lib/redis.js';
 import { isSafeHttpUrl, isValidEmail } from '../src/shared/validators.js';
 
 const VALID_TARGETS = ['events', 'community-day', 'recruitment', 'sponsors', 'contact', 'about', 'home'];
@@ -15,6 +16,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'GET') {
     if (req.query.include === 'bootstrap') {
+      if (!process.env.VITEST) {
+        const cached = await cacheGet<Record<string, unknown>>(REDIS_KEYS.PUBLIC_BOOTSTRAP);
+        if (cached) {
+          res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=120');
+          res.setHeader('X-Cache', 'HIT');
+          return res.status(200).json(cached);
+        }
+      }
       const [settingsRes, annRes, eventsRes, domainsRes] = await Promise.all([
         supabase.from('system_settings').select('*').eq('id', 'global').single(),
         supabase
@@ -45,13 +54,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         createdByUid: null,
         createdByEmail: '',
       }));
-      return res.status(200).json({
+      const payload = {
         ok: true,
         settings: publicSettings,
         announcements: publicAnnouncements,
         events: publicEvents,
         domains: (domainsRes.data || []).map(mapRecruitmentDomainRow),
-      });
+      };
+      if (!process.env.VITEST) {
+        await cacheSet(REDIS_KEYS.PUBLIC_BOOTSTRAP, payload, 20);
+      }
+      return res.status(200).json(payload);
     }
 
     if (isAnnouncementResource) {
@@ -139,6 +152,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       details: { title: data.title, isActive: data.is_active },
     });
 
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 201, { ok: true, announcement: mapAnnouncementRow(data) });
   }
 
@@ -184,6 +198,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         details: updates,
       });
 
+      await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
       return sendJson(res, 200, { ok: true, announcement: mapAnnouncementRow(data) });
     }
 
@@ -283,6 +298,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       details: updates,
     });
 
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 200, { ok: true, settings: mapSystemSettingsRow(updated) });
   }
 
@@ -309,6 +325,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       details: existing || {},
     });
 
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 200, { ok: true, deleted: true });
   }
 

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { VercelRequest } from '@vercel/node';
 import { getSupabaseAdmin } from './supabaseAdmin.js';
+import { cacheGet, cacheSet, isRedisConfigured, REDIS_KEYS } from './redis.js';
 import {
   SEEDED_SUPER_ADMIN_EMAILS,
   type AppRole,
@@ -70,6 +71,13 @@ export async function authenticateRequest(req: VercelRequest): Promise<Authentic
     const cached = actorCache.get(tokenHash);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.actor;
+    }
+    if (isRedisConfigured()) {
+      const redisActor = await cacheGet<AuthenticatedActor>(`${REDIS_KEYS.ACTOR_PREFIX}${tokenHash}`);
+      if (redisActor) {
+        actorCache.set(tokenHash, { actor: redisActor, expiresAt: Date.now() + 30_000 });
+        return redisActor;
+      }
     }
   }
 
@@ -158,6 +166,9 @@ export async function authenticateRequest(req: VercelRequest): Promise<Authentic
   if (!isTestEnv) {
     if (actorCache.size > 200) actorCache.clear();
     actorCache.set(tokenHash, { actor, expiresAt: Date.now() + 30_000 });
+    if (isRedisConfigured()) {
+      await cacheSet(`${REDIS_KEYS.ACTOR_PREFIX}${tokenHash}`, actor, 60);
+    }
   }
 
   return actor;

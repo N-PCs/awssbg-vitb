@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import DockNavbar from './DockNavbar';
 import { AnnouncementsSettingsTab } from './admin/AnnouncementsSettingsTab';
+import { AnalyticsAdminTab } from './admin/AnalyticsAdminTab';
 import { EventsAdminTab } from './admin/EventsAdminTab';
 import { PremiumQueueAdminTab } from './admin/PremiumQueueAdminTab';
 import { RecruitmentAdminTab } from './admin/RecruitmentAdminTab';
@@ -64,6 +65,7 @@ type AdminTab =
   | 'oversight'
   | 'events'
   | 'registrations'
+  | 'analytics'
   | 'premium_queue'
   | 'recruitment'
   | 'finance'
@@ -197,6 +199,49 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
       await loadModuleData(actor);
       onEventsUpdated();
     }
+  };
+
+  const refreshEvents = async () => {
+    const evs = await apiClient.getEvents();
+    setEvents(evs);
+    onEventsUpdated();
+  };
+
+  const refreshRegistrations = async () => {
+    const [regs, evs] = await Promise.all([
+      apiClient.listRegistrations(),
+      apiClient.getEvents(),
+    ]);
+    setRegistrations(regs);
+    setEvents(evs);
+  };
+
+  const refreshPremiumQueue = async () => {
+    const queueEntries = await apiClient.listPremiumQueue().catch(() => [] as PremiumQueueRecord[]);
+    setPremiumQueue(queueEntries);
+  };
+
+  const refreshApplications = async () => {
+    const apps = await apiClient.listApplications();
+    setApplications(apps);
+  };
+
+  const refreshSponsorsAndContacts = async () => {
+    const [sp, ct] = await Promise.all([
+      apiClient.listSponsors(),
+      apiClient.listContactMessages(),
+    ]);
+    setSponsors(sp);
+    setContacts(ct);
+  };
+
+  const refreshAnnouncementsAndRoles = async () => {
+    const [ann, rl] = await Promise.all([
+      apiClient.listAnnouncements(true),
+      apiClient.listRoles(),
+    ]);
+    setAnnouncements(ann);
+    setRoles(rl);
   };
 
   const handleRefreshPermissions = async () => {
@@ -399,6 +444,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
     ...(!isTeamLead ? [{ id: 'oversight' as const, label: 'Oversight' }] : []),
     { id: 'events', label: 'Events' },
     ...(!isTeamLead ? [{ id: 'registrations' as const, label: `Registrations (${registrations.length})` }] : []),
+    ...(!isTeamLead ? [{ id: 'analytics' as const, label: 'Data & Risk Analytics' }] : []),
     ...(!isTeamLead ? [{ id: 'premium_queue' as const, label: `Premium Queue (${premiumQueue.filter((q) => q.status === 'waiting' || q.status === 'invited').length})` }] : []),
     { id: 'recruitment', label: 'Recruitment' },
     ...(!isTeamLead ? [{ id: 'finance' as const, label: 'Finance' }] : []),
@@ -539,7 +585,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             isTeamLead={isTeamLead}
             isReadOnly={isReadOnly}
             events={events}
-            onRefresh={refreshData}
+            onRefresh={refreshEvents}
             onEventsUpdated={onEventsUpdated}
             onStatus={setStatusMsg}
             onError={setErrMsg}
@@ -553,10 +599,19 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             events={events}
             registrations={registrations}
             settings={settings}
-            onRefresh={refreshData}
+            onRefresh={refreshRegistrations}
             onEventsUpdated={onEventsUpdated}
             onStatus={setStatusMsg}
             onError={setErrMsg}
+          />
+        )}
+
+        {tab === 'analytics' && (
+          <AnalyticsAdminTab
+            events={events}
+            registrations={registrations}
+            premiumQueue={premiumQueue}
+            premiumPrice={settings.premiumPassPrice || 249}
           />
         )}
 
@@ -567,7 +622,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             entries={premiumQueue}
             settings={settings}
             onSettingsUpdated={onSettingsUpdated}
-            onRefresh={refreshData}
+            onRefresh={refreshPremiumQueue}
             onStatus={setStatusMsg}
             onError={setErrMsg}
           />
@@ -580,7 +635,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             applications={applications}
             settings={settings}
             onSettingsUpdated={onSettingsUpdated}
-            onRefresh={refreshData}
+            onRefresh={refreshApplications}
             onStatus={setStatusMsg}
             onError={setErrMsg}
           />
@@ -682,7 +737,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
                             onClick={async () => {
                               await apiClient.deleteFinanceTransaction(tx.id);
                               setStatusMsg('Transaction deleted (audited).');
-                              await refreshData();
+                              setFinance(await apiClient.getFinanceData());
                             }}
                             className="text-red-600 dark:text-red-400 hover:text-red-700"
                           >
@@ -703,7 +758,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             isSuperAdmin={isSuperAdmin}
             sponsors={sponsors}
             contacts={contacts}
-            onRefresh={refreshData}
+            onRefresh={refreshSponsorsAndContacts}
             onStatus={setStatusMsg}
             onError={setErrMsg}
           />
@@ -716,11 +771,8 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             announcements={announcements}
             roles={roles}
             settings={settings}
-            onSettingsUpdated={(s) => {
-              onSettingsUpdated(s);
-              refreshData();
-            }}
-            onRefresh={refreshData}
+            onSettingsUpdated={onSettingsUpdated}
+            onRefresh={refreshAnnouncementsAndRoles}
             onStatus={setStatusMsg}
             onError={setErrMsg}
           />
@@ -791,7 +843,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
                           type="button"
                           onClick={async () => {
                             await apiClient.deleteAuditLog(log.id);
-                            await refreshData();
+                            setAuditLogs((prev) => prev.filter((item) => item.id !== log.id));
                           }}
                           className="text-red-600 dark:text-red-400 hover:text-red-700"
                           title="Delete audit log entry"
