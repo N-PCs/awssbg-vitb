@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, ExternalLink, Play, Power, Search, Trash2, Users } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
+import { isValidCloudinaryProofUrl } from '../../shared/validators';
 import {
   COMMUNITY_DAY_PAID_CAP,
   type PremiumQueueRecord,
@@ -388,7 +389,7 @@ export const PremiumQueueAdminTab: React.FC<PremiumQueueAdminTabProps> = ({
                               UTR: {entry.transactionRef}
                             </p>
                           )}
-                          {entry.paymentProofUrl && (
+                          {isValidCloudinaryProofUrl(entry.paymentProofUrl) && (
                             <a
                               href={entry.paymentProofUrl}
                               target="_blank"

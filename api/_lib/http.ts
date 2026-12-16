@@ -7,21 +7,23 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'http://127.0.0.1:5173',
 ];
 
+const PROJECT_PREVIEW_ORIGIN_RE = /^awssbg-vitb-[a-z0-9-]+-n-pcs-projects\.vercel\.app$/;
+
 function isAllowedOrigin(origin: string): boolean {
   if (!origin) return false;
   const extra = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  if ([...DEFAULT_ALLOWED_ORIGINS, ...extra].includes(origin)) return true;
+  const vercelUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : '';
+  const allowedExact = vercelUrl
+    ? [...DEFAULT_ALLOWED_ORIGINS, vercelUrl, ...extra]
+    : [...DEFAULT_ALLOWED_ORIGINS, ...extra];
+  if (allowedExact.includes(origin)) return true;
 
   try {
     const parsed = new URL(origin);
-    if (
-      parsed.protocol === 'https:' &&
-      parsed.hostname.endsWith('.vercel.app') &&
-      parsed.hostname.startsWith('awssbg-vitb')
-    ) {
+    if (parsed.protocol === 'https:' && PROJECT_PREVIEW_ORIGIN_RE.test(parsed.hostname)) {
       return true;
     }
   } catch {
@@ -48,7 +50,8 @@ export function sendError(res: VercelResponse, status: number, error: string, de
 }
 
 export function safeInternalError(err: unknown, fallback = 'An unexpected server error occurred.'): string {
-  if (process.env.NODE_ENV !== 'production' && err instanceof Error) {
+  const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+  if (!isProd && err instanceof Error) {
     return err.message;
   }
   return fallback;

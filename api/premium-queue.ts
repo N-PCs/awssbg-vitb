@@ -37,7 +37,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     supabase = getSupabaseAdmin();
   } catch (err) {
-    return safeInternalError(res, 'premium-queue:init');
+    return sendError(res, 500, safeInternalError(err, 'Database service unavailable.'));
   }
 
   if (req.method === 'GET') {
@@ -47,6 +47,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (scope === 'admin') {
       const actor = await authenticateRequest(req);
       if (!actor) return sendError(res, 401, 'Admin authentication required.');
+      if (actor.role !== 'super_admin' && actor.role !== 'faculty_coordinator') {
+        return sendError(
+          res,
+          403,
+          'Forbidden: premium queue management requires super_admin or faculty_coordinator.'
+        );
+      }
 
       let query = supabase
         .from('premium_queue')
@@ -57,7 +64,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const { data, error } = await query;
-      if (error) return safeInternalError(res, 'premium-queue:admin-list');
+      if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load premium queue.'));
 
       const entries = (data ?? []).map(mapPremiumQueueRow);
       return sendJson(res, 200, { entries });
@@ -78,7 +85,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .order('created_at', { ascending: true }),
     ]);
 
-    if (qErr) return safeInternalError(res, 'premium-queue:public-summary');
+    if (qErr) return sendError(res, 500, safeInternalError(qErr, 'Failed to load queue summary.'));
 
     const activeRows = queueRows ?? [];
     const studentAuth = await authenticateStudentRequest(req);
@@ -197,7 +204,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (insErr.code === '23505') {
         return sendError(res, 409, 'You are already in the Premium Pass Queue for this event.');
       }
-      return safeInternalError(res, 'premium-queue:insert');
+      return sendError(res, 500, safeInternalError(insErr, 'Failed to join premium queue.'));
     }
 
     const { data: activeRows } = await supabase
@@ -253,7 +260,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .select('*')
       .single();
 
-    if (updErr) return safeInternalError(res, 'premium-queue:patch');
+    if (updErr) return sendError(res, 500, safeInternalError(updErr, 'Failed to update queue entry.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -287,7 +294,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .delete({ count: 'exact' })
         .eq('event_id', eventId);
 
-      if (delErr) return safeInternalError(res, 'premium-queue:clear');
+      if (delErr) return sendError(res, 500, safeInternalError(delErr, 'Failed to clear queue.'));
 
       await writeAuditLog({
         actorEmail: actor.email,
@@ -311,7 +318,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .delete()
       .eq('id', id);
 
-    if (delErr) return safeInternalError(res, 'premium-queue:delete');
+    if (delErr) return sendError(res, 500, safeInternalError(delErr, 'Failed to delete queue entry.'));
 
     await writeAuditLog({
       actorEmail: actor.email,

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, Mail, Plus, Power, Settings2, Trash2 } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
 import { exportApplicationsSheet } from '../../lib/exports';
+import { isSafeHttpUrl } from '../../shared/validators';
 import type {
   ApplicationRecord,
   ApplicationStatus,
@@ -211,9 +212,9 @@ export const RecruitmentAdminTab: React.FC<Props> = ({
             <button onClick={() => setSelectedApp(null)} className="px-3 py-1 rounded bg-white dark:bg-[#0B1222] border border-[#8A9EBC]/50 dark:border-[#2B5797]/40 text-[#1B2C4E] dark:text-[#F8FAFD]">Close</button>
           </div>
           <div className="flex flex-wrap gap-3 text-[#2B5797] dark:text-[#7DA7FF] font-semibold">
-            {selectedApp.githubUrl && <a href={selectedApp.githubUrl} target="_blank" rel="noreferrer" className="underline">GitHub</a>}
-            {selectedApp.linkedinUrl && <a href={selectedApp.linkedinUrl} target="_blank" rel="noreferrer" className="underline">LinkedIn</a>}
-            {selectedApp.portfolioUrl && <a href={selectedApp.portfolioUrl} target="_blank" rel="noreferrer" className="underline">Portfolio</a>}
+            {isSafeHttpUrl(selectedApp.githubUrl) && <a href={selectedApp.githubUrl} target="_blank" rel="noopener noreferrer" className="underline">GitHub</a>}
+            {isSafeHttpUrl(selectedApp.linkedinUrl) && <a href={selectedApp.linkedinUrl} target="_blank" rel="noopener noreferrer" className="underline">LinkedIn</a>}
+            {isSafeHttpUrl(selectedApp.portfolioUrl) && <a href={selectedApp.portfolioUrl} target="_blank" rel="noopener noreferrer" className="underline">Portfolio</a>}
           </div>
           <div className="bg-[#F8FAFD] dark:bg-[#0B1222] p-3 rounded-lg border border-[#8A9EBC]/40 dark:border-[#2B5797]/40 space-y-1">
             <p className="font-bold text-[#1B2C4E] dark:text-[#F8FAFD]">Statement of Purpose:</p>

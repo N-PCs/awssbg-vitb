@@ -14,6 +14,7 @@ import {
 import { apiClient } from '../../lib/apiClient';
 import { downloadRegistrationPassPdf, exportRegistrationsSheet } from '../../lib/exports';
 import { scoreRegistrationAnomalies } from '../../lib/analyticsEngine';
+import { isValidCloudinaryProofUrl } from '../../shared/validators';
 import {
   COMMUNITY_DAY_MAX_CAPACITY,
   type EventRecord,
@@ -667,21 +668,29 @@ export const RegistrationsAdminTab: React.FC<Props> = ({
               </button>
             </div>
             <div className="bg-[#0B1220] rounded-xl overflow-hidden flex items-center justify-center max-h-[60dvh]">
-              <img
-                src={proofPreviewReg.paymentProofUrl}
-                alt={`Payment screenshot for ${proofPreviewReg.fullName}`}
-                className="max-h-[60dvh] w-auto object-contain"
-              />
+              {isValidCloudinaryProofUrl(proofPreviewReg.paymentProofUrl) ? (
+                <img
+                  src={proofPreviewReg.paymentProofUrl}
+                  alt={`Payment screenshot for ${proofPreviewReg.fullName}`}
+                  className="max-h-[60dvh] w-auto object-contain"
+                />
+              ) : (
+                <p className="p-6 text-xs text-red-400">Blocked untrusted payment proof URL.</p>
+              )}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <a
-                href={proofPreviewReg.paymentProofUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] hover:underline"
-              >
-                <ExternalLink className="w-3.5 h-3.5" /> Open Original Cloudinary Image
-              </a>
+              {isValidCloudinaryProofUrl(proofPreviewReg.paymentProofUrl) ? (
+                <a
+                  href={proofPreviewReg.paymentProofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#2B5797] dark:text-[#60A5FA] hover:underline"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Open Original Cloudinary Image
+                </a>
+              ) : (
+                <span className="text-xs text-red-500">Invalid proof URL</span>
+              )}
               {isSuperAdmin && (
                 <div className="flex gap-2">
                   <button

@@ -61,13 +61,22 @@ export function extractBearerToken(req: VercelRequest): string | null {
 
 const actorCache = new Map<string, { actor: AuthenticatedActor; expiresAt: number }>();
 
-export async function authenticateRequest(req: VercelRequest): Promise<AuthenticatedActor | null> {
+export function clearActorCache(): void {
+  actorCache.clear();
+  studentCache.clear();
+}
+
+export async function authenticateRequest(
+  req: VercelRequest,
+  options?: { bypassCache?: boolean }
+): Promise<AuthenticatedActor | null> {
   const token = extractBearerToken(req);
   if (!token) return null;
 
   const isTestEnv = Boolean(process.env.VITEST);
+  const bypassCache = Boolean(options?.bypassCache);
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  if (!isTestEnv) {
+  if (!isTestEnv && !bypassCache) {
     const cached = actorCache.get(tokenHash);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.actor;

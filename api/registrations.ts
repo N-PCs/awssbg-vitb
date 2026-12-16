@@ -36,6 +36,9 @@ import {
   validateParticipant,
 } from '../src/shared/validators.js';
 
+const VALID_REGISTRATION_STATUSES = ['confirmed', 'pending_verification', 'on_hold', 'revoked', 'waitlisted'] as const;
+const VALID_PAYMENT_STATUSES = ['free', 'pending', 'paid', 'refunded'] as const;
+
 function toPublicVerification(row: Record<string, any>): PublicTicketVerification {
   return {
     registrationCode: row.registration_code,
@@ -370,7 +373,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         targetEntityId: body.id,
         details: { registrationCode: updated.registration_code },
       });
-      return sendJson(res, 200, { ok: true, registration: mapRegistrationRow(updated) });
+      await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
+    return sendJson(res, 200, { ok: true, registration: mapRegistrationRow(updated) });
     }
 
     if (actor.role !== 'super_admin') {
@@ -390,6 +394,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         p_admin_notes: String(body.adminNotes || body.reason || '').slice(0, 500),
       });
       if (rpcErr) return sendError(res, 400, rpcErr.message);
+      await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
       return sendJson(res, 200, {
         ok: true,
         registration: mapRegistrationRow(rpcRes.registration),
@@ -405,6 +410,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         p_admin_notes: String(body.reason || 'Admin override cancellation').slice(0, 500),
       });
       if (rpcErr) return sendError(res, 400, rpcErr.message);
+      await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
       return sendJson(res, 200, {
         ok: true,
         registration: mapRegistrationRow(rpcRes.registration),
@@ -421,8 +427,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (readErr || !existing) return sendError(res, 404, 'Registration not found.');
 
     const updates: Record<string, unknown> = { version: Number(existing.version) + 1 };
-    if (body.registrationStatus) updates.registration_status = body.registrationStatus;
-    if (body.paymentStatus) updates.payment_status = body.paymentStatus;
+    if (body.registrationStatus) {
+      if (!VALID_REGISTRATION_STATUSES.includes(body.registrationStatus as (typeof VALID_REGISTRATION_STATUSES)[number])) {
+        return sendError(res, 400, 'Invalid registrationStatus.');
+      }
+      updates.registration_status = body.registrationStatus;
+    }
+    if (body.paymentStatus) {
+      if (!VALID_PAYMENT_STATUSES.includes(body.paymentStatus as (typeof VALID_PAYMENT_STATUSES)[number])) {
+        return sendError(res, 400, 'Invalid paymentStatus.');
+      }
+      updates.payment_status = body.paymentStatus;
+    }
     if (typeof body.adminNotes === 'string') updates.admin_notes = body.adminNotes.slice(0, 500);
     if (body.registrationStatus === 'confirmed' && !existing.confirmed_at) {
       updates.confirmed_at = new Date().toISOString();
@@ -467,6 +483,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       },
     });
 
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 200, { ok: true, registration: mapRegistrationRow(updated) });
   }
 
@@ -488,6 +505,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       p_admin_notes: 'Removed by admin',
     });
     if (rpcErr) return sendError(res, 400, rpcErr.message);
+    await cacheDel(REDIS_KEYS.PUBLIC_BOOTSTRAP);
     return sendJson(res, 200, { ok: true, removed: Boolean(rpcRes?.removed), id });
   }
 

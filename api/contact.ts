@@ -54,6 +54,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const body = parseJsonBody<{ id?: string; status?: 'unread' | 'replied' | 'archived' }>(req);
     if (!body.id || !body.status) return sendError(res, 400, 'id and status are required.');
+    if (!['unread', 'replied', 'archived'].includes(body.status)) {
+      return sendError(res, 400, 'Invalid contact message status.');
+    }
     const { data, error } = await supabase
       .from('contact_messages')
       .update({ status: body.status, replied_by_email: actor.email })

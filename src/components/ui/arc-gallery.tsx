@@ -583,7 +583,9 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
           return;
         }
         const href = items[at].href;
-        if (href) window.location.assign(href);
+        if (href && ((href.startsWith('/') && !href.startsWith('//')) || /^https?:\/\//i.test(href))) {
+          window.location.assign(href);
+        }
       }
     };
     // The wheel or trackpad over the section moves the strip, either way, without end.

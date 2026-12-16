@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
+import { authenticateRequest, clearActorCache, writeAuditLog } from './_lib/auth.js';
 import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapUserRoleRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
@@ -41,7 +41,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }>(req);
 
     if (body.action === 'refresh') {
-      return sendJson(res, 200, { ok: true, actor });
+      const freshActor = await authenticateRequest(req, { bypassCache: true });
+      if (!freshActor) return sendError(res, 401, 'Authentication required.');
+      return sendJson(res, 200, { ok: true, actor: freshActor });
     }
 
     if (body.action === 'assign_role') {
@@ -129,6 +131,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (upsertErr) return sendError(res, 500, upsertErr.message);
 
+      clearActorCache();
       await writeAuditLog({
         actorEmail: actor.email,
         actorName: actor.name,
