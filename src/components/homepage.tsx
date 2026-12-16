@@ -9,7 +9,6 @@ import { apiClient } from "../lib/apiClient";
 import {
   COMMUNITY_DAY_FREE_CAP,
   COMMUNITY_DAY_MAX_CAPACITY,
-  COMMUNITY_DAY_PAID_CAP,
   type AnnouncementRecord,
   type EventRecord,
   type SystemSettings,
@@ -38,7 +37,7 @@ const SCD_STATS = [
   { label: "Date", value: "24 Dec 2026", sub: "Thursday" },
   { label: "Time", value: "10:00 AM – 5:30 PM", sub: "10 AM Onwards" },
   { label: "Venue", value: "Auditorium AB-1", sub: "VIT Bhopal University" },
-  { label: "Audience", value: `${COMMUNITY_DAY_MAX_CAPACITY} Builders`, sub: `${COMMUNITY_DAY_FREE_CAP} Free • ${COMMUNITY_DAY_PAID_CAP} Premium` },
+  { label: "Audience", value: `${COMMUNITY_DAY_MAX_CAPACITY} Builders`, sub: `${COMMUNITY_DAY_FREE_CAP} Free • 250 Premium` },
 ];
 
 const SCD_SCHEDULE = [

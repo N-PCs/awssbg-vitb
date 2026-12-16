@@ -44,7 +44,6 @@ import { getGalleryMediaUrl, getImageUrl } from '../utils/assets';
 import {
   COMMUNITY_DAY_FREE_CAP,
   COMMUNITY_DAY_MAX_CAPACITY,
-  COMMUNITY_DAY_PAID_CAP,
   DEFAULT_PAYMENT_QR_URL,
   DEFAULT_PAYMENT_UPI_ID,
   type EventRecord,
@@ -807,7 +806,7 @@ function CommunityDayPage({
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><MapPin aria-hidden="true" size={19} /></span>
-              <div><p className="cd-card-label">Venue</p><h2>Auditorium AB-1, VIT Bhopal</h2><p>{seatsRemaining === null ? `${COMMUNITY_DAY_MAX_CAPACITY} Seats (${COMMUNITY_DAY_FREE_CAP} Free / ${COMMUNITY_DAY_PAID_CAP} Premium)` : `${seatsRemaining} of ${effectiveCapacity} seats left`}</p></div>
+              <div><p className="cd-card-label">Venue</p><h2>Auditorium AB-1, VIT Bhopal</h2><p>{seatsRemaining === null ? `${COMMUNITY_DAY_MAX_CAPACITY} Seats (${COMMUNITY_DAY_FREE_CAP} Free / 250 Premium)` : `${seatsRemaining} of ${effectiveCapacity} seats left`}</p></div>
             </article>
             <article className="cd-summary-card" data-reveal>
               <span className="cd-summary-icon"><Ticket aria-hidden="true" size={19} /></span>
@@ -1061,7 +1060,7 @@ function CommunityDayPage({
                   Book Your Community Day Pass
                 </h2>
                 <p className="text-sm text-[#334155] mt-1 font-medium">
-                  Follow the 3 quick steps below — 1 pass per student, limited to {COMMUNITY_DAY_MAX_CAPACITY} seats total ({COMMUNITY_DAY_FREE_CAP} Free • {COMMUNITY_DAY_PAID_CAP} Premium).
+                  Follow the 3 quick steps below — 1 pass per student, limited to {COMMUNITY_DAY_MAX_CAPACITY} seats total ({COMMUNITY_DAY_FREE_CAP} Free • 250 Premium).
                 </p>
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                   <div className={`rounded-xl border px-3.5 py-2.5 flex items-center gap-2 backdrop-blur-sm ${studentUser ? 'border-emerald-300 bg-emerald-50/90 text-emerald-900' : 'border-[#D8E3F2] bg-white/85 text-[#1B2C4E]'}`}>
@@ -1684,7 +1683,7 @@ function CommunityDayPage({
                       </p>
                       <p className="text-sm text-red-700 mt-1">
                         {selectedPass === 'premium' 
-                          ? `All ${COMMUNITY_DAY_PAID_CAP} Premium Pass slots have been filled. ${isFreePassOpen ? 'You can still register for a Free Pass above.' : 'All passes are now sold out.'}`
+                          ? `All 250 Premium Pass slots have been filled. ${isFreePassOpen ? 'You can still register for a Free Pass above.' : 'All passes are now sold out.'}`
                           : `All ${COMMUNITY_DAY_FREE_CAP} Free Pass slots have been filled. ${isPremiumPassOpen ? 'You can still register for a Premium Pass above.' : 'All passes are now sold out.'}`
                         }
                       </p>
