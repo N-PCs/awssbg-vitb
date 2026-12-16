@@ -35,7 +35,7 @@ import {
 import { fallbackStore } from './fallbackStore';
 import { getSupabaseClient, isSupabaseClientConfigured } from './supabaseClient';
 
-const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v5';
+const PUBLIC_CACHE_KEY = 'awssbg_public_bootstrap_v6';
 const AUTH_RETURN_KEY = 'awssbg_auth_return_v1';
 const AUTH_ERROR_KEY = 'awssbg_pending_auth_error_v1';
 const PREFERRED_PASS_KEY = 'scd_preferred_pass';

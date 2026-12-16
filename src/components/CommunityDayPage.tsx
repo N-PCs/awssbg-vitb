@@ -1317,7 +1317,7 @@ function CommunityDayPage({
                         <span className="cd-pass-icon !text-amber-300"><Sparkles aria-hidden="true" size={20} /></span>
                       </div>
                       <h3 className="!text-white">Premium Pass</h3>
-                      <p className="cd-pass-price !text-amber-300">₹{premiumPrice} <span className="!text-[#D8E3F2]/80"> / attendee • {COMMUNITY_DAY_PAID_CAP} passes</span></p>
+                      <p className="cd-pass-price !text-amber-300">₹{premiumPrice} <span className="!text-[#D8E3F2]/80"> / attendee • 250 passes</span></p>
                       <p className="cd-pass-description !text-[#D8E3F2]/85">Priority access, swag kit, and a designed Premium Ticket.</p>
                       <ul className="cd-pass-benefits !border-white/15">
                         <li className="!text-[#E6EEF9]"><Check aria-hidden="true" size={16} className="!text-amber-300" /> Everything in Free Pass</li>

@@ -81,7 +81,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('Register Free Pass');
     expect(html).toContain('Get Premium Pass (₹249)');
     expect(html).toContain('350 of 350 seats left');
-    expect(html).toContain('150 passes');
+    expect(html).toContain('250 passes');
     expect(html).toContain('Contact the organizing team');
     expect(html).toContain('href="/"');
     expect(html).toContain('class="cd-heritage-divider"');
