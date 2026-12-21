@@ -151,7 +151,7 @@ const CSS =
   ".spl-chrome{position:absolute;inset:0;z-index:4;display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto 1fr auto;align-items:center;column-gap:12px;padding:clamp(14px,2.5cqw,24px);pointer-events:none;font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(216,227,242,.88)}" +
   ".spl-label{grid-row:3;grid-column:1/-1;justify-self:start;white-space:nowrap;transition:opacity .45s ease}" +
   ".spl-hint{grid-row:1;grid-column:2;justify-self:center;text-align:center;transition:opacity .45s ease}" +
-  ".spl-pill{grid-row:1;grid-column:3;justify-self:end;pointer-events:auto;white-space:nowrap;font:inherit;letter-spacing:inherit;text-transform:inherit;color:#F8FAFD;background:rgba(7,13,25,.48);border:1px solid rgba(96,165,250,.5);border-radius:999px;padding:6px 13px;cursor:pointer;transition:background .25s ease,opacity .45s ease}" +
+  ".spl-pill{grid-row:1;grid-column:1;justify-self:start;pointer-events:auto;white-space:nowrap;font:inherit;letter-spacing:inherit;text-transform:inherit;color:#F8FAFD;background:rgba(7,13,25,.55);border:1px solid rgba(147,197,253,.45);border-radius:999px;padding:7px 14px;cursor:pointer;transition:background .25s ease,opacity .45s ease}" +
   ".spl-pill:hover{background:rgba(43,87,151,.65)}" +
   "@container (max-width:520px){.spl-hint{grid-row:2;grid-column:1/-1;align-self:start;margin-top:6px}}" +
   "@media (prefers-reduced-motion:reduce){.spl-flake,.spl-seal-btn::after,.spl-star{animation:none}}";
@@ -777,7 +777,7 @@ export default function SealedPopupLetter({
                   className="pointer-events-none absolute inset-x-[10%] top-[18%] text-center"
                   style={{ opacity: "var(--spl-stars)" as unknown as number }}
                 >
-                  <p className="text-[10px] font-mono uppercase tracking-[0.26em] text-amber-300 font-bold">
+                  <p className="text-[10px] font-mono uppercase tracking-[0.26em] text-[#93C5FD] font-bold">
                     {eyebrow}
                   </p>
                   <h3
@@ -790,19 +790,21 @@ export default function SealedPopupLetter({
                     {body}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="spl-close"
-                  aria-label="Close letter"
-                  tabIndex={opened ? 0 : -1}
-                  disabled={!opened}
-                  onClick={() => play(-1)}
-                  style={{ right: 10, top: 10, width: 28, height: 28 }}
-                >
-                  <svg width="11" height="11" viewBox="0 0 10 10" aria-hidden="true">
-                    <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  </svg>
-                </button>
+                {!fullscreen && (
+                  <button
+                    type="button"
+                    className="spl-close"
+                    aria-label="Close letter"
+                    tabIndex={opened ? 0 : -1}
+                    disabled={!opened}
+                    onClick={() => play(-1)}
+                    style={{ right: 10, top: 10, width: 28, height: 28 }}
+                  >
+                    <svg width="11" height="11" viewBox="0 0 10 10" aria-hidden="true">
+                      <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                )}
               </div>
               {/* Outside cover */}
               <div
@@ -831,7 +833,7 @@ export default function SealedPopupLetter({
                 <span style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: Math.round(W * 0.068), color: "#F8FAFD", letterSpacing: 2 }}>
                   {name}
                 </span>
-                <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: "#fbbf24", letterSpacing: 2.4, textTransform: "uppercase" }}>
+                <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: "#93C5FD", letterSpacing: 2.4, textTransform: "uppercase" }}>
                   {issue}
                 </span>
               </div>

@@ -407,46 +407,49 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           ))}
         </section>
 
-        {/* STRICT GUARD: Invitation launcher ONLY renders when Shop is ON; tapping rises fullscreen 3D letter from bottom! */}
+        {/* STRICT GUARD: SocialCard-inspired mauve/lavender invitation with real AWS logo & dark blue text */}
         {isShopOpen && (
-          <section id="shop-letter-section" className="scroll-mt-24 max-w-xl mx-auto text-center space-y-4">
+          <section id="shop-letter-section" className="scroll-mt-24 flex justify-center pt-2">
             <button
               type="button"
               onClick={() => {
                 setFormOpen(false);
                 setInvitationOpen(true);
               }}
-              className="group relative w-full overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#0E1D38] via-[#0B1528] to-[#162B50] p-8 sm:p-10 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85)] hover:border-amber-300/70 transition-all cursor-pointer"
+              className="group relative flex w-full max-w-md aspect-[16/10] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-[#F1E9FF] via-[#E2D6F9] to-[#CFC0F0] p-6 sm:p-8 text-left text-[#1B2C4E] shadow-xl ring-1 ring-white/40 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] cursor-pointer"
             >
-              <div
+              {/* Giant blurred AWS logo watermark in bottom-right matching SocialCard */}
+              <img
+                src="/favicon.png"
+                alt=""
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-44 w-72 rounded-full bg-amber-400/15 blur-3xl"
+                draggable={false}
+                className="pointer-events-none absolute -bottom-10 -right-10 h-52 w-52 sm:h-64 sm:w-64 rounded-full object-contain opacity-20 blur-[2px] transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-6"
               />
-              <div className="relative z-10 flex flex-col items-center gap-4">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-br from-red-500 to-red-900 shadow-lg shadow-red-900/50 transition-transform duration-300 group-hover:scale-110">
-                  <span
-                    className="text-2xl tracking-widest text-amber-100 leading-none"
-                    style={{ fontFamily: "'Bebas Neue', sans-serif" }}
-                  >
-                    AWS
-                  </span>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-[11px] font-mono font-bold uppercase tracking-[0.26em] text-amber-300">
-                    Event Day Invitation · 24 Dec 2026
-                  </p>
-                  <h2
-                    className="text-3xl sm:text-4xl uppercase tracking-wider text-white"
-                    style={{ fontFamily: "'Bebas Neue', sans-serif" }}
-                  >
-                    Tap to Open Your Merch Invitation
-                  </h2>
-                  {selectedItems.length > 0 && (
-                    <p className="text-xs font-bold text-[#60A5FA] pt-1">
-                      {selectedItems.length} item{selectedItems.length > 1 ? 's' : ''} selected
-                    </p>
-                  )}
-                </div>
+
+              {/* Top-left frosted glass tile with real AWS SBG logo */}
+              <div className="relative z-10 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center overflow-hidden rounded-2xl bg-white/55 backdrop-blur-md ring-1 ring-[#1B2C4E]/10 shadow-sm">
+                <img
+                  src="/favicon.png"
+                  alt="AWS SBG Logo"
+                  draggable={false}
+                  className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-contain"
+                />
+              </div>
+
+              {/* Bottom-left crisp dark blue typography */}
+              <div className="relative z-10 min-w-0 space-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#2B5797]">
+                  Event Day Invitation · 24 Dec 2026
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#1B2C4E]">
+                  Open Your Merch Invitation
+                </h2>
+                <p className="text-xs sm:text-sm font-semibold text-[#1B2C4E]/75">
+                  {selectedItems.length > 0
+                    ? `${selectedItems.length} item${selectedItems.length > 1 ? 's' : ''} selected • Tap to continue`
+                    : 'Tap to open & shop our merch'}
+                </p>
               </div>
             </button>
           </section>
