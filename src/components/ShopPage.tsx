@@ -55,7 +55,7 @@ const MerchCard: React.FC<{
   onSelect: (id: string) => void;
 }> = ({ item, isShopOpen, isSelected, onSelect }) => (
   <article
-    className={`rounded-3xl border bg-gradient-to-br from-[#0A1324] via-[#070D19] to-[#0D1E3A] p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] transition-all flex flex-col gap-3.5 ${
+    className={`rounded-2xl sm:rounded-3xl border bg-gradient-to-br from-[#0A1324] via-[#070D19] to-[#0D1E3A] p-2.5 sm:p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] transition-all flex flex-col gap-2 sm:gap-3.5 ${
       isSelected
         ? 'border-[#60A5FA] shadow-[0_0_0_1px_rgba(96,165,250,0.5)]'
         : 'border-[#1E3357] hover:border-[#3B6FB6]'
@@ -64,7 +64,7 @@ const MerchCard: React.FC<{
     {/* Uniform same-sized card frame with clean glass tilt & ZERO rainbow border */}
     <HoloCard tilt={10} foil={0} aspectRatio="4 / 3" className="w-full">
       <div
-        className="size-full overflow-hidden rounded-2xl border border-white/10"
+        className="size-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/10"
         style={{ background: item.imgBg }}
       >
         <img
@@ -72,12 +72,12 @@ const MerchCard: React.FC<{
           src={item.image}
           alt={item.alt}
           draggable={false}
-          className={`size-full ${item.fit === 'contain' ? 'object-contain p-3' : 'object-cover'}`}
+          className={`size-full ${item.fit === 'contain' ? 'object-contain p-2 sm:p-3' : 'object-cover'}`}
         />
       </div>
     </HoloCard>
 
-    <h2 className="text-base sm:text-lg font-black text-white text-center tracking-wide px-1 truncate">
+    <h2 className="text-xs sm:text-base lg:text-lg font-black text-white text-center tracking-wide px-0.5 sm:px-1 line-clamp-2 leading-tight">
       {item.name}
     </h2>
 
@@ -85,7 +85,7 @@ const MerchCard: React.FC<{
       <button
         type="button"
         onClick={() => onSelect(item.id)}
-        className={`w-full rounded-xl py-2.5 text-xs font-black uppercase tracking-wider transition ${
+        className={`w-full rounded-lg sm:rounded-xl py-2 sm:py-2.5 text-[10px] sm:text-xs font-black uppercase tracking-wider transition ${
           isSelected
             ? 'bg-[#60A5FA] text-[#070D19]'
             : 'bg-[#1D3B6B] hover:bg-[#2B5797] text-white'
@@ -394,8 +394,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           </h1>
         </section>
 
-        {/* Uniform Same-Sized Clean Dark/Blue Cards Grid (ZERO rainbow border!) */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Uniform Same-Sized Clean Dark/Blue Cards Grid (2-up on mobile like Amazon, 3-up on desktop) */}
+        <section className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
           {SHOP_ITEMS.map((item) => (
             <MerchCard
               key={item.id}
