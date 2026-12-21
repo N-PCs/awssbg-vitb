@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { parseJsonBody, safeInternalError, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapAnnouncementRow, mapEventRow, mapRecruitmentDomainRow, mapSystemSettingsRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { cacheDel, cacheGet, cacheSet, REDIS_KEYS } from './_lib/redis.js';
@@ -42,9 +42,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           .select('*')
           .order('sort_order', { ascending: true }),
       ]);
-      if (settingsRes.error) return sendError(res, 500, settingsRes.error.message);
+      if (settingsRes.error) return sendError(res, 500, safeInternalError(settingsRes.error, 'Failed to load settings.'));
       res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=120');
-      const publicSettings = { ...mapSystemSettingsRow(settingsRes.data), updatedByEmail: null };
+      const rawPublicSettings = mapSystemSettingsRow(settingsRes.data);
+      const anyPaymentOpen = Boolean(
+        rawPublicSettings.isShopOpen ||
+          rawPublicSettings.isPremiumPassOpen ||
+          rawPublicSettings.isPremiumQueueOpen
+      );
+      const publicSettings = {
+        ...rawPublicSettings,
+        updatedByEmail: null,
+        paymentQrUrl: anyPaymentOpen ? rawPublicSettings.paymentQrUrl : '',
+        paymentUpiId: anyPaymentOpen ? rawPublicSettings.paymentUpiId : '',
+        paymentUpiName: anyPaymentOpen ? rawPublicSettings.paymentUpiName : '',
+      };
       const publicAnnouncements = (annRes.data || []).map((row) => ({
         ...mapAnnouncementRow(row),
         createdByEmail: '',
@@ -79,7 +91,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         q = q.eq('is_active', true);
       }
       const { data, error } = await q;
-      if (error) return sendError(res, 500, error.message);
+      if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load announcements.'));
       return sendJson(res, 200, { ok: true, announcements: (data || []).map(mapAnnouncementRow) });
     }
 
@@ -96,11 +108,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .order('priority', { ascending: false })
         .order('created_at', { ascending: false }),
     ]);
-    if (error) return sendError(res, 500, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load settings.'));
     const mappedSettings = mapSystemSettingsRow(data);
+    const anyPaymentOpen = Boolean(
+      mappedSettings.isShopOpen ||
+        mappedSettings.isPremiumPassOpen ||
+        mappedSettings.isPremiumQueueOpen
+    );
     return sendJson(res, 200, {
       ok: true,
-      settings: isPrivileged ? mappedSettings : { ...mappedSettings, updatedByEmail: null },
+      settings: isPrivileged
+        ? mappedSettings
+        : {
+            ...mappedSettings,
+            updatedByEmail: null,
+            paymentQrUrl: anyPaymentOpen ? mappedSettings.paymentQrUrl : '',
+            paymentUpiId: anyPaymentOpen ? mappedSettings.paymentUpiId : '',
+            paymentUpiName: anyPaymentOpen ? mappedSettings.paymentUpiName : '',
+          },
       announcements: (annRows || []).map((row) => {
         const m = mapAnnouncementRow(row);
         return isPrivileged ? m : { ...m, createdByEmail: '' };
@@ -140,7 +165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .select('*')
       .single();
 
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not create announcement.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -186,7 +211,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .eq('id', id)
         .select('*')
         .single();
-      if (error) return sendError(res, 400, error.message);
+      if (error) return sendError(res, 500, safeInternalError(error, 'Could not update announcement.'));
 
       await writeAuditLog({
         actorEmail: actor.email,
@@ -211,7 +236,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .select('*')
       .eq('id', 'global')
       .single();
-    if (readErr || !current) return sendError(res, 500, readErr?.message || 'Settings missing.');
+    if (readErr || !current) return sendError(res, 500, safeInternalError(readErr, 'Settings missing.'));
 
     if (typeof body.expectedVersion === 'number' && current.version !== body.expectedVersion) {
       return sendError(res, 409, 'Settings were modified concurrently. Refresh and retry.');
@@ -289,7 +314,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .select('*')
       .single();
 
-    if (updErr) return sendError(res, 409, updErr.message);
+    if (updErr) return sendError(res, 409, 'Settings could not be updated. Refresh and retry.');
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -316,7 +341,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .maybeSingle();
 
     const { error } = await supabase.from('announcements').delete().eq('id', id);
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not delete announcement.'));
 
     await writeAuditLog({
       actorEmail: actor.email,

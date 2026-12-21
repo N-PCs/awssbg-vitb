@@ -213,7 +213,7 @@ export function isValidCloudinaryProofUrl(url: string): boolean {
   if (!trimmed) return false;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:' && parsed.hostname.endsWith('cloudinary.com');
+    return parsed.protocol === 'https:' && parsed.hostname === 'res.cloudinary.com';
   } catch {
     return false;
   }

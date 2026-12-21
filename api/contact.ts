@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { parseJsonBody, safeInternalError, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 import { mapContactRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
@@ -21,7 +21,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .from('contact_messages')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) return sendError(res, 500, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load messages.'));
     return sendJson(res, 200, { ok: true, messages: (data || []).map(mapContactRow) });
   }
 
@@ -43,7 +43,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .insert({ full_name: fullName, email, subject, message, status: 'unread' })
       .select('*')
       .single();
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not submit message.'));
     return sendJson(res, 201, { ok: true, contactMessage: mapContactRow(data) });
   }
 
@@ -63,7 +63,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq('id', body.id)
       .select('*')
       .single();
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not update message.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -87,7 +87,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!id) return sendError(res, 400, 'Contact message id is required.');
 
     const { error } = await supabase.from('contact_messages').delete().eq('id', id);
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not delete message.'));
 
     await writeAuditLog({
       actorEmail: actor.email,

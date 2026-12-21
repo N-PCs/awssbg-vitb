@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   authenticateRequest,
@@ -25,11 +26,14 @@ const VALID_STATUSES: readonly ShopOrderStatus[] = [
   'cancelled',
 ] as const;
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function makeOrderCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(6);
   let suffix = '';
   for (let i = 0; i < 6; i++) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
+    suffix += chars[bytes[i] % chars.length];
   }
   return `AWSSBG-SHOP-${suffix}`;
 }
@@ -39,6 +43,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const supabase = getSupabaseAdmin();
 
   if (req.method === 'GET') {
+    if (!checkRateLimit(req, res, 'shop_get', 120, 60_000)) return;
     const mine = String(req.query.mine || '') === '1';
 
     if (mine) {
@@ -48,7 +53,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data, error } = await supabase
         .from('shop_orders')
         .select('*')
-        .ilike('email', student.email)
+        .eq('email', student.email.toLowerCase())
         .order('created_at', { ascending: false });
       if (error) return sendError(res, 500, safeInternalError(error));
       return sendJson(res, 200, { ok: true, orders: (data || []).map(mapShopOrderRow) });
@@ -124,6 +129,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       );
     }
 
+    // Reject duplicate UTR reuse on active orders
+    const { data: existingUtr, error: utrErr } = await supabase
+      .from('shop_orders')
+      .select('id')
+      .eq('transaction_ref', transactionRef)
+      .neq('status', 'cancelled')
+      .limit(1)
+      .maybeSingle();
+    if (utrErr) return sendError(res, 500, safeInternalError(utrErr));
+    if (existingUtr) {
+      return sendError(
+        res,
+        409,
+        'This UPI Transaction ID / UTR has already been submitted. Contact the organizing team if this is an error.'
+      );
+    }
+
     const orderCode = makeOrderCode();
 
     const { data, error } = await supabase
@@ -131,7 +153,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .insert({
         order_code: orderCode,
         full_name: fullName,
-        email: student.email,
+        email: student.email.toLowerCase(),
         reg_number: regNumber,
         item_id: selectedItems.map((i) => i.id).join(','),
         item_name: selectedItems.map((i) => i.name).join(', '),
@@ -147,7 +169,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
       .select('*')
       .single();
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not submit order.'));
 
     return sendJson(res, 201, { ok: true, order: mapShopOrderRow(data) });
   }
@@ -161,7 +183,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const body = parseJsonBody<Record<string, any>>(req);
     const id = String(body.id || '').trim();
-    if (!id) return sendError(res, 400, 'Order id is required.');
+    if (!UUID_RE.test(id)) return sendError(res, 400, 'Valid order id is required.');
 
     const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (typeof body.status === 'string') {
@@ -180,7 +202,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq('id', id)
       .select('*')
       .single();
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not update shop order.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -202,10 +224,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 403, 'Forbidden: only super_admin can delete shop orders.');
     }
     const id = String(req.query.id || parseJsonBody<Record<string, any>>(req).id || '').trim();
-    if (!id) return sendError(res, 400, 'Order id is required.');
+    if (!UUID_RE.test(id)) return sendError(res, 400, 'Valid order id is required.');
 
     const { error } = await supabase.from('shop_orders').delete().eq('id', id);
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not delete shop order.'));
 
     await writeAuditLog({
       actorEmail: actor.email,

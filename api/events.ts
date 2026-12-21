@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { parseJsonBody, safeInternalError, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapEventRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { cacheDel, REDIS_KEYS } from './_lib/redis.js';
@@ -31,7 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // super_admin and faculty_coordinator see all events
 
     const { data, error } = await query;
-    if (error) return sendError(res, 500, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load events.'));
     if (!actor || actor.role === 'member') {
       res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
     }
@@ -119,7 +119,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!validation.ok) return sendError(res, 400, validation.error);
 
     const { data, error } = await supabase.from('events').insert(insertRow).select('*').single();
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not create event.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -232,7 +232,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq('version', existing.version)
       .select('*')
       .single();
-    if (updErr) return sendError(res, 409, updErr.message);
+    if (updErr) return sendError(res, 409, 'Event could not be updated. Refresh and retry.');
 
     await writeAuditLog({
       actorEmail: actor.email,

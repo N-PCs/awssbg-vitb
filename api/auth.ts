@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, clearActorCache, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { parseJsonBody, safeInternalError, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapUserRoleRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { validateRoleAssignmentInput } from '../src/shared/validators.js';
@@ -25,7 +25,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .select('*')
         .neq('role', 'member')
         .order('created_at', { ascending: true });
-      if (error) return sendError(res, 500, error.message);
+      if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load role roster.'));
       return sendJson(res, 200, { ok: true, actor, roles: (data || []).map(mapUserRoleRow) });
     }
     return sendJson(res, 200, { ok: true, actor });
@@ -56,7 +56,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         page: 1,
         perPage: 1000,
       });
-      if (listErr) return sendError(res, 500, listErr.message);
+      if (listErr) return sendError(res, 500, safeInternalError(listErr, 'Failed to look up user.'));
 
       const targetEmailNorm = (body.targetEmail || '').trim().toLowerCase();
       const targetAuthUser = existingUsersPage?.users.find(
@@ -102,7 +102,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           app_title: assignedTitle,
         },
       });
-      if (metaErr) return sendError(res, 500, metaErr.message);
+      if (metaErr) return sendError(res, 500, safeInternalError(metaErr, 'Failed to update user metadata.'));
 
       const isActive = validation.role !== 'member';
       const targetName = String(
@@ -129,7 +129,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .select('*')
         .single();
 
-      if (upsertErr) return sendError(res, 500, upsertErr.message);
+      if (upsertErr) return sendError(res, 500, safeInternalError(upsertErr, 'Failed to save user role.'));
 
       clearActorCache();
       await writeAuditLog({

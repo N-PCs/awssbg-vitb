@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { parseJsonBody, safeInternalError, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { mapFinanceRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import type { FinancePaymentMode, FinanceType } from '../src/shared/types.js';
@@ -29,7 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       supabase.from('events').select('id, title, status').order('start_date', { ascending: false }),
     ]);
 
-    if (txErr) return sendError(res, 500, txErr.message);
+    if (txErr) return sendError(res, 500, safeInternalError(txErr, 'Failed to load finance ledger.'));
 
     const transactions = (txRows || []).map(mapFinanceRow);
 
@@ -121,7 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data: signed, error: signErr } = await supabase.storage
         .from('invoices')
         .createSignedUploadUrl(objectPath);
-      if (signErr) return sendError(res, 500, signErr.message);
+      if (signErr) return sendError(res, 500, safeInternalError(signErr, 'Failed to create upload URL.'));
       return sendJson(res, 200, { ok: true, path: objectPath, signedUrl: signed.signedUrl, token: signed.token });
     }
 
@@ -174,7 +174,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .select('*')
       .single();
 
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not add transaction.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -215,7 +215,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!existing) return sendError(res, 404, 'Transaction not found.');
 
     const { error } = await supabase.from('finance_transactions').delete().eq('id', txId);
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not delete transaction.'));
 
     await writeAuditLog({
       actorEmail: actor.email,

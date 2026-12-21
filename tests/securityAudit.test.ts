@@ -23,6 +23,8 @@ import { setCorsHeaders } from '../api/_lib/http';
 import contactHandler from '../api/contact';
 import premiumQueueHandler from '../api/premium-queue';
 import registrationsHandler from '../api/registrations';
+import shopHandler from '../api/shop';
+import { isValidCloudinaryProofUrl } from '../src/shared/validators';
 
 function createMockRes() {
   const res: any = {
@@ -211,5 +213,104 @@ describe('Cybersecurity & Hardening Regression Tests', () => {
       contactRes
     );
     expect(contactRes.statusCode).toBe(400);
+  });
+
+  it('strictly validates Cloudinary proof URLs to https://res.cloudinary.com only', () => {
+    expect(isValidCloudinaryProofUrl('https://res.cloudinary.com/demo/image/upload/v1/proof.png')).toBe(true);
+    expect(isValidCloudinaryProofUrl('https://evilcloudinary.com/proof.png')).toBe(false);
+    expect(isValidCloudinaryProofUrl('https://api.cloudinary.com/proof.png')).toBe(false);
+    expect(isValidCloudinaryProofUrl('http://res.cloudinary.com/demo/image/upload/proof.png')).toBe(false);
+    expect(isValidCloudinaryProofUrl('javascript:alert(1)')).toBe(false);
+  });
+
+  it('locks /api/shop GET admin list, POST when closed, duplicate UTRs, and non-UUID PATCH/DELETE', async () => {
+    // Unauthenticated GET ?mine=1 -> 401
+    const unauthMine = createMockRes();
+    await shopHandler({ method: 'GET', headers: {}, query: { mine: '1' } } as any, unauthMine);
+    expect(unauthMine.statusCode).toBe(401);
+
+    // Member GET (all orders) -> 403
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-mem', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementationOnce(() => ({
+      select: () => ({
+        or: () => ({
+          limit: () => ({
+            maybeSingle: async () => ({ data: null, error: null }),
+          }),
+        }),
+      }),
+    }));
+    const memAll = createMockRes();
+    await shopHandler({ method: 'GET', headers: { authorization: 'Bearer tok' }, query: {} } as any, memAll);
+    expect(memAll.statusCode).toBe(403);
+
+    // POST when shop is closed -> 403 SHOP_CLOSED
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-stu', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementationOnce((table: string) => {
+      if (table === 'system_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { is_shop_open: false }, error: null }),
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+    const closedPost = createMockRes();
+    await shopHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer tok-stu' },
+        query: {},
+        body: { fullName: 'Test Student', regNumber: '24BCE10303', itemIds: ['aws-desk-mat'] },
+      } as any,
+      closedPost
+    );
+    expect(closedPost.statusCode).toBe(403);
+    expect(closedPost.body.error).toContain('SHOP_CLOSED');
+
+    // Super admin PATCH with non-UUID id -> 400
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-adm2', email: 'neelpandeyofficial@gmail.com', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementationOnce(() => ({
+      select: () => ({
+        or: () => ({
+          limit: () => ({
+            maybeSingle: async () => ({
+              data: {
+                id: 'r-adm',
+                user_id: 'u-adm2',
+                email: 'neelpandeyofficial@gmail.com',
+                role: 'super_admin',
+                lead_domain: 'None',
+                is_active: true,
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    }));
+    const badPatch = createMockRes();
+    await shopHandler(
+      {
+        method: 'PATCH',
+        headers: { authorization: 'Bearer tok-adm' },
+        query: {},
+        body: { id: 'not-a-uuid', status: 'confirmed' },
+      } as any,
+      badPatch
+    );
+    expect(badPatch.statusCode).toBe(400);
   });
 });

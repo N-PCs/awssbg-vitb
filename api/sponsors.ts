@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { parseJsonBody, safeInternalError, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 import { mapSponsorRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .from('sponsor_inquiries')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) return sendError(res, 500, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load sponsors.'));
     return sendJson(res, 200, { ok: true, sponsors: (data || []).map(mapSponsorRow) });
   }
 
@@ -74,7 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .select('*')
       .single();
 
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not submit sponsor inquiry.'));
     return sendJson(res, 201, { ok: true, inquiry: mapSponsorRow(data) });
   }
 
@@ -139,7 +139,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         })
         .select('*')
         .single();
-      if (txErr) return sendError(res, 500, txErr.message);
+      if (txErr) return sendError(res, 500, safeInternalError(txErr, 'Could not sync sponsor to finance.'));
       updates.synced_finance_tx_id = tx.id;
       updates.status = 'confirmed';
     }
@@ -150,7 +150,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq('id', id)
       .select('*')
       .single();
-    if (updErr) return sendError(res, 400, updErr.message);
+    if (updErr) return sendError(res, 500, safeInternalError(updErr, 'Could not update sponsor inquiry.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -186,7 +186,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .maybeSingle();
 
     const { error } = await supabase.from('sponsor_inquiries').delete().eq('id', id);
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not delete sponsor inquiry.'));
 
     await writeAuditLog({
       actorEmail: actor.email,

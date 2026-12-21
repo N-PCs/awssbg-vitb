@@ -142,7 +142,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         query = query.eq('email', email).order('created_at', { ascending: false }).limit(1);
       }
       const { data, error } = await query.maybeSingle();
-      if (error) return sendError(res, 400, error.message);
+      if (error) return sendError(res, 500, safeInternalError(error, 'Failed to look up registration.'));
       if (!data) return sendError(res, 404, 'Registration not found.');
       return sendJson(res, 200, { ok: true, registration: mapRegistrationRow(data) });
     }
@@ -362,7 +362,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .eq('id', body.id)
         .select('*')
         .single();
-      if (error) return sendError(res, 400, error.message);
+      if (error) return sendError(res, 500, safeInternalError(error, 'Could not update check-in status.'));
 
       await writeAuditLog({
         actorEmail: actor.email,
@@ -453,7 +453,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq('id', body.id)
       .select('*')
       .single();
-    if (updErr) return sendError(res, 400, updErr.message);
+    if (updErr) return sendError(res, 500, safeInternalError(updErr, 'Could not update registration.'));
 
     // Recalculate authoritative active seat count
     const { count } = await supabase

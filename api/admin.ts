@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { parseJsonBody, safeInternalError, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import {
   mapAnnouncementRow,
   mapApplicationRow,
@@ -208,7 +208,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .select('*')
         .order('timestamp', { ascending: false })
         .limit(500);
-      if (error) return sendError(res, 500, error.message);
+      if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load audit logs.'));
       return sendJson(res, 200, { ok: true, logs: (data || []).map(mapAuditRow) });
     }
 
@@ -466,7 +466,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const logId = String(req.query.id || '').trim();
     if (!logId) return sendError(res, 400, 'Audit log id is required.');
     const { error } = await supabase.from('activity_logs').delete().eq('id', logId);
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not delete audit log entry.'));
     return sendJson(res, 200, { ok: true, deleted: true });
   }
 

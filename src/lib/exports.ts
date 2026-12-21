@@ -485,6 +485,21 @@ export function downloadOversightDossierPdf(params: {
   doc.save(`AWSSBG-Oversight-Dossier-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
+function sanitizeSpreadsheetCell(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
+function sanitizeRows<T extends Record<string, unknown>>(rows: T[]): T[] {
+  return rows.map((row) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(row)) {
+      out[k] = sanitizeSpreadsheetCell(v);
+    }
+    return out as T;
+  });
+}
+
 export function exportFinanceWorkbook(
   summary: { totalIncome: number; totalExpense: number; netBalance: number },
   sheets: Array<{ sheetName: string; totalIncome: number; totalExpense: number; netBalance: number; count: number }>,
@@ -529,9 +544,9 @@ export function exportFinanceWorkbook(
       Added_By: t.addedByEmail,
     }));
 
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(masterRows), 'Master Summary');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(incomeRows), 'Income Ledger');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(expenseRows), 'Expense Ledger');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRows(masterRows)), 'Master Summary');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRows(incomeRows)), 'Income Ledger');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRows(expenseRows)), 'Expense Ledger');
   XLSX.writeFile(wb, `AWSSBG-Finance-Ledger-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
@@ -562,7 +577,7 @@ export function exportRegistrationsSheet(registrations: RegistrationRecord[]): v
     Checked_In: r.checkedIn ? 'YES' : 'NO',
     Created_At: r.createdAt,
   }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Registrations');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRows(rows)), 'Registrations');
   XLSX.writeFile(wb, `AWSSBG-Registrations-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
@@ -587,7 +602,7 @@ export function exportApplicationsSheet(applications: ApplicationRecord[]): void
     Portfolio: a.portfolioUrl,
     Applied_At: a.createdAt,
   }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Recruitment');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRows(rows)), 'Recruitment');
   XLSX.writeFile(wb, `AWSSBG-Recruitment-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
@@ -605,6 +620,6 @@ export function exportShopOrdersSheet(orders: ShopOrderRecord[]): void {
     Notes: o.notes,
     Created_At: o.createdAt,
   }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Shop Orders');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRows(rows)), 'Shop Orders');
   XLSX.writeFile(wb, `AWSSBG-Shop-Orders-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }

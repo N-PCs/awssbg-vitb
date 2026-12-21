@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authenticateRequest, writeAuditLog } from './_lib/auth.js';
-import { parseJsonBody, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
+import { parseJsonBody, safeInternalError, sendError, sendJson, setCorsHeaders } from './_lib/http.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 import { mapApplicationRow, mapRecruitmentDomainRow } from './_lib/mappers.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
@@ -24,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .from('recruitment_domains')
         .select('*')
         .order('sort_order', { ascending: true });
-      if (error) return sendError(res, 500, error.message);
+      if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load domains.'));
       return sendJson(res, 200, { ok: true, domains: (data || []).map(mapRecruitmentDomainRow) });
     }
 
@@ -49,7 +49,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const { data, error } = await query;
-    if (error) return sendError(res, 500, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Failed to load applications.'));
     return sendJson(res, 200, { ok: true, applications: (data || []).map(mapApplicationRow) });
   }
 
@@ -77,7 +77,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { data: signed, error: signErr } = await supabase.storage
         .from('resumes')
         .createSignedUploadUrl(objectPath);
-      if (signErr) return sendError(res, 500, signErr.message);
+      if (signErr) return sendError(res, 500, safeInternalError(signErr, 'Failed to create upload URL.'));
       return sendJson(res, 200, {
         ok: true,
         path: objectPath,
@@ -146,7 +146,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const msg =
         error.code === '23505'
           ? 'An application with this email has already been submitted.'
-          : error.message;
+          : safeInternalError(error, 'Could not submit application.');
       return sendError(res, status, msg);
     }
 
@@ -182,7 +182,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .eq('id', domainId)
         .select('*')
         .single();
-      if (error) return sendError(res, 400, error.message);
+      if (error) return sendError(res, 500, safeInternalError(error, 'Could not update domain.'));
       await writeAuditLog({
         actorEmail: actor.email,
         actorName: actor.name,
@@ -251,7 +251,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq('id', appId)
       .select('*')
       .single();
-    if (updErr) return sendError(res, 400, updErr.message);
+    if (updErr) return sendError(res, 500, safeInternalError(updErr, 'Could not update application.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
@@ -287,7 +287,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .maybeSingle();
 
     const { error } = await supabase.from('applications').delete().eq('id', appId);
-    if (error) return sendError(res, 400, error.message);
+    if (error) return sendError(res, 500, safeInternalError(error, 'Could not delete application.'));
 
     await writeAuditLog({
       actorEmail: actor.email,
