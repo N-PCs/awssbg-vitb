@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Lock,
   LogOut,
@@ -9,6 +11,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import DockNavbar from './DockNavbar';
 import SiteFooter from './SiteFooter';
@@ -35,48 +38,46 @@ interface ShopUser {
   name: string;
 }
 
-const ROW_ONE = SHOP_ITEMS.slice(0, 2); // 16:9 Desk Mat + 4:3 Mouse Pad
-const ROW_TWO = SHOP_ITEMS.slice(2, 5); // Notepad + Keychain + Tote Bag
-
-const FORM_SNOW = Array.from({ length: 24 }, (_, i) => ({
+const MODAL_SNOW = Array.from({ length: 28 }, (_, i) => ({
   id: i,
-  left: ((i * 37 + 11) % 98) + 1,
-  size: 2 + (i % 3) * 1.3,
-  dur: 7 + (i % 5) * 2.2,
-  delay: -((i * 1.9) % 10),
-  drift: (i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 6),
-  opacity: 0.25 + (i % 4) * 0.14,
+  left: ((i * 31 + 9) % 98) + 1,
+  size: 2 + (i % 4) * 1.2,
+  dur: 7 + (i % 5) * 2.1,
+  delay: -((i * 1.6) % 10),
+  drift: (i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 7),
+  opacity: 0.28 + (i % 4) * 0.14,
 }));
 
 const MerchCard: React.FC<{
   item: ShopItem;
   isShopOpen: boolean;
+  isSelected: boolean;
   onSelect: (id: string) => void;
-}> = ({ item, isShopOpen, onSelect }) => (
-  <article className="rounded-3xl border border-[#2B5797]/45 bg-gradient-to-br from-[#0A1324] via-[#070D19] to-[#0E2040] p-3.5 sm:p-4 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] flex flex-col gap-3">
-    <HoloCard
-      tilt={13}
-      foil={0.85}
-      aspectRatio={`${item.width} / ${item.height}`}
-      className="w-full"
-    >
-      <div className="size-full p-2" style={{ background: item.tone }}>
-        <div
+}> = ({ item, isShopOpen, isSelected, onSelect }) => (
+  <article
+    className={`rounded-3xl border bg-gradient-to-br from-[#0A1324] via-[#070D19] to-[#0D1E3A] p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] transition-all flex flex-col gap-3.5 ${
+      isSelected
+        ? 'border-[#60A5FA] shadow-[0_0_0_1px_rgba(96,165,250,0.5)]'
+        : 'border-[#1E3357] hover:border-[#3B6FB6]'
+    }`}
+  >
+    {/* Uniform same-sized card frame with clean glass tilt & ZERO rainbow border */}
+    <HoloCard tilt={10} foil={0} aspectRatio="4 / 3" className="w-full">
+      <div
+        className="size-full overflow-hidden rounded-2xl border border-white/10"
+        style={{ background: item.imgBg }}
+      >
+        <img
           data-holo-window
-          className="size-full overflow-hidden rounded-xl"
-          style={{ background: item.imgBg }}
-        >
-          <img
-            src={item.image}
-            alt={item.alt}
-            draggable={false}
-            className={`size-full ${item.fit === 'contain' ? 'object-contain p-2' : 'object-cover'}`}
-          />
-        </div>
+          src={item.image}
+          alt={item.alt}
+          draggable={false}
+          className={`size-full ${item.fit === 'contain' ? 'object-contain p-3' : 'object-cover'}`}
+        />
       </div>
     </HoloCard>
 
-    <h2 className="text-base sm:text-lg font-black text-white text-center tracking-wide px-1">
+    <h2 className="text-base sm:text-lg font-black text-white text-center tracking-wide px-1 truncate">
       {item.name}
     </h2>
 
@@ -84,9 +85,13 @@ const MerchCard: React.FC<{
       <button
         type="button"
         onClick={() => onSelect(item.id)}
-        className="w-full rounded-xl bg-[#2B5797] hover:bg-[#60A5FA] hover:text-[#070D19] py-2.5 text-xs font-black uppercase tracking-wider text-white transition"
+        className={`w-full rounded-xl py-2.5 text-xs font-black uppercase tracking-wider transition ${
+          isSelected
+            ? 'bg-[#60A5FA] text-[#070D19]'
+            : 'bg-[#1D3B6B] hover:bg-[#2B5797] text-white'
+        }`}
       >
-        Shop Now
+        {isSelected ? 'Selected ✓' : 'Select Item'}
       </button>
     )}
   </article>
@@ -101,7 +106,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [authLoading, setAuthLoading] = useState(true);
   const [authErr, setAuthErr] = useState<string | null>(null);
 
-  const [selectedItemId, setSelectedItemId] = useState<string>(SHOP_ITEMS[0].id);
+  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([SHOP_ITEMS[0].id]);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+
+  const [letterOpened, setLetterOpened] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+
   const [fullName, setFullName] = useState('');
   const [regNumber, setRegNumber] = useState('');
   const [transactionRef, setTransactionRef] = useState('');
@@ -117,7 +128,24 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [myOrders, setMyOrders] = useState<ShopOrderRecord[]>([]);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const selectedItem = getShopItemById(selectedItemId) || SHOP_ITEMS[0];
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  useEffect(() => {
+    if (!formOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFormOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [formOpen]);
 
   const loadSessionAndOrders = useCallback(async () => {
     if (!isShopOpen) {
@@ -167,6 +195,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     loadSessionAndOrders();
   }, [loadSessionAndOrders]);
 
+  const toggleItem = (id: string) => {
+    setSelectedItemIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleCardSelect = (id: string) => {
+    if (!isShopOpen) return;
+    setSelectedItemIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setConfirmedOrder(null);
+    document.getElementById('shop-letter-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   const handleGoogleSignIn = async () => {
     setAuthErr(null);
     try {
@@ -187,15 +228,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     setUser(null);
     setMyOrders([]);
     setConfirmedOrder(null);
-  };
-
-  const scrollToOrderForm = (itemId?: string) => {
-    if (!isShopOpen) return;
-    if (itemId) {
-      setSelectedItemId(itemId);
-      setConfirmedOrder(null);
-    }
-    document.getElementById('shop-order-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -230,6 +262,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       setFormErr('Please sign in with Google first.');
       return;
     }
+    if (selectedItemIds.length === 0) {
+      setFormErr('Please select at least one item from the dropdown.');
+      return;
+    }
     if (fullName.trim().length < 2) {
       setFormErr('Please enter your full name.');
       return;
@@ -248,14 +284,18 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       return;
     }
 
+    const chosen = selectedItemIds
+      .map((id) => getShopItemById(id))
+      .filter((x): x is ShopItem => Boolean(x));
+
     setSubmitting(true);
     try {
       const order = await apiClient.createShopOrder({
         fullName: fullName.trim(),
         email: user.email,
         regNumber: regNumber.trim().toUpperCase(),
-        itemId: selectedItem.id,
-        itemName: selectedItem.name,
+        itemIds: chosen.map((i) => i.id),
+        itemNames: chosen.map((i) => i.name),
         transactionRef: cleanUtr,
         paymentProofUrl: proofUrl,
         paymentProofPublicId: proofPublicId,
@@ -277,6 +317,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     window.setTimeout(() => setCopiedCode(false), 1800);
   };
 
+  const selectedItems = selectedItemIds
+    .map((id) => getShopItemById(id))
+    .filter((x): x is ShopItem => Boolean(x));
+
   return (
     <div className="min-h-screen bg-[#070D19] text-[#F8FAFD] flex flex-col">
       <style>{`
@@ -284,7 +328,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           0% { transform: translate3d(0, -10px, 0); opacity: 0; }
           12% { opacity: var(--op); }
           85% { opacity: var(--op); }
-          100% { transform: translate3d(var(--drift), 680px, 0); opacity: 0; }
+          100% { transform: translate3d(var(--drift), 100vh, 0); opacity: 0; }
         }
         @media (prefers-reduced-motion: reduce) {
           .shop-snow-dot { animation: none !important; }
@@ -292,7 +336,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       `}</style>
       <DockNavbar onNavigate={onNavigate} currentPage="shop" />
 
-      <main className="flex-1 pt-28 pb-20 px-4 sm:px-8 max-w-6xl mx-auto w-full space-y-12">
+      <main className="flex-1 pt-28 pb-20 px-4 sm:px-8 max-w-6xl mx-auto w-full space-y-14">
         {/* Clean Header */}
         <section className="space-y-4 text-center">
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -330,382 +374,453 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           </h1>
         </section>
 
-        {/* Balanced Proportional Rows: every card hugs its exact image aspect ratio AND aligns cleanly with its row */}
-        <section className="space-y-6">
-          {/* Row 1: Desk Mat (16:9) + Mouse Pad (4:3) */}
-          <div className="grid grid-cols-1 md:grid-cols-[1.778fr_1.333fr] gap-6 items-start">
-            {ROW_ONE.map((item) => (
-              <MerchCard
-                key={item.id}
-                item={item}
-                isShopOpen={isShopOpen}
-                onSelect={scrollToOrderForm}
-              />
-            ))}
-          </div>
-
-          {/* Row 2: Notepad (0.914) + Keychain (1.500) + Tote Bag (1.106) */}
-          <div className="grid grid-cols-1 md:grid-cols-[0.914fr_1.5fr_1.106fr] gap-6 items-start">
-            {ROW_TWO.map((item) => (
-              <MerchCard
-                key={item.id}
-                item={item}
-                isShopOpen={isShopOpen}
-                onSelect={scrollToOrderForm}
-              />
-            ))}
-          </div>
+        {/* Uniform Same-Sized Clean Dark/Blue Cards Grid (ZERO rainbow border!) */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {SHOP_ITEMS.map((item) => (
+            <MerchCard
+              key={item.id}
+              item={item}
+              isShopOpen={isShopOpen}
+              isSelected={selectedItemIds.includes(item.id)}
+              onSelect={handleCardSelect}
+            />
+          ))}
         </section>
 
-        {/* STRICT GUARD: Order section, 3D envelope, form, QR code & UPI details ONLY render when Shop is ON */}
+        {/* STRICT GUARD: Centered 3D Letter ONLY renders when Shop is ON; form opens ONLY via the letter! */}
         {isShopOpen && (
-          <section
-            id="shop-order-section"
-            className="relative overflow-hidden scroll-mt-24 rounded-3xl border border-[#2B5797]/40 bg-gradient-to-br from-[#081224] via-[#0B162C] to-[#0E2040] p-5 sm:p-8 space-y-6"
-          >
-            {/* Ambient Christmas snow behind order form */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-              {FORM_SNOW.map((f) => (
-                <span
-                  key={f.id}
-                  className="shop-snow-dot absolute -top-3 rounded-full bg-white"
-                  style={{
-                    left: `${f.left}%`,
-                    width: `${f.size}px`,
-                    height: `${f.size}px`,
-                    animation: `shopSnowFall ${f.dur}s linear ${f.delay}s infinite`,
-                    ['--drift' as string]: `${f.drift}px`,
-                    ['--op' as string]: f.opacity,
-                  }}
-                />
-              ))}
-            </div>
-
+          <section id="shop-letter-section" className="scroll-mt-24 space-y-5 max-w-2xl mx-auto">
             <h2
-              className="relative z-10 text-4xl text-center uppercase tracking-wider text-white"
+              className="text-4xl text-center uppercase tracking-wider text-white"
               style={{ fontFamily: "'Bebas Neue', sans-serif" }}
             >
               Shop Our Merch
             </h2>
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Self-contained 3D SealedPopupLetter with Christmas snow & zero broken images */}
-              <div className="lg:col-span-5">
-                <SealedPopupLetter
-                  height="560px"
-                  name="AWS SBG Shop"
-                  issue="Event Day · 24 Dec 2026"
-                  eyebrow="Christmas Drop"
-                  headline="Shop Our Merch"
-                  body="Scan the QR, upload your screenshot & enter your UTR."
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document
-                        .getElementById('shop-registration-form')
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }}
-                    className="rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow transition"
-                  >
-                    Open Order Form →
-                  </button>
-                </SealedPopupLetter>
-              </div>
-
-              {/* Order Form with Google Auth, Item Dropdown, QR, Cloudinary Screenshot & UTR */}
-              <div
-                id="shop-registration-form"
-                className="lg:col-span-7 bg-[#0F1B33]/95 backdrop-blur-md border border-[#2B5797]/50 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5"
+            <SealedPopupLetter
+              height="560px"
+              name="AWS SBG Shop"
+              issue="Event Day · 24 Dec 2026"
+              eyebrow="Christmas Drop"
+              headline="Shop Our Merch"
+              body="Open the order form inside to pick one or multiple items."
+              onOpenChange={(open) => setLetterOpened(open)}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmedOrder(null);
+                  setFormOpen(true);
+                }}
+                className="rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg transition"
               >
-                {confirmedOrder ? (
-                  <div className="space-y-5 text-center">
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3.5 py-1 text-xs font-bold uppercase text-emerald-300">
-                      <CheckCircle2 className="h-4 w-4" /> Order Submitted
+                Open Order Form →
+              </button>
+              {selectedItems.length > 0 && (
+                <p className="mt-2 text-[10px] font-bold text-[#2B5797]">
+                  {selectedItems.length} item{selectedItems.length > 1 ? 's' : ''} ready in bag
+                </p>
+              )}
+            </SealedPopupLetter>
+
+            <p className="text-center text-xs text-[#94A3B8]">
+              {letterOpened
+                ? 'Click "Open Order Form →" inside the card to complete your order.'
+                : 'Tap the red AWS seal above to unseal your order form.'}
+            </p>
+          </section>
+        )}
+      </main>
+
+      {/* Order Form Modal — opened exclusively from inside the unsealed 3D letter */}
+      {isShopOpen && formOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shop-form-modal-title"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 sm:p-6 bg-[#050A14]/85 backdrop-blur-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setFormOpen(false);
+          }}
+        >
+          {/* Ambient falling Christmas snow in backdrop */}
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+            {MODAL_SNOW.map((f) => (
+              <span
+                key={f.id}
+                className="shop-snow-dot absolute -top-3 rounded-full bg-white"
+                style={{
+                  left: `${f.left}%`,
+                  width: `${f.size}px`,
+                  height: `${f.size}px`,
+                  animation: `shopSnowFall ${f.dur}s linear ${f.delay}s infinite`,
+                  ['--drift' as string]: `${f.drift}px`,
+                  ['--op' as string]: f.opacity,
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[#2B5797]/55 bg-[#0F1B33] text-[#F8FAFD] p-6 sm:p-8 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.85)] space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <h3
+                id="shop-form-modal-title"
+                className="text-3xl uppercase tracking-wider text-white"
+                style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+              >
+                Shop Our Merch
+              </h3>
+              <button
+                type="button"
+                onClick={() => setFormOpen(false)}
+                aria-label="Close order form"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {confirmedOrder ? (
+              <div className="space-y-5 text-center">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3.5 py-1 text-xs font-bold uppercase text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4" /> Order Submitted
+                </div>
+
+                <div className="mx-auto w-44 rounded-2xl border-2 border-[#60A5FA] bg-white p-2.5 shadow-md">
+                  <img
+                    src={qrUrl}
+                    alt="AWS SBG Payment QR Code"
+                    className="w-full rounded-xl object-contain"
+                  />
+                  <p className="mt-1.5 flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#1B2C4E]">
+                    <QrCode className="h-3 w-3 text-[#2B5797]" /> {upiId}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-[#070D19] border border-white/10 p-4 text-xs text-left space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#8A9EBC]">Order Code</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(confirmedOrder.orderCode)}
+                      className="inline-flex items-center gap-1 font-mono font-black text-[#60A5FA] hover:underline"
+                    >
+                      {confirmedOrder.orderCode}
+                      <Copy className="h-3 w-3" />
+                      {copiedCode ? 'Copied!' : ''}
+                    </button>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-[#8A9EBC] shrink-0">Items</span>
+                    <strong className="text-white text-right">{confirmedOrder.itemName}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8A9EBC]">Student</span>
+                    <strong className="text-white">
+                      {confirmedOrder.fullName} ({confirmedOrder.regNumber})
+                    </strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#8A9EBC]">UTR</span>
+                    <strong className="font-mono text-white">
+                      {confirmedOrder.transactionRef}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between border-t border-white/10 pt-1.5">
+                    <span className="text-[#8A9EBC]">Status</span>
+                    <strong className="uppercase text-amber-300">{confirmedOrder.status}</strong>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmedOrder(null)}
+                  className="w-full rounded-xl bg-[#2B5797] hover:bg-[#60A5FA] hover:text-[#070D19] py-2.5 text-xs font-black uppercase tracking-wider text-white transition"
+                >
+                  Place Another Order
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {authErr && (
+                  <p className="rounded-xl bg-red-500/15 border border-red-400/35 p-3 text-xs text-red-200">
+                    {authErr}
+                  </p>
+                )}
+
+                {authLoading ? (
+                  <p className="text-xs text-[#60A5FA] font-semibold">Checking Google session...</p>
+                ) : !user ? (
+                  <div className="rounded-2xl bg-[#070D19] border border-white/10 p-6 text-center space-y-4">
+                    <p className="text-xs text-[#D8E3F2]">
+                      Sign in with Google to shop our merch.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      className="w-full rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] py-3 text-xs font-black uppercase tracking-wider text-[#070D19] transition"
+                    >
+                      Continue with Google
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmitOrder} className="space-y-4">
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2 text-xs">
+                      <span className="truncate font-semibold text-emerald-200">{user.email}</span>
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="inline-flex items-center gap-1 shrink-0 font-bold text-red-300 hover:underline"
+                      >
+                        <LogOut className="h-3 w-3" /> Sign Out
+                      </button>
                     </div>
 
-                    <div className="mx-auto w-48 rounded-2xl border-2 border-[#60A5FA] bg-white p-2.5 shadow-md">
-                      <img
-                        src={qrUrl}
-                        alt="AWS SBG Payment QR Code"
-                        className="w-full rounded-xl object-contain"
-                      />
-                      <p className="mt-1.5 flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#1B2C4E]">
-                        <QrCode className="h-3 w-3 text-[#2B5797]" /> {upiId}
+                    {formErr && (
+                      <p className="rounded-xl bg-red-500/15 border border-red-400/35 p-3 text-xs text-red-200">
+                        {formErr}
                       </p>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
+                          Full Name *
+                        </label>
+                        <input
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Your full name"
+                          className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
+                          Registration Number *
+                        </label>
+                        <input
+                          required
+                          value={regNumber}
+                          onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
+                          placeholder="e.g., 24BCE10303"
+                          className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-mono uppercase text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
+                        />
+                      </div>
                     </div>
 
-                    <div className="rounded-2xl bg-[#070D19] border border-white/10 p-4 text-xs text-left space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#8A9EBC]">Order Code</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyCode(confirmedOrder.orderCode)}
-                          className="inline-flex items-center gap-1 font-mono font-black text-[#60A5FA] hover:underline"
-                        >
-                          {confirmedOrder.orderCode}
-                          <Copy className="h-3 w-3" />
-                          {copiedCode ? 'Copied!' : ''}
-                        </button>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
+                        Email (Google Verified)
+                      </label>
+                      <input
+                        readOnly
+                        value={user.email}
+                        className="w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs text-[#94A3B8]"
+                      />
+                    </div>
+
+                    {/* Multi-Select Items Dropdown */}
+                    <div className="space-y-1.5 relative" ref={dropdownRef}>
+                      <label className="text-[11px] font-bold uppercase text-[#D8E3F2] block">
+                        Choose Items (Multiple Allowed) *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setDropdownOpen((v) => !v)}
+                        className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-semibold text-white hover:border-[#60A5FA] transition"
+                      >
+                        <span className="truncate">
+                          {selectedItems.length === 0
+                            ? 'Select one or more items...'
+                            : `${selectedItems.length} item${selectedItems.length > 1 ? 's' : ''} selected`}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 text-[#60A5FA] transition-transform ${
+                            dropdownOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {dropdownOpen && (
+                        <div className="absolute left-0 right-0 z-30 mt-1 rounded-xl border border-[#2B5797]/60 bg-[#0A1324] shadow-2xl overflow-hidden">
+                          {SHOP_ITEMS.map((item) => {
+                            const checked = selectedItemIds.includes(item.id);
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => toggleItem(item.id)}
+                                className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs transition ${
+                                  checked
+                                    ? 'bg-[#2B5797]/35 text-white font-bold'
+                                    : 'text-[#D8E3F2] hover:bg-white/5'
+                                }`}
+                              >
+                                <span className="flex items-center gap-2.5">
+                                  <span
+                                    className={`flex h-4 w-4 items-center justify-center rounded border ${
+                                      checked
+                                        ? 'border-[#60A5FA] bg-[#60A5FA] text-[#070D19]'
+                                        : 'border-white/30 bg-transparent'
+                                    }`}
+                                  >
+                                    {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                                  </span>
+                                  <span>{item.name}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {selectedItems.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {selectedItems.map((item) => (
+                            <span
+                              key={item.id}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#2B5797]/30 border border-[#60A5FA]/40 px-2.5 py-1 text-[10px] font-bold text-[#E6EEF9]"
+                            >
+                              {item.name}
+                              <button
+                                type="button"
+                                onClick={() => toggleItem(item.id)}
+                                aria-label={`Remove ${item.name}`}
+                                className="hover:text-red-300"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Payment QR + Screenshot Upload + UTR Verification */}
+                    <div className="rounded-2xl border border-[#2B5797]/40 bg-[#070D19] p-4 space-y-4">
+                      <div className="flex flex-col sm:flex-row items-center gap-4">
+                        <div className="w-32 shrink-0 rounded-xl bg-white p-2 shadow-sm">
+                          <img
+                            src={qrUrl}
+                            alt="AWS SBG Payment QR Code"
+                            className="w-full rounded-lg object-contain"
+                          />
+                        </div>
+                        <div className="space-y-1.5 text-center sm:text-left">
+                          <p className="text-xs font-bold uppercase tracking-wider text-[#60A5FA] flex items-center justify-center sm:justify-start gap-1.5">
+                            <QrCode className="h-4 w-4" /> Scan &amp; Pay via UPI
+                          </p>
+                          <p className="font-mono text-xs font-black text-[#070D19] bg-white rounded-lg px-2.5 py-1 inline-block">
+                            {upiId}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#8A9EBC]">Item</span>
-                        <strong className="text-white">{confirmedOrder.itemName}</strong>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
+                          UPI Transaction ID / UTR *
+                        </label>
+                        <input
+                          required
+                          value={transactionRef}
+                          onChange={(e) => setTransactionRef(e.target.value.toUpperCase())}
+                          placeholder="e.g., 432918273645"
+                          className="w-full rounded-xl bg-[#0F1B33] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-mono uppercase text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
+                        />
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#8A9EBC]">Student</span>
-                        <strong className="text-white">
-                          {confirmedOrder.fullName} ({confirmedOrder.regNumber})
-                        </strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#8A9EBC]">UTR</span>
-                        <strong className="font-mono text-white">
-                          {confirmedOrder.transactionRef}
-                        </strong>
-                      </div>
-                      <div className="flex justify-between border-t border-white/10 pt-1.5">
-                        <span className="text-[#8A9EBC]">Status</span>
-                        <strong className="uppercase text-amber-300">
-                          {confirmedOrder.status}
-                        </strong>
+
+                      <div className="space-y-2">
+                        <label className="text-[11px] font-bold uppercase text-[#D8E3F2] block">
+                          Payment Screenshot *
+                        </label>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={handleProofUpload}
+                          className="hidden"
+                        />
+
+                        {proofUrl ? (
+                          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-2.5">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <img
+                                src={proofUrl}
+                                alt="Uploaded payment proof"
+                                className="h-12 w-12 rounded-lg object-cover border border-white/20 shrink-0"
+                              />
+                              <p className="truncate text-xs font-bold text-emerald-200">
+                                {proofFileName || 'Screenshot uploaded'}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleRemoveProof}
+                              className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 shrink-0"
+                              title="Remove screenshot"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={uploadingProof}
+                            onClick={() => fileInputRef.current?.click()}
+                            className="w-full flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#2B5797]/70 hover:border-[#60A5FA] bg-[#0F1B33] px-4 py-4 text-xs font-semibold text-[#D8E3F2] transition disabled:opacity-60"
+                          >
+                            <Upload className="h-5 w-5 text-[#60A5FA]" />
+                            <span>
+                              {uploadingProof
+                                ? 'Uploading...'
+                                : 'Upload PNG, JPG, or WEBP (max 5 MB)'}
+                            </span>
+                          </button>
+                        )}
                       </div>
                     </div>
 
                     <button
-                      type="button"
-                      onClick={() => setConfirmedOrder(null)}
-                      className="w-full rounded-xl bg-[#2B5797] hover:bg-[#60A5FA] hover:text-[#070D19] py-2.5 text-xs font-black uppercase tracking-wider text-white transition"
+                      type="submit"
+                      disabled={submitting || uploadingProof}
+                      className="w-full rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] disabled:opacity-60 py-3.5 text-xs font-black uppercase tracking-wider text-[#070D19] shadow-md transition"
                     >
-                      Place Another Order
+                      {submitting ? 'Submitting...' : 'Submit Order'}
                     </button>
-                  </div>
-                ) : (
-                  <div className="space-y-5">
-                    {authErr && (
-                      <p className="rounded-xl bg-red-500/15 border border-red-400/35 p-3 text-xs text-red-200">
-                        {authErr}
-                      </p>
-                    )}
+                  </form>
+                )}
 
-                    {authLoading ? (
-                      <p className="text-xs text-[#60A5FA] font-semibold">
-                        Checking Google session...
-                      </p>
-                    ) : !user ? (
-                      <div className="rounded-2xl bg-[#070D19] border border-white/10 p-6 text-center space-y-4">
-                        <p className="text-xs text-[#D8E3F2]">
-                          Sign in with Google to shop our merch.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={handleGoogleSignIn}
-                          className="w-full rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] py-3 text-xs font-black uppercase tracking-wider text-[#070D19] transition"
+                {myOrders.length > 0 && (
+                  <div className="border-t border-white/10 pt-4 space-y-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A9EBC]">
+                      Your Orders ({myOrders.length})
+                    </p>
+                    <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                      {myOrders.map((o) => (
+                        <div
+                          key={o.id}
+                          className="flex items-center justify-between gap-2 rounded-lg bg-[#070D19] border border-white/10 px-3 py-2 text-[11px]"
                         >
-                          Continue with Google
-                        </button>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleSubmitOrder} className="space-y-4">
-                        <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2 text-xs">
-                          <span className="truncate font-semibold text-emerald-200">
-                            {user.email}
+                          <div className="truncate">
+                            <span className="font-mono font-bold text-[#60A5FA]">
+                              {o.orderCode}
+                            </span>{' '}
+                            — {o.itemName}
+                          </div>
+                          <span className="shrink-0 font-bold uppercase text-[10px] text-[#8A9EBC]">
+                            {o.status}
                           </span>
-                          <button
-                            type="button"
-                            onClick={handleSignOut}
-                            className="inline-flex items-center gap-1 shrink-0 font-bold text-red-300 hover:underline"
-                          >
-                            <LogOut className="h-3 w-3" /> Sign Out
-                          </button>
                         </div>
-
-                        {formErr && (
-                          <p className="rounded-xl bg-red-500/15 border border-red-400/35 p-3 text-xs text-red-200">
-                            {formErr}
-                          </p>
-                        )}
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                              Full Name *
-                            </label>
-                            <input
-                              required
-                              value={fullName}
-                              onChange={(e) => setFullName(e.target.value)}
-                              placeholder="Your full name"
-                              className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                              Registration Number *
-                            </label>
-                            <input
-                              required
-                              value={regNumber}
-                              onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
-                              placeholder="e.g., 24BCE10303"
-                              className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-mono uppercase text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                            Email (Google Verified)
-                          </label>
-                          <input
-                            readOnly
-                            value={user.email}
-                            className="w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs text-[#94A3B8]"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                            Choose Item *
-                          </label>
-                          <select
-                            value={selectedItemId}
-                            onChange={(e) => setSelectedItemId(e.target.value)}
-                            className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-semibold text-white focus:border-[#60A5FA] focus:outline-none"
-                          >
-                            {SHOP_ITEMS.map((item) => (
-                              <option key={item.id} value={item.id}>
-                                {item.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="rounded-2xl border border-[#2B5797]/40 bg-[#070D19] p-4 space-y-4">
-                          <div className="flex flex-col sm:flex-row items-center gap-4">
-                            <div className="w-36 shrink-0 rounded-xl bg-white p-2 shadow-sm">
-                              <img
-                                src={qrUrl}
-                                alt="AWS SBG Payment QR Code"
-                                className="w-full rounded-lg object-contain"
-                              />
-                            </div>
-                            <div className="space-y-2 text-center sm:text-left">
-                              <p className="text-xs font-bold uppercase tracking-wider text-[#60A5FA] flex items-center justify-center sm:justify-start gap-1.5">
-                                <QrCode className="h-4 w-4" /> Scan &amp; Pay via UPI
-                              </p>
-                              <p className="font-mono text-xs font-black text-[#070D19] bg-white rounded-lg px-2.5 py-1 inline-block">
-                                {upiId}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                              UPI Transaction ID / UTR *
-                            </label>
-                            <input
-                              required
-                              value={transactionRef}
-                              onChange={(e) => setTransactionRef(e.target.value.toUpperCase())}
-                              placeholder="e.g., 432918273645"
-                              className="w-full rounded-xl bg-[#0F1B33] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-mono uppercase text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-[11px] font-bold uppercase text-[#D8E3F2] block">
-                              Payment Screenshot *
-                            </label>
-                            <input
-                              ref={fileInputRef}
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp"
-                              onChange={handleProofUpload}
-                              className="hidden"
-                            />
-
-                            {proofUrl ? (
-                              <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-2.5">
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <img
-                                    src={proofUrl}
-                                    alt="Uploaded payment proof"
-                                    className="h-12 w-12 rounded-lg object-cover border border-white/20 shrink-0"
-                                  />
-                                  <p className="truncate text-xs font-bold text-emerald-200">
-                                    {proofFileName || 'Screenshot uploaded'}
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={handleRemoveProof}
-                                  className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 shrink-0"
-                                  title="Remove screenshot"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={uploadingProof}
-                                onClick={() => fileInputRef.current?.click()}
-                                className="w-full flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#2B5797]/70 hover:border-[#60A5FA] bg-[#0F1B33] px-4 py-5 text-xs font-semibold text-[#D8E3F2] transition disabled:opacity-60"
-                              >
-                                <Upload className="h-5 w-5 text-[#60A5FA]" />
-                                <span>
-                                  {uploadingProof
-                                    ? 'Uploading...'
-                                    : 'Upload PNG, JPG, or WEBP (max 5 MB)'}
-                                </span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={submitting || uploadingProof}
-                          className="w-full rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] disabled:opacity-60 py-3.5 text-xs font-black uppercase tracking-wider text-[#070D19] shadow-md transition"
-                        >
-                          {submitting ? 'Submitting...' : 'Submit Order'}
-                        </button>
-                      </form>
-                    )}
-
-                    {myOrders.length > 0 && (
-                      <div className="border-t border-white/10 pt-4 space-y-2">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A9EBC]">
-                          Your Orders ({myOrders.length})
-                        </p>
-                        <div className="space-y-1.5 max-h-36 overflow-y-auto">
-                          {myOrders.map((o) => (
-                            <div
-                              key={o.id}
-                              className="flex items-center justify-between gap-2 rounded-lg bg-[#070D19] border border-white/10 px-3 py-2 text-[11px]"
-                            >
-                              <div className="truncate">
-                                <span className="font-mono font-bold text-[#60A5FA]">
-                                  {o.orderCode}
-                                </span>{' '}
-                                — {o.itemName}
-                              </div>
-                              <span className="shrink-0 font-bold uppercase text-[10px] text-[#8A9EBC]">
-                                {o.status}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
-            </div>
-          </section>
-        )}
-      </main>
+            )}
+          </div>
+        </div>
+      )}
 
       <SiteFooter onNavigate={onNavigate} />
     </div>

@@ -1891,8 +1891,8 @@ export const fallbackStore = {
     fullName: string;
     email: string;
     regNumber: string;
-    itemId: string;
-    itemName: string;
+    itemIds: string[];
+    itemNames: string[];
     transactionRef: string;
     paymentProofUrl: string;
     paymentProofPublicId?: string;
@@ -1908,9 +1908,9 @@ export const fallbackStore = {
       fullName: input.fullName.trim(),
       email: normalizeEmail(input.email),
       regNumber: input.regNumber.trim().toUpperCase(),
-      itemId: input.itemId,
-      itemName: input.itemName,
-      quantity: 1,
+      itemId: input.itemIds.join(','),
+      itemName: input.itemNames.join(', '),
+      quantity: Math.max(1, input.itemIds.length),
       size: '',
       unitPriceInr: 0,
       totalInr: 0,

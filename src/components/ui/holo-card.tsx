@@ -160,44 +160,45 @@ export function HoloCard({
         }}
       >
         {children}
-        {/* The foil: a rainbow band that slides against the tilt, with fine diagonal lines through it, over the whole
-            card except the picture. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 mix-blend-hard-light"
-          style={{
-            opacity: "min(1, calc(var(--foil) * (1 + var(--d, 0) * 0.45)))",
-            backgroundImage:
-              "repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 2px, rgba(255,255,255,0.22) 2px 3px), linear-gradient(115deg, transparent 8%, #ff4fd0 22%, #ffcf4a 34%, #3dffa0 46%, #3dc8ff 58%, #a070ff 70%, transparent 86%)",
-            backgroundSize: "100% 100%, 260% 260%",
-            backgroundPosition: "0 0, calc(100% - var(--mx, 50%)) calc(100% - var(--my, 50%))",
-            ...outsideWindow,
-          }}
-        />
-        {/* Over the picture, only a whisper of the same colours, so the photo keeps its own. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 mix-blend-soft-light"
-          style={{
-            opacity: "calc(var(--foil) * (0.16 + var(--d, 0) * 0.25))",
-            backgroundImage:
-              "linear-gradient(115deg, transparent 8%, #ff4fd0 22%, #ffcf4a 34%, #3dffa0 46%, #3dc8ff 58%, #a070ff 70%, transparent 86%)",
-            backgroundSize: "260% 260%",
-            backgroundPosition: "calc(100% - var(--mx, 50%)) calc(100% - var(--my, 50%))",
-          }}
-        />
-        {/* Sparkle: a fine grain of points that only catch near the light. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 mix-blend-overlay"
-          style={{
-            opacity: "calc(var(--foil) * 0.7)",
-            backgroundImage:
-              "radial-gradient(circle at 30% 30%, #fff 0.6px, transparent 1.2px), radial-gradient(circle at 70% 60%, #fff 0.5px, transparent 1.1px)",
-            backgroundSize: "7px 7px, 11px 11px",
-            ...outsideWindow,
-          }}
-        />
+        {/* The foil: rendered only when foil > 0 (clean glass sheen when foil === 0). */}
+        {foil > 0 && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 mix-blend-hard-light"
+              style={{
+                opacity: "min(1, calc(var(--foil) * (1 + var(--d, 0) * 0.45)))",
+                backgroundImage:
+                  "repeating-linear-gradient(115deg, rgba(255,255,255,0) 0 2px, rgba(255,255,255,0.22) 2px 3px), linear-gradient(115deg, transparent 8%, #ff4fd0 22%, #ffcf4a 34%, #3dffa0 46%, #3dc8ff 58%, #a070ff 70%, transparent 86%)",
+                backgroundSize: "100% 100%, 260% 260%",
+                backgroundPosition: "0 0, calc(100% - var(--mx, 50%)) calc(100% - var(--my, 50%))",
+                ...outsideWindow,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+              style={{
+                opacity: "calc(var(--foil) * (0.16 + var(--d, 0) * 0.25))",
+                backgroundImage:
+                  "linear-gradient(115deg, transparent 8%, #ff4fd0 22%, #ffcf4a 34%, #3dffa0 46%, #3dc8ff 58%, #a070ff 70%, transparent 86%)",
+                backgroundSize: "260% 260%",
+                backgroundPosition: "calc(100% - var(--mx, 50%)) calc(100% - var(--my, 50%))",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 mix-blend-overlay"
+              style={{
+                opacity: "calc(var(--foil) * 0.7)",
+                backgroundImage:
+                  "radial-gradient(circle at 30% 30%, #fff 0.6px, transparent 1.2px), radial-gradient(circle at 70% 60%, #fff 0.5px, transparent 1.1px)",
+                backgroundSize: "7px 7px, 11px 11px",
+                ...outsideWindow,
+              }}
+            />
+          </>
+        )}
         {/* A thin specular streak across the card that follows the light, and a soft glare where it hits. */}
         <div
           aria-hidden="true"

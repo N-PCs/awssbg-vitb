@@ -388,7 +388,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(shopClosedHtml).not.toContain('AWS Varsity Jacket');
     expect(shopClosedHtml).not.toContain('38%');
     expect(shopClosedHtml).not.toContain('qr.jpeg');
-    expect(shopClosedHtml).not.toContain('shop-order-section');
+    expect(shopClosedHtml).not.toContain('shop-letter-section');
     expect(shopClosedHtml).not.toContain('Reserve');
     expect(shopClosedHtml).toContain('Opens on Event Day');
 

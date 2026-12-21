@@ -1331,8 +1331,8 @@ export const apiClient = {
     fullName: string;
     email: string;
     regNumber: string;
-    itemId: string;
-    itemName: string;
+    itemIds: string[];
+    itemNames: string[];
     transactionRef: string;
     paymentProofUrl: string;
     paymentProofPublicId?: string;

@@ -89,7 +89,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const body = parseJsonBody<Record<string, any>>(req);
     const fullName = String(body.fullName || '').trim();
     const regNumber = String(body.regNumber || '').trim().toUpperCase();
-    const itemId = String(body.itemId || '').trim();
+    const rawItemIds: string[] = Array.isArray(body.itemIds)
+      ? body.itemIds.map((x: unknown) => String(x || '').trim()).filter(Boolean)
+      : body.itemId
+        ? [String(body.itemId).trim()]
+        : [];
+    const uniqueIds = Array.from(new Set(rawItemIds));
     const transactionRef = String(body.transactionRef || '').trim().toUpperCase().slice(0, 80);
     const paymentProofUrl = String(body.paymentProofUrl || '').trim().slice(0, 500);
     const paymentProofPublicId = String(body.paymentProofPublicId || '').trim().slice(0, 200);
@@ -101,9 +106,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 400, 'Please enter a valid registration number (e.g., 24BCE10303).');
     }
 
-    const item = getShopItemById(itemId);
-    if (!item) {
-      return sendError(res, 400, 'Please select a valid merchandise item.');
+    const selectedItems = uniqueIds
+      .map((id) => getShopItemById(id))
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    if (selectedItems.length === 0) {
+      return sendError(res, 400, 'Please select at least one valid merchandise item.');
     }
 
     if (!transactionRef || transactionRef.length < 6) {
@@ -126,9 +133,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         full_name: fullName,
         email: student.email,
         reg_number: regNumber,
-        item_id: item.id,
-        item_name: item.name,
-        quantity: 1,
+        item_id: selectedItems.map((i) => i.id).join(','),
+        item_name: selectedItems.map((i) => i.name).join(', '),
+        quantity: selectedItems.length,
         size: '',
         unit_price_inr: 0,
         total_inr: 0,

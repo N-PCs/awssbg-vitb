@@ -71,7 +71,7 @@ export const ShopAdminTab: React.FC<Props> = ({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
-      if (itemFilter && o.itemId !== itemFilter) return false;
+      if (itemFilter && !o.itemId.split(',').includes(itemFilter)) return false;
       if (statusFilter && o.status !== statusFilter) return false;
       if (!q) return true;
       return (
