@@ -346,20 +346,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           0% { transform: translate3d(0, 100%, 0); opacity: 0.2; }
           100% { transform: translate3d(0, 0, 0); opacity: 1; }
         }
-        @keyframes shopInviteShimmer {
-          0% { transform: translateX(-130%) skewX(-22deg); }
-          55%, 100% { transform: translateX(230%) skewX(-22deg); }
-        }
         .shop-rise-sheet {
           animation: shopRiseFromBottom 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-        .shop-invite-shine {
-          animation: shopInviteShimmer 4.2s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
           .shop-snow-dot { animation: none !important; }
           .shop-rise-sheet { animation: none !important; }
-          .shop-invite-shine { animation: none !important; }
         }
       `}</style>
       <DockNavbar onNavigate={onNavigate} currentPage="shop" />
@@ -424,17 +416,35 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                 setFormOpen(false);
                 setInvitationOpen(true);
               }}
-              className="group relative flex w-full max-w-md aspect-[16/10] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-[#F4ECFF] via-[#E5DAFA] to-[#CFC0F2] p-6 sm:p-8 text-left text-[#1B2C4E] shadow-[0_24px_60px_-16px_rgba(196,181,253,0.45),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-white/70 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_30px_70px_-14px_rgba(196,181,253,0.6),inset_0_1px_2px_rgba(255,255,255,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] cursor-pointer"
+              onPointerMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                e.currentTarget.style.setProperty('--shine-x', `${((e.clientX - r.left) / r.width) * 100}%`);
+                e.currentTarget.style.setProperty('--shine-y', `${((e.clientY - r.top) / r.height) * 100}%`);
+              }}
+              onPointerLeave={(e) => {
+                e.currentTarget.style.removeProperty('--shine-x');
+                e.currentTarget.style.removeProperty('--shine-y');
+              }}
+              className="group relative flex w-full max-w-md aspect-[16/10] flex-col justify-between overflow-hidden rounded-3xl border border-white/50 bg-[linear-gradient(145deg,#EEE6FA_0%,#DCCEF2_46%,#C7B5E6_100%)] p-6 sm:p-8 text-left text-[#1B2C4E] shadow-[0_20px_42px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-1px_0_rgba(27,44,78,0.16)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_28px_52px_-16px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(27,44,78,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer"
             >
-              {/* Soft glossy top highlight */}
+              {/* Hairline top specular lip */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_65%_at_20%_0%,rgba(255,255,255,0.75)_0%,rgba(255,255,255,0)_65%)]"
+                className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
               />
-              {/* Animated satin sheen sweep */}
+              {/* Subtle directional satin sheen */}
               <div
                 aria-hidden="true"
-                className="shop-invite-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                className="pointer-events-none absolute inset-0 bg-[linear-gradient(122deg,rgba(255,255,255,0)_18%,rgba(255,255,255,0.34)_38%,rgba(255,255,255,0.08)_48%,rgba(255,255,255,0)_64%)]"
+              />
+              {/* Pointer-reactive surface reflection (no glow, no loop) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                style={{
+                  background:
+                    'radial-gradient(280px circle at var(--shine-x, 50%) var(--shine-y, 20%), rgba(255,255,255,0.34), rgba(255,255,255,0) 68%)',
+                }}
               />
               {/* Giant blurred AWS logo watermark in bottom-right matching SocialCard */}
               <img
@@ -442,11 +452,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                 alt=""
                 aria-hidden="true"
                 draggable={false}
-                className="pointer-events-none absolute -bottom-10 -right-10 h-52 w-52 sm:h-64 sm:w-64 rounded-full object-contain opacity-20 blur-[2px] transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-6"
+                className="pointer-events-none absolute -bottom-10 -right-10 h-52 w-52 sm:h-64 sm:w-64 rounded-full object-contain opacity-[0.14] blur-[2px] transition-transform duration-500 ease-out group-hover:scale-105"
               />
 
               {/* Top-left frosted glass tile with real AWS SBG logo */}
-              <div className="relative z-10 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center overflow-hidden rounded-2xl bg-white/55 backdrop-blur-md ring-1 ring-[#1B2C4E]/10 shadow-sm">
+              <div className="relative z-10 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center overflow-hidden rounded-2xl border border-white/70 bg-white/60 backdrop-blur-md shadow-[0_2px_8px_rgba(27,44,78,0.08)]">
                 <img
                   src="/favicon.png"
                   alt="AWS SBG Logo"
