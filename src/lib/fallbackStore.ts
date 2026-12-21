@@ -1893,16 +1893,15 @@ export const fallbackStore = {
     regNumber: string;
     itemId: string;
     itemName: string;
-    quantity: number;
-    size?: string;
-    unitPriceInr: number;
+    transactionRef: string;
+    paymentProofUrl: string;
+    paymentProofPublicId?: string;
   }): ShopOrderRecord {
     const db = loadDb();
     if (!db.settings.isShopOpen) {
       throw new Error('SHOP_CLOSED: Merchandise ordering opens on Event Day.');
     }
     const now = new Date().toISOString();
-    const qty = Math.min(10, Math.max(1, Math.floor(input.quantity || 1)));
     const order: ShopOrderRecord = {
       id: uuid(),
       orderCode: `AWSSBG-SHOP-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
@@ -1911,10 +1910,13 @@ export const fallbackStore = {
       regNumber: input.regNumber.trim().toUpperCase(),
       itemId: input.itemId,
       itemName: input.itemName,
-      quantity: qty,
-      size: (input.size || '').trim().toUpperCase(),
-      unitPriceInr: input.unitPriceInr,
-      totalInr: input.unitPriceInr * qty,
+      quantity: 1,
+      size: '',
+      unitPriceInr: 0,
+      totalInr: 0,
+      transactionRef: input.transactionRef.trim().toUpperCase(),
+      paymentProofUrl: input.paymentProofUrl.trim(),
+      paymentProofPublicId: (input.paymentProofPublicId || '').trim(),
       status: 'pending',
       notes: '',
       createdAt: now,

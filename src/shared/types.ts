@@ -416,6 +416,9 @@ export interface ShopOrderRecord {
   size: string;
   unitPriceInr: number;
   totalInr: number;
+  transactionRef: string;
+  paymentProofUrl: string;
+  paymentProofPublicId: string;
   status: ShopOrderStatus;
   notes: string;
   createdAt: string;

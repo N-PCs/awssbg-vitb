@@ -383,7 +383,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     );
     expect(shopClosedHtml).toContain('Official AWS SBG');
     expect(shopClosedHtml).toContain('AWS Desk Mat');
-    expect(shopClosedHtml).toContain('AWS Varsity Jacket');
+    expect(shopClosedHtml).not.toContain('AWS Varsity Jacket');
+    expect(shopClosedHtml).not.toContain('₹349');
     expect(shopClosedHtml).toContain('Shop Orders Locked Until Event Day');
 
     const shopPopupHtml = renderToString(

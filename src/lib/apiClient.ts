@@ -1333,9 +1333,9 @@ export const apiClient = {
     regNumber: string;
     itemId: string;
     itemName: string;
-    quantity: number;
-    size?: string;
-    unitPriceInr: number;
+    transactionRef: string;
+    paymentProofUrl: string;
+    paymentProofPublicId?: string;
   }): Promise<ShopOrderRecord> {
     if (!isSupabaseClientConfigured()) {
       return fallbackStore.createShopOrder(input);

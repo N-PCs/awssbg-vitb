@@ -46,7 +46,6 @@ export const ShopPopup: React.FC<ShopPopupProps> = ({
           visible ? 'scale-100 translate-y-0 opacity-100' : 'scale-95 translate-y-4 opacity-0'
         }`}
       >
-        {/* Decorative radial glow */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-28 -right-24 h-72 w-72 rounded-full bg-[#60A5FA]/20 blur-3xl"
@@ -66,7 +65,6 @@ export const ShopPopup: React.FC<ShopPopupProps> = ({
         </button>
 
         <div className="relative z-10 p-6 sm:p-9 space-y-6">
-          {/* Status badge */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 border border-red-400/40 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-red-200">
               <Flame className="h-3.5 w-3.5" /> Registrations Are Now Closed
@@ -90,7 +88,6 @@ export const ShopPopup: React.FC<ShopPopupProps> = ({
             </span>
           </div>
 
-          {/* Headline */}
           <div className="space-y-2 max-w-xl">
             <h2
               id="shop-popup-title"
@@ -101,14 +98,13 @@ export const ShopPopup: React.FC<ShopPopupProps> = ({
               <span className="text-amber-400">AWS Merch Drop</span>.
             </h2>
             <p className="text-sm sm:text-base text-[#D8E3F2]/90 leading-relaxed">
-              Limited-edition Varsity Jackets, extended AWS Desk Mats, Mouse Pads, Notepads, Totes
-              &amp; Keychains — crafted strictly for Community Day Bhopal 2026.{' '}
-              <strong className="text-white">Once sold out, never restocked.</strong>
+              Exclusive AWS Student Community Day Bhopal 2026 merchandise —{' '}
+              <strong className="text-white">don&apos;t miss out on Event Day.</strong>
             </p>
           </div>
 
-          {/* Preview Strip */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          {/* Image + Title only preview strip */}
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 items-start">
             {PREVIEW_ITEMS.map((item) => (
               <div
                 key={item.id}
@@ -124,17 +120,13 @@ export const ShopPopup: React.FC<ShopPopupProps> = ({
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-1 px-0.5">
-                  <span className="truncate text-[11px] font-bold text-white">{item.name}</span>
-                  <span className="text-[11px] font-black text-amber-300 shrink-0">
-                    ₹{item.priceInr}
-                  </span>
-                </div>
+                <p className="mt-2 truncate px-0.5 text-center text-[11px] font-bold text-white">
+                  {item.name}
+                </p>
               </div>
             ))}
           </div>
 
-          {/* CTAs */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
             <button
               type="button"

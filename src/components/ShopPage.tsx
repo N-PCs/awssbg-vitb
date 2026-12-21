@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -9,7 +9,8 @@ import {
   QrCode,
   ShoppingBag,
   Sparkles,
-  Tag,
+  Trash2,
+  Upload,
 } from 'lucide-react';
 import DockNavbar from './DockNavbar';
 import SiteFooter from './SiteFooter';
@@ -46,10 +47,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [authErr, setAuthErr] = useState<string | null>(null);
 
   const [selectedItemId, setSelectedItemId] = useState<string>(SHOP_ITEMS[0].id);
-  const [quantity, setQuantity] = useState(1);
-  const [size, setSize] = useState('M');
   const [fullName, setFullName] = useState('');
   const [regNumber, setRegNumber] = useState('');
+  const [transactionRef, setTransactionRef] = useState('');
+  const [proofUrl, setProofUrl] = useState('');
+  const [proofPublicId, setProofPublicId] = useState('');
+  const [proofFileName, setProofFileName] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [formErr, setFormErr] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<ShopOrderRecord | null>(null);
@@ -58,7 +64,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [letterOpened, setLetterOpened] = useState(false);
 
   const selectedItem = getShopItemById(selectedItemId) || SHOP_ITEMS[0];
-  const orderTotalInr = selectedItem.priceInr * quantity;
 
   const loadSessionAndOrders = useCallback(async () => {
     setAuthLoading(true);
@@ -91,7 +96,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
         const orders = await apiClient.listMyShopOrders(sUser.email);
         setMyOrders(orders);
       } catch {
-        // ignore if user has no orders or endpoint not yet migrated
+        // ignore if user has no orders yet
       }
     } catch {
       setUser(null);
@@ -135,6 +140,30 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormErr(null);
+    setUploadingProof(true);
+    try {
+      const uploaded = await apiClient.uploadToCloudinary(file, 'aws-shop-payments');
+      setProofUrl(uploaded.url);
+      setProofPublicId(uploaded.publicId);
+      setProofFileName(file.name);
+    } catch (err: any) {
+      setFormErr(err?.message || 'Screenshot upload failed. Please try again.');
+    } finally {
+      setUploadingProof(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveProof = () => {
+    setProofUrl('');
+    setProofPublicId('');
+    setProofFileName('');
+  };
+
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormErr(null);
@@ -154,6 +183,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       setFormErr('Please enter a valid registration number (e.g., 24BCE10303).');
       return;
     }
+    if (!proofUrl) {
+      setFormErr('Please upload your payment screenshot before submitting.');
+      return;
+    }
+    const cleanUtr = transactionRef.trim().toUpperCase();
+    if (cleanUtr.length < 6) {
+      setFormErr('Please enter your valid UPI Transaction ID / UTR.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -163,12 +201,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
         regNumber: regNumber.trim().toUpperCase(),
         itemId: selectedItem.id,
         itemName: selectedItem.name,
-        quantity,
-        size: selectedItem.sizes ? size : '',
-        unitPriceInr: selectedItem.priceInr,
+        transactionRef: cleanUtr,
+        paymentProofUrl: proofUrl,
+        paymentProofPublicId: proofPublicId,
       });
       setConfirmedOrder(order);
       setMyOrders((prev) => [order, ...prev]);
+      setTransactionRef('');
+      handleRemoveProof();
     } catch (err: any) {
       setFormErr(err?.message || 'Could not submit order. Please try again.');
     } finally {
@@ -223,177 +263,90 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             Official AWS SBG <span className="text-[#2B5797]">Merch Drop</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-[#232F3E]/80 max-w-2xl mx-auto leading-relaxed">
-            Small-batch Student Community Day Bhopal collectibles. Hover or tilt any holographic
-            card to inspect the drop — <strong>strictly limited stock, zero restocks</strong> after
-            Event Day.
-          </p>
-
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-bold">
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#D8E3F2] px-3.5 py-2 text-[#1B2C4E]">
-              <Flame className="h-3.5 w-3.5 text-red-500" /> 6 Exclusive Items
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#D8E3F2] px-3.5 py-2 text-[#1B2C4E]">
-              <Tag className="h-3.5 w-3.5 text-amber-600" /> Up to 38% Event-Day Off
-            </span>
             <button
               type="button"
               onClick={() => scrollToOrderForm()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] px-4 py-2 text-white transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] px-5 py-2.5 text-white transition"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
-              {isShopOpen ? 'Reserve Your Loot' : 'View Event-Day Order Letter'}
+              {isShopOpen ? 'Order Merchandise' : 'Opens on Event Day'}
             </button>
           </div>
         </section>
 
-        {/* Holographic Merch Cards Grid — each HoloCard box strictly matches its image's natural aspect ratio */}
+        {/* Holographic Merch Cards Grid — IMAGE + TITLE ONLY, hugging each image's exact aspect ratio */}
         <section className="space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#D8E3F2] pb-3">
-            <div>
-              <h2
-                className="text-3xl uppercase tracking-wider text-[#1B2C4E]"
-                style={{ fontFamily: "'Bebas Neue', sans-serif" }}
-              >
-                The Collection
-              </h2>
-              <p className="text-xs text-[#232F3E]/70">
-                Every card frame is tailored directly to its merchandise photo dimensions.
-              </p>
-            </div>
+            <h2
+              className="text-3xl uppercase tracking-wider text-[#1B2C4E]"
+              style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+            >
+              The Collection
+            </h2>
             <span className="text-xs font-bold uppercase tracking-wider text-red-600 flex items-center gap-1">
-              <Flame className="h-3.5 w-3.5" /> Selling Out Before Doors Open
+              <Flame className="h-3.5 w-3.5" /> Exclusive Event-Day Drop
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
-            {SHOP_ITEMS.map((item) => {
-              const discountPct = Math.round(
-                ((item.originalPriceInr - item.priceInr) / item.originalPriceInr) * 100
-              );
-              const stockRemainingPct = Math.max(
-                8,
-                Math.round((item.stockLeft / item.stockTotal) * 100)
-              );
-
-              return (
-                <article
-                  key={item.id}
-                  className="bg-white border border-[#D8E3F2] rounded-3xl p-4 sm:p-5 shadow-sm hover:shadow-xl hover:shadow-[#1B2C4E]/10 transition-shadow flex flex-col gap-4"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
+            {SHOP_ITEMS.map((item) => (
+              <article
+                key={item.id}
+                className="bg-white border border-[#D8E3F2] rounded-3xl p-4 shadow-sm hover:shadow-xl hover:shadow-[#1B2C4E]/10 transition-shadow flex flex-col gap-3.5"
+              >
+                <HoloCard
+                  tilt={12}
+                  foil={0.62}
+                  aspectRatio={`${item.width} / ${item.height}`}
+                  className="w-full"
                 >
-                  {/* HoloCard container matches exact natural image ratio + compact header/footer padding */}
-                  <HoloCard
-                    tilt={12}
-                    foil={0.62}
-                    aspectRatio={`${item.width} / ${item.height}`}
-                    className="w-full"
+                  <div
+                    className="size-full p-2"
+                    style={{ background: item.tone }}
                   >
-                    <div
-                      className="flex size-full flex-col p-2.5 sm:p-3"
-                      style={{ background: item.tone, color: item.ink }}
-                    >
-                      <div className="relative z-10 flex items-center justify-between gap-2 pb-2 text-[11px] font-bold uppercase tracking-wider">
-                        <span className="rounded-full bg-[#1B2C4E] px-2.5 py-0.5 text-[10px] text-white">
-                          {item.badge}
-                        </span>
-                        <span className="font-mono tabular-nums opacity-85">No. {item.codeNo}</span>
-                      </div>
-
-                      <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-white/60">
-                        <img
-                          data-holo-window
-                          src={item.image}
-                          alt={item.alt}
-                          draggable={false}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-
-                      <div className="relative z-10 flex items-baseline justify-between gap-2 pt-2 text-[11px] font-semibold">
-                        <span className="truncate">{item.tagline}</span>
-                        <span className="shrink-0 tabular-nums opacity-80">
-                          of {item.stockTotal}
-                        </span>
-                      </div>
-                    </div>
-                  </HoloCard>
-
-                  {/* Merch details & FOMO bar */}
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-lg font-black text-[#1B2C4E] leading-tight">
-                          {item.name}
-                        </h3>
-                        <p className="text-xs text-[#232F3E]/75 mt-1 leading-relaxed">
-                          {item.description}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-xl font-black text-[#1B2C4E]">₹{item.priceInr}</p>
-                        <p className="text-[11px] text-[#8A9EBC] line-through">
-                          ₹{item.originalPriceInr}
-                        </p>
-                        <span className="inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-black text-emerald-700">
-                          -{discountPct}%
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Scarcity Progress Bar */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span className="text-red-600">{item.fomoLabel}</span>
-                        <span className="text-[#8A9EBC] tabular-nums">
-                          {item.stockLeft}/{item.stockTotal} left
-                        </span>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-[#D8E3F2] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-red-500 to-amber-500"
-                          style={{ width: `${stockRemainingPct}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {isShopOpen ? (
-                      <button
-                        type="button"
-                        onClick={() => scrollToOrderForm(item.id)}
-                        className="w-full rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] py-2.5 text-xs font-bold uppercase tracking-wider text-white transition"
-                      >
-                        Select &amp; Reserve — ₹{item.priceInr}
-                      </button>
-                    ) : (
-                      <div className="w-full rounded-xl bg-[#D8E3F2]/70 py-2.5 text-center text-[11px] font-bold uppercase tracking-wider text-[#1B2C4E]/75 flex items-center justify-center gap-1.5">
-                        <Lock className="h-3 w-3" /> Ordering Opens on Event Day
-                      </div>
-                    )}
+                    <img
+                      data-holo-window
+                      src={item.image}
+                      alt={item.alt}
+                      draggable={false}
+                      className="size-full rounded-xl object-cover"
+                    />
                   </div>
-                </article>
-              );
-            })}
+                </HoloCard>
+
+                <h3 className="text-lg font-black text-[#1B2C4E] text-center leading-tight px-1">
+                  {item.name}
+                </h3>
+
+                {isShopOpen && (
+                  <button
+                    type="button"
+                    onClick={() => scrollToOrderForm(item.id)}
+                    className="w-full rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] py-2.5 text-xs font-bold uppercase tracking-wider text-white transition"
+                  >
+                    Select &amp; Order
+                  </button>
+                )}
+              </article>
+            ))}
           </div>
         </section>
 
-        {/* Order Section: Sealed 3D Popup Letter + Website-Matched Order Registration Form */}
+        {/* Order Section: Sealed 3D Popup Letter + Complete Registration Form with QR, Screenshot Upload & UTR */}
         <section id="shop-order-section" className="scroll-mt-24 space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <h2
               className="text-4xl uppercase tracking-wider text-[#1B2C4E]"
               style={{ fontFamily: "'Bebas Neue', sans-serif" }}
             >
-              Reserve Your Event-Day Merch
+              Reserve Your Merch
             </h2>
-            <p className="text-xs sm:text-sm text-[#232F3E]/75">
-              Break the seal on your official AWS SBG drop letter below, then lock your order with
-              Google Sign-In to receive your payment QR and order code.
-            </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Interactive 3D SealedPopupLetter */}
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-5">
               <SealedPopupLetter
                 height="560px"
                 name="AWS SBG Shop"
@@ -402,8 +355,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                 headline={isShopOpen ? 'Your Loot Awaits' : 'Sealed Until Event Day'}
                 body={
                   isShopOpen
-                    ? 'Select your merchandise item in the form beside this letter and complete payment via QR.'
-                    : 'Merchandise preview is live! Ordering unlocks right on the day of AWS Student Community Day.'
+                    ? 'Sign in with Google, scan the QR, upload your payment screenshot & enter your UTR.'
+                    : 'Merchandise preview is live. Ordering unlocks on Event Day.'
                 }
                 onOpenChange={setLetterOpened}
               >
@@ -411,11 +364,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#1B2C4E]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1B2C4E]">
                     {isShopOpen ? 'Google Auth Required' : 'Preview Mode'}
                   </span>
-                  <p className="text-[11px] font-semibold text-[#1B2C4E] leading-snug">
-                    {isShopOpen
-                      ? 'Complete your item selection, name & registration number in the reservation form to reveal your payment QR.'
-                      : 'The shop is currently locked by admins and opens on Event Day.'}
-                  </p>
                   {isShopOpen && (
                     <button
                       type="button"
@@ -432,18 +380,18 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
               </SealedPopupLetter>
               {letterOpened && (
                 <p className="mt-2 text-center text-[11px] text-[#2B5797] font-semibold">
-                  Letter unsealed! Fill out the reservation form to claim your item.
+                  Letter unsealed! Complete the order form beside this letter.
                 </p>
               )}
             </div>
 
-            {/* Order Registration Form OR Locked Preview OR Confirmed QR Receipt */}
+            {/* Order Registration Form OR Locked Preview OR Confirmed Receipt */}
             <div
               id="shop-registration-form"
-              className="lg:col-span-6 bg-white border border-[#D8E3F2] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-6"
+              className="lg:col-span-7 bg-white border border-[#D8E3F2] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-6"
             >
               {!isShopOpen ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 py-10">
+                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 py-14">
                   <div className="h-14 w-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-700">
                     <Lock className="h-7 w-7" />
                   </div>
@@ -453,47 +401,29 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                   >
                     Shop Orders Locked Until Event Day
                   </h3>
-                  <p className="text-sm text-[#232F3E]/75 max-w-md leading-relaxed">
-                    You can browse every holographic merchandise card above right now. Submitting
-                    details and buying opens exclusively on the day of{' '}
-                    <strong>AWS Student Community Day Bhopal 2026</strong>.
-                  </p>
-                  <div className="w-full max-w-sm rounded-2xl bg-[#F8FAFD] border border-[#D8E3F2] p-4 text-xs text-left space-y-2">
+                  <div className="w-full max-w-sm rounded-2xl bg-[#F8FAFD] border border-[#D8E3F2] p-4 text-xs text-left space-y-1.5">
                     <p className="font-bold text-[#1B2C4E] uppercase tracking-wider text-[10px]">
-                      What You&apos;ll Need When It Opens
+                      Required When Orders Open
                     </p>
-                    <p className="text-[#232F3E]/80">• Google Account sign-in (mandatory)</p>
-                    <p className="text-[#232F3E]/80">• Name, Email &amp; Registration Number</p>
-                    <p className="text-[#232F3E]/80">• Item choice (dropdown) &amp; UPI QR payment</p>
+                    <p className="text-[#232F3E]/80">• Google Account sign-in</p>
+                    <p className="text-[#232F3E]/80">• Name, Email, Reg Number &amp; Item selection</p>
+                    <p className="text-[#232F3E]/80">• UPI QR Payment, Screenshot Upload &amp; UTR</p>
                   </div>
                 </div>
               ) : confirmedOrder ? (
                 <div className="space-y-5 text-center">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3.5 py-1 text-xs font-bold uppercase text-emerald-700">
-                    <CheckCircle2 className="h-4 w-4" /> Order Reserved!
+                    <CheckCircle2 className="h-4 w-4" /> Order Submitted for Verification
                   </div>
 
-                  <div>
-                    <h3
-                      className="text-3xl uppercase tracking-wider text-[#1B2C4E]"
-                      style={{ fontFamily: "'Bebas Neue', sans-serif" }}
-                    >
-                      Scan QR to Complete Payment
-                    </h3>
-                    <p className="text-xs text-[#232F3E]/75 mt-1">
-                      Pay exactly <strong>₹{confirmedOrder.totalInr}</strong> and show this order
-                      code at the AWS Merch Desk on Event Day.
-                    </p>
-                  </div>
-
-                  <div className="mx-auto w-56 rounded-2xl border-2 border-[#2B5797] bg-[#F8FAFD] p-3 shadow-md">
+                  <div className="mx-auto w-48 rounded-2xl border-2 border-[#2B5797] bg-[#F8FAFD] p-2.5 shadow-md">
                     <img
                       src={qrUrl}
                       alt="AWS SBG Payment QR Code"
                       className="w-full rounded-xl object-contain"
                     />
-                    <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-mono font-bold text-[#1B2C4E]">
-                      <QrCode className="h-3.5 w-3.5 text-[#2B5797]" /> {upiId}
+                    <p className="mt-1.5 flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#1B2C4E]">
+                      <QrCode className="h-3 w-3 text-[#2B5797]" /> {upiId}
                     </p>
                   </div>
 
@@ -512,11 +442,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-[#8A9EBC]">Item</span>
-                      <strong className="text-[#1B2C4E]">
-                        {confirmedOrder.itemName}
-                        {confirmedOrder.size ? ` (${confirmedOrder.size})` : ''} ×{' '}
-                        {confirmedOrder.quantity}
-                      </strong>
+                      <strong className="text-[#1B2C4E]">{confirmedOrder.itemName}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-[#8A9EBC]">Student</span>
@@ -524,11 +450,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                         {confirmedOrder.fullName} ({confirmedOrder.regNumber})
                       </strong>
                     </div>
-                    <div className="flex justify-between border-t border-[#D8E3F2] pt-1.5">
-                      <span className="text-[#8A9EBC]">Total Payable</span>
-                      <strong className="text-base text-emerald-700">
-                        ₹{confirmedOrder.totalInr}
+                    <div className="flex justify-between">
+                      <span className="text-[#8A9EBC]">UTR / Txn Ref</span>
+                      <strong className="font-mono text-[#1B2C4E]">
+                        {confirmedOrder.transactionRef}
                       </strong>
+                    </div>
+                    <div className="flex justify-between border-t border-[#D8E3F2] pt-1.5">
+                      <span className="text-[#8A9EBC]">Status</span>
+                      <strong className="uppercase text-amber-700">{confirmedOrder.status}</strong>
                     </div>
                   </div>
 
@@ -537,7 +467,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                     onClick={() => setConfirmedOrder(null)}
                     className="w-full rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] py-2.5 text-xs font-bold uppercase tracking-wider text-white transition"
                   >
-                    Order Another Item
+                    Place Another Order
                   </button>
                 </div>
               ) : (
@@ -549,10 +479,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                     >
                       Merchandise Order Form
                     </h3>
-                    <p className="text-xs text-[#232F3E]/75">
-                      Google sign-in is required. After submitting, your payment QR code appears
-                      instantly.
-                    </p>
                   </div>
 
                   {authErr && (
@@ -564,10 +490,9 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                   {authLoading ? (
                     <p className="text-xs text-[#2B5797] font-semibold">Checking Google session...</p>
                   ) : !user ? (
-                    <div className="rounded-2xl bg-[#F8FAFD] border border-[#D8E3F2] p-5 text-center space-y-4">
+                    <div className="rounded-2xl bg-[#F8FAFD] border border-[#D8E3F2] p-6 text-center space-y-4">
                       <p className="text-xs text-[#232F3E]/80">
-                        Sign in with Google to unlock the merchandise order form and tie your order
-                        to your verified account.
+                        Sign in with Google to access the merchandise order form.
                       </p>
                       <button
                         type="button"
@@ -647,74 +572,110 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                         >
                           {SHOP_ITEMS.map((item) => (
                             <option key={item.id} value={item.id}>
-                              {item.name} — ₹{item.priceInr} ({item.stockLeft} left)
+                              {item.name}
                             </option>
                           ))}
                         </select>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
+                      {/* Payment QR + Screenshot Upload + UTR Verification */}
+                      <div className="rounded-2xl border border-[#2B5797]/30 bg-[#F8FAFD] p-4 space-y-4">
+                        <div className="flex flex-col sm:flex-row items-center gap-4">
+                          <div className="w-36 shrink-0 rounded-xl border border-[#D8E3F2] bg-white p-2 shadow-sm">
+                            <img
+                              src={qrUrl}
+                              alt="AWS SBG Payment QR Code"
+                              className="w-full rounded-lg object-contain"
+                            />
+                          </div>
+                          <div className="space-y-2 text-center sm:text-left">
+                            <p className="text-xs font-bold uppercase tracking-wider text-[#2B5797] flex items-center justify-center sm:justify-start gap-1.5">
+                              <QrCode className="h-4 w-4" /> Scan &amp; Pay via UPI
+                            </p>
+                            <p className="font-mono text-xs font-black text-[#1B2C4E] bg-white border border-[#D8E3F2] rounded-lg px-2.5 py-1 inline-block">
+                              {upiId}
+                            </p>
+                            <p className="text-[11px] text-[#475569]">
+                              Upload the payment receipt screenshot (with UTR visible) and enter the
+                              exact UTR below for verification.
+                            </p>
+                          </div>
+                        </div>
+
                         <div className="space-y-1">
                           <label className="text-[11px] font-bold uppercase text-[#1B2C4E]">
-                            Quantity
+                            UPI Transaction ID / UTR *
                           </label>
-                          <select
-                            value={quantity}
-                            onChange={(e) => setQuantity(Number(e.target.value))}
-                            className="w-full rounded-xl bg-[#F8FAFD] border border-[#8A9EBC]/50 px-3.5 py-2.5 text-xs font-semibold text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
-                          >
-                            {[1, 2, 3, 4, 5].map((n) => (
-                              <option key={n} value={n}>
-                                {n}
-                              </option>
-                            ))}
-                          </select>
+                          <input
+                            required
+                            value={transactionRef}
+                            onChange={(e) => setTransactionRef(e.target.value.toUpperCase())}
+                            placeholder="e.g., 432918273645"
+                            className="w-full rounded-xl bg-white border border-[#8A9EBC]/50 px-3.5 py-2.5 text-xs font-mono uppercase text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
+                          />
                         </div>
 
-                        {selectedItem.sizes ? (
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-bold uppercase text-[#1B2C4E]">
-                              Size
-                            </label>
-                            <select
-                              value={size}
-                              onChange={(e) => setSize(e.target.value)}
-                              className="w-full rounded-xl bg-[#F8FAFD] border border-[#8A9EBC]/50 px-3.5 py-2.5 text-xs font-semibold text-[#1B2C4E] focus:border-[#2B5797] focus:outline-none"
-                            >
-                              {selectedItem.sizes.map((s) => (
-                                <option key={s} value={s}>
-                                  {s}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        ) : (
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-bold uppercase text-[#1B2C4E]">
-                              Total Amount
-                            </label>
-                            <div className="rounded-xl bg-[#D8E3F2]/50 border border-[#D8E3F2] px-3.5 py-2.5 text-sm font-black text-[#1B2C4E]">
-                              ₹{orderTotalInr}
+                        <div className="space-y-2">
+                          <label className="text-[11px] font-bold uppercase text-[#1B2C4E] block">
+                            Upload Payment Screenshot *
+                          </label>
+
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={handleProofUpload}
+                            className="hidden"
+                          />
+
+                          {proofUrl ? (
+                            <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-2.5">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <img
+                                  src={proofUrl}
+                                  alt="Uploaded payment proof"
+                                  className="h-12 w-12 rounded-lg object-cover border border-[#D8E3F2] shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold text-emerald-800">
+                                    {proofFileName || 'Payment screenshot uploaded'}
+                                  </p>
+                                  <p className="text-[10px] text-emerald-700">Ready for verification</p>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={handleRemoveProof}
+                                className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-700 shrink-0"
+                                title="Remove screenshot"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
                             </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {selectedItem.sizes && (
-                        <div className="flex items-center justify-between rounded-xl bg-[#D8E3F2]/40 px-4 py-2.5 text-xs font-bold text-[#1B2C4E]">
-                          <span>Total Payable</span>
-                          <span className="text-base font-black">₹{orderTotalInr}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={uploadingProof}
+                              onClick={() => fileInputRef.current?.click()}
+                              className="w-full flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#8A9EBC]/70 hover:border-[#2B5797] bg-white px-4 py-5 text-xs font-semibold text-[#1B2C4E] transition disabled:opacity-60"
+                            >
+                              <Upload className="h-5 w-5 text-[#2B5797]" />
+                              <span>
+                                {uploadingProof
+                                  ? 'Uploading screenshot...'
+                                  : 'Click to upload PNG, JPG, or WEBP (max 5 MB)'}
+                              </span>
+                            </button>
+                          )}
                         </div>
-                      )}
+                      </div>
 
                       <button
                         type="submit"
-                        disabled={submitting}
+                        disabled={submitting || uploadingProof}
                         className="w-full rounded-xl bg-[#2B5797] hover:bg-[#1B2C4E] disabled:opacity-60 py-3.5 text-xs font-black uppercase tracking-wider text-white shadow-md transition"
                       >
-                        {submitting
-                          ? 'Reserving Your Merch...'
-                          : `Reserve Order & Show Payment QR — ₹${orderTotalInr}`}
+                        {submitting ? 'Submitting Order...' : 'Submit Order for Verification'}
                       </button>
                     </form>
                   )}
@@ -734,10 +695,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                               <span className="font-mono font-bold text-[#2B5797]">
                                 {o.orderCode}
                               </span>{' '}
-                              — {o.itemName} × {o.quantity}
+                              — {o.itemName}
                             </div>
                             <span className="shrink-0 font-bold uppercase text-[10px] text-[#8A9EBC]">
-                              {o.status} • ₹{o.totalInr}
+                              {o.status}
                             </span>
                           </div>
                         ))}

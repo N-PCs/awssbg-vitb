@@ -16,6 +16,7 @@ import { checkRateLimit } from './_lib/rateLimit.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import { getShopItemById } from '../src/shared/shopCatalog.js';
 import type { ShopOrderStatus } from '../src/shared/types.js';
+import { isValidCloudinaryProofUrl } from '../src/shared/validators.js';
 
 const VALID_STATUSES: readonly ShopOrderStatus[] = [
   'pending',
@@ -89,9 +90,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const fullName = String(body.fullName || '').trim();
     const regNumber = String(body.regNumber || '').trim().toUpperCase();
     const itemId = String(body.itemId || '').trim();
-    const size = String(body.size || '').trim().toUpperCase().slice(0, 12);
-    const quantityRaw = Number.parseInt(String(body.quantity ?? '1'), 10);
-    const quantity = Number.isFinite(quantityRaw) ? Math.min(10, Math.max(1, quantityRaw)) : 1;
+    const transactionRef = String(body.transactionRef || '').trim().toUpperCase().slice(0, 80);
+    const paymentProofUrl = String(body.paymentProofUrl || '').trim().slice(0, 500);
+    const paymentProofPublicId = String(body.paymentProofPublicId || '').trim().slice(0, 200);
 
     if (fullName.length < 2 || fullName.length > 100) {
       return sendError(res, 400, 'Please enter your full name (2-100 characters).');
@@ -104,11 +105,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!item) {
       return sendError(res, 400, 'Please select a valid merchandise item.');
     }
-    if (item.sizes && item.sizes.length > 0 && !item.sizes.includes(size)) {
-      return sendError(res, 400, `Please choose a valid size for ${item.name} (${item.sizes.join(', ')}).`);
+
+    if (!transactionRef || transactionRef.length < 6) {
+      return sendError(res, 400, 'Please enter a valid UPI Transaction ID / UTR.');
+    }
+    if (!isValidCloudinaryProofUrl(paymentProofUrl)) {
+      return sendError(
+        res,
+        400,
+        'Please upload your payment screenshot before submitting.'
+      );
     }
 
-    const totalInr = item.priceInr * quantity;
     const orderCode = makeOrderCode();
 
     const { data, error } = await supabase
@@ -120,10 +128,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         reg_number: regNumber,
         item_id: item.id,
         item_name: item.name,
-        quantity,
-        size: item.sizes ? size : '',
-        unit_price_inr: item.priceInr,
-        total_inr: totalInr,
+        quantity: 1,
+        size: '',
+        unit_price_inr: 0,
+        total_inr: 0,
+        transaction_ref: transactionRef,
+        payment_proof_url: paymentProofUrl,
+        payment_proof_public_id: paymentProofPublicId,
         status: 'pending',
         notes: '',
       })
