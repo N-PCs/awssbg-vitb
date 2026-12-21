@@ -396,85 +396,85 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           ))}
         </section>
 
-        {/* STRICT GUARD: SocialCard-inspired mauve/lavender invitation with real AWS logo & dark blue text */}
-        {isShopOpen && (
-          <section id="shop-letter-section" className="scroll-mt-24 flex justify-center pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setFormOpen(false);
-                setInvitationOpen(true);
+        {/* SocialCard-inspired mauve/lavender invitation with real AWS logo & dark blue text (always tappable for preview; form strictly locked when closed) */}
+        <section id="shop-letter-section" className="scroll-mt-24 flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              setFormOpen(false);
+              setInvitationOpen(true);
+            }}
+            onPointerMove={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              e.currentTarget.style.setProperty('--shine-x', `${((e.clientX - r.left) / r.width) * 100}%`);
+              e.currentTarget.style.setProperty('--shine-y', `${((e.clientY - r.top) / r.height) * 100}%`);
+            }}
+            onPointerLeave={(e) => {
+              e.currentTarget.style.removeProperty('--shine-x');
+              e.currentTarget.style.removeProperty('--shine-y');
+            }}
+            className="group relative flex w-full max-w-md aspect-[16/10] flex-col justify-between overflow-hidden rounded-3xl border border-white/50 bg-[linear-gradient(145deg,#EEE6FA_0%,#DCCEF2_46%,#C7B5E6_100%)] p-6 sm:p-8 text-left text-[#1B2C4E] shadow-[0_20px_42px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-1px_0_rgba(27,44,78,0.16)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_28px_52px_-16px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(27,44,78,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer"
+          >
+            {/* Hairline top specular lip */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
+            />
+            {/* Subtle directional satin sheen */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(122deg,rgba(255,255,255,0)_18%,rgba(255,255,255,0.34)_39%,rgba(255,255,255,0.08)_49%,rgba(255,255,255,0)_64%)]"
+            />
+            {/* Pointer-reactive surface reflection (no glow, no loop) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              style={{
+                background:
+                  'radial-gradient(280px circle at var(--shine-x, 50%) var(--shine-y, 20%), rgba(255,255,255,0.34), rgba(255,255,255,0) 68%)',
               }}
-              onPointerMove={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                e.currentTarget.style.setProperty('--shine-x', `${((e.clientX - r.left) / r.width) * 100}%`);
-                e.currentTarget.style.setProperty('--shine-y', `${((e.clientY - r.top) / r.height) * 100}%`);
-              }}
-              onPointerLeave={(e) => {
-                e.currentTarget.style.removeProperty('--shine-x');
-                e.currentTarget.style.removeProperty('--shine-y');
-              }}
-              className="group relative flex w-full max-w-md aspect-[16/10] flex-col justify-between overflow-hidden rounded-3xl border border-white/50 bg-[linear-gradient(145deg,#EEE6FA_0%,#DCCEF2_46%,#C7B5E6_100%)] p-6 sm:p-8 text-left text-[#1B2C4E] shadow-[0_20px_42px_-16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-1px_0_rgba(27,44,78,0.16)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_28px_52px_-16px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(27,44,78,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer"
-            >
-              {/* Hairline top specular lip */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
-              />
-              {/* Subtle directional satin sheen */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[linear-gradient(122deg,rgba(255,255,255,0)_18%,rgba(255,255,255,0.34)_38%,rgba(255,255,255,0.08)_48%,rgba(255,255,255,0)_64%)]"
-              />
-              {/* Pointer-reactive surface reflection (no glow, no loop) */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                style={{
-                  background:
-                    'radial-gradient(280px circle at var(--shine-x, 50%) var(--shine-y, 20%), rgba(255,255,255,0.34), rgba(255,255,255,0) 68%)',
-                }}
-              />
-              {/* Giant blurred AWS logo watermark in bottom-right matching SocialCard */}
+            />
+            {/* Giant blurred AWS logo watermark in bottom-right matching SocialCard */}
+            <img
+              src="/favicon.png"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="pointer-events-none absolute -bottom-10 -right-10 h-52 w-52 sm:h-64 sm:w-64 rounded-full object-contain opacity-[0.14] blur-[2px] transition-transform duration-500 ease-out group-hover:scale-105"
+            />
+
+            {/* Top-left frosted glass tile with real AWS SBG logo */}
+            <div className="relative z-10 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center overflow-hidden rounded-2xl border border-white/70 bg-white/60 backdrop-blur-md shadow-[0_2px_8px_rgba(27,44,78,0.08)]">
               <img
                 src="/favicon.png"
-                alt=""
-                aria-hidden="true"
+                alt="AWS SBG Logo"
                 draggable={false}
-                className="pointer-events-none absolute -bottom-10 -right-10 h-52 w-52 sm:h-64 sm:w-64 rounded-full object-contain opacity-[0.14] blur-[2px] transition-transform duration-500 ease-out group-hover:scale-105"
+                className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-contain"
               />
+            </div>
 
-              {/* Top-left frosted glass tile with real AWS SBG logo */}
-              <div className="relative z-10 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center overflow-hidden rounded-2xl border border-white/70 bg-white/60 backdrop-blur-md shadow-[0_2px_8px_rgba(27,44,78,0.08)]">
-                <img
-                  src="/favicon.png"
-                  alt="AWS SBG Logo"
-                  draggable={false}
-                  className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-contain"
-                />
-              </div>
-
-              {/* Bottom-left crisp dark blue typography */}
-              <div className="relative z-10 min-w-0 space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#2B5797]">
-                  SHOP OUR MERCHANDISE
-                </p>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#1B2C4E]">
-                  Open Your Merch Invitation
-                </h2>
-                <p className="text-xs sm:text-sm font-semibold text-[#1B2C4E]/75">
-                  {selectedItems.length > 0
+            {/* Bottom-left crisp dark blue typography */}
+            <div className="relative z-10 min-w-0 space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#2B5797]">
+                SHOP OUR MERCHANDISE
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#1B2C4E]">
+                Open Your Merch Invitation
+              </h2>
+              <p className="text-xs sm:text-sm font-semibold text-[#1B2C4E]/75">
+                {isShopOpen
+                  ? selectedItems.length > 0
                     ? `${selectedItems.length} item${selectedItems.length > 1 ? 's' : ''} selected • Tap to continue`
-                    : 'Tap to open & shop our merch'}
-                </p>
-              </div>
-            </button>
-          </section>
-        )}
+                    : 'Tap to open & shop our merch'
+                  : 'Tap to open & preview • Opens on Event Day'}
+              </p>
+            </div>
+          </button>
+        </section>
       </main>
 
-      {/* Fullscreen Popup rising from the bottom — hosts both the 3D Sealed Letter AND the Order Form inside */}
-      {isShopOpen && invitationOpen && (
+      {/* Fullscreen Popup rising from the bottom — hosts the 3D Sealed Letter (and Order Form strictly when isShopOpen) */}
+      {invitationOpen && (
         <div
           role="dialog"
           aria-modal="true"
@@ -502,7 +502,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
 
           {/* Close & Back controls */}
           <div className="fixed top-4 right-4 z-[100] flex items-center gap-2">
-            {formOpen && (
+            {isShopOpen && formOpen && (
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
@@ -524,7 +524,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             </button>
           </div>
 
-          {!formOpen ? (
+          {!isShopOpen || !formOpen ? (
             <div className="relative z-10 flex-1 w-full h-[100dvh]">
               <SealedPopupLetter
                 height="100dvh"
@@ -532,24 +532,42 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                 fullscreen
                 name="AWS SBG Shop"
                 issue="Event Day · 24 Dec 2026"
-                eyebrow="Christmas Drop"
+                eyebrow={isShopOpen ? 'Christmas Drop' : 'Christmas Drop · Preview'}
                 headline="Shop Our Merch"
-                body="Open the order form inside to pick one or multiple items."
+                body={
+                  isShopOpen
+                    ? 'Open the order form inside to pick one or multiple items.'
+                    : 'Merch orders open on Event Day — stay tuned!'
+                }
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmedOrder(null);
-                    setFormOpen(true);
-                  }}
-                  className="rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] px-6 py-3 text-xs font-black uppercase tracking-wider text-white shadow-xl transition"
-                >
-                  Open Order Form →
-                </button>
-                {selectedItems.length > 0 && (
-                  <p className="mt-2 text-[11px] font-bold text-[#2B5797]">
-                    {selectedItems.length} item{selectedItems.length > 1 ? 's' : ''} ready in bag
-                  </p>
+                {isShopOpen ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmedOrder(null);
+                        setFormOpen(true);
+                      }}
+                      className="rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] px-6 py-3 text-xs font-black uppercase tracking-wider text-white shadow-xl transition"
+                    >
+                      Open Order Form →
+                    </button>
+                    {selectedItems.length > 0 && (
+                      <p className="mt-2 text-[11px] font-bold text-[#2B5797]">
+                        {selectedItems.length} item{selectedItems.length > 1 ? 's' : ''} ready in bag
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="inline-flex items-center gap-2 rounded-xl border border-[#1B2C4E]/15 bg-[#1B2C4E] px-5 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg">
+                      <Lock className="h-3.5 w-3.5 text-[#93C5FD]" />
+                      Registration Not Opened Yet
+                    </div>
+                    <p className="mt-2 text-[11px] font-semibold text-[#1B2C4E]/75">
+                      See you on Event Day — 24 Dec 2026
+                    </p>
+                  </>
                 )}
               </SealedPopupLetter>
             </div>
