@@ -461,11 +461,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             ))}
           </div>
 
-          <div className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[#2B5797]/55 bg-[#0F1B33] text-[#F8FAFD] p-6 sm:p-8 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.85)] space-y-5">
+          <div className="relative z-10 w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-3xl border border-[#2B5797]/55 bg-[#0F1B33] text-[#F8FAFD] p-4 sm:p-6 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.85)] space-y-3.5">
             <div className="flex items-center justify-between gap-3">
               <h3
                 id="shop-form-modal-title"
-                className="text-3xl uppercase tracking-wider text-white"
+                className="text-2xl sm:text-3xl uppercase tracking-wider text-white leading-none"
                 style={{ fontFamily: "'Bebas Neue', sans-serif" }}
               >
                 Shop Our Merch
@@ -474,7 +474,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                 type="button"
                 onClick={() => setFormOpen(false)}
                 aria-label="Close order form"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -564,8 +564,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmitOrder} className="space-y-4">
-                    <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2 text-xs">
+                  <form onSubmit={handleSubmitOrder} className="space-y-3.5">
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-3 py-1.5 text-xs">
                       <span className="truncate font-semibold text-emerald-200">{user.email}</span>
                       <button
                         type="button"
@@ -577,214 +577,214 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                     </div>
 
                     {formErr && (
-                      <p className="rounded-xl bg-red-500/15 border border-red-400/35 p-3 text-xs text-red-200">
+                      <p className="rounded-xl bg-red-500/15 border border-red-400/35 p-2.5 text-xs text-red-200">
                         {formErr}
                       </p>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                          Full Name *
-                        </label>
-                        <input
-                          required
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="Your full name"
-                          className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                          Registration Number *
-                        </label>
-                        <input
-                          required
-                          value={regNumber}
-                          onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
-                          placeholder="e.g., 24BCE10303"
-                          className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-mono uppercase text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                        Email (Google Verified)
-                      </label>
-                      <input
-                        readOnly
-                        value={user.email}
-                        className="w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs text-[#94A3B8]"
-                      />
-                    </div>
-
-                    {/* Multi-Select Items Dropdown */}
-                    <div className="space-y-1.5 relative" ref={dropdownRef}>
-                      <label className="text-[11px] font-bold uppercase text-[#D8E3F2] block">
-                        Choose Items (Multiple Allowed) *
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setDropdownOpen((v) => !v)}
-                        className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-semibold text-white hover:border-[#60A5FA] transition"
-                      >
-                        <span className="truncate">
-                          {selectedItems.length === 0
-                            ? 'Select one or more items...'
-                            : `${selectedItems.length} item${selectedItems.length > 1 ? 's' : ''} selected`}
-                        </span>
-                        <ChevronDown
-                          className={`h-4 w-4 text-[#60A5FA] transition-transform ${
-                            dropdownOpen ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </button>
-
-                      {dropdownOpen && (
-                        <div className="absolute left-0 right-0 z-30 mt-1 rounded-xl border border-[#2B5797]/60 bg-[#0A1324] shadow-2xl overflow-hidden">
-                          {SHOP_ITEMS.map((item) => {
-                            const checked = selectedItemIds.includes(item.id);
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => toggleItem(item.id)}
-                                className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs transition ${
-                                  checked
-                                    ? 'bg-[#2B5797]/35 text-white font-bold'
-                                    : 'text-[#D8E3F2] hover:bg-white/5'
-                                }`}
-                              >
-                                <span className="flex items-center gap-2.5">
-                                  <span
-                                    className={`flex h-4 w-4 items-center justify-center rounded border ${
-                                      checked
-                                        ? 'border-[#60A5FA] bg-[#60A5FA] text-[#070D19]'
-                                        : 'border-white/30 bg-transparent'
-                                    }`}
-                                  >
-                                    {checked && <Check className="h-3 w-3 stroke-[3]" />}
-                                  </span>
-                                  <span>{item.name}</span>
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {selectedItems.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {selectedItems.map((item) => (
-                            <span
-                              key={item.id}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#2B5797]/30 border border-[#60A5FA]/40 px-2.5 py-1 text-[10px] font-bold text-[#E6EEF9]"
-                            >
-                              {item.name}
-                              <button
-                                type="button"
-                                onClick={() => toggleItem(item.id)}
-                                aria-label={`Remove ${item.name}`}
-                                className="hover:text-red-300"
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Payment QR + Screenshot Upload + UTR Verification */}
-                    <div className="rounded-2xl border border-[#2B5797]/40 bg-[#070D19] p-4 space-y-4">
-                      <div className="flex flex-col sm:flex-row items-center gap-4">
-                        <div className="w-32 shrink-0 rounded-xl bg-white p-2 shadow-sm">
-                          <img
-                            src={qrUrl}
-                            alt="AWS SBG Payment QR Code"
-                            className="w-full rounded-lg object-contain"
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                      {/* Left Column: Details & Multi-Item Dropdown */}
+                      <div className="space-y-3">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase text-[#D8E3F2]">
+                            Full Name *
+                          </label>
+                          <input
+                            required
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            placeholder="Your full name"
+                            className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3 py-2 text-xs text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
                           />
                         </div>
-                        <div className="space-y-1.5 text-center sm:text-left">
-                          <p className="text-xs font-bold uppercase tracking-wider text-[#60A5FA] flex items-center justify-center sm:justify-start gap-1.5">
-                            <QrCode className="h-4 w-4" /> Scan &amp; Pay via UPI
-                          </p>
-                          <p className="font-mono text-xs font-black text-[#070D19] bg-white rounded-lg px-2.5 py-1 inline-block">
-                            {upiId}
-                          </p>
+
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase text-[#D8E3F2]">
+                            Registration Number *
+                          </label>
+                          <input
+                            required
+                            value={regNumber}
+                            onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
+                            placeholder="e.g., 24BCE10303"
+                            className="w-full rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3 py-2 text-xs font-mono uppercase text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase text-[#D8E3F2]">
+                            Email (Google Verified)
+                          </label>
+                          <input
+                            readOnly
+                            value={user.email}
+                            className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-xs text-[#94A3B8]"
+                          />
+                        </div>
+
+                        {/* Multi-Select Items Dropdown */}
+                        <div className="space-y-1.5 relative" ref={dropdownRef}>
+                          <label className="text-[10px] font-bold uppercase text-[#D8E3F2] block">
+                            Choose Items (Multiple Allowed) *
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setDropdownOpen((v) => !v)}
+                            className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#070D19] border border-[#2B5797]/50 px-3 py-2 text-xs font-semibold text-white hover:border-[#60A5FA] transition"
+                          >
+                            <span className="truncate">
+                              {selectedItems.length === 0
+                                ? 'Select one or more items...'
+                                : `${selectedItems.length} item${selectedItems.length > 1 ? 's' : ''} selected`}
+                            </span>
+                            <ChevronDown
+                              className={`h-4 w-4 text-[#60A5FA] transition-transform ${
+                                dropdownOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+
+                          {dropdownOpen && (
+                            <div className="absolute left-0 right-0 z-30 mt-1 max-h-44 overflow-y-auto rounded-xl border border-[#2B5797]/60 bg-[#0A1324] shadow-2xl">
+                              {SHOP_ITEMS.map((item) => {
+                                const checked = selectedItemIds.includes(item.id);
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => toggleItem(item.id)}
+                                    className={`w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs transition ${
+                                      checked
+                                        ? 'bg-[#2B5797]/35 text-white font-bold'
+                                        : 'text-[#D8E3F2] hover:bg-white/5'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                        checked
+                                          ? 'border-[#60A5FA] bg-[#60A5FA] text-[#070D19]'
+                                          : 'border-white/30 bg-transparent'
+                                      }`}
+                                    >
+                                      {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                                    </span>
+                                    <span className="truncate">{item.name}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {selectedItems.length > 0 && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {selectedItems.map((item) => (
+                                <span
+                                  key={item.id}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#2B5797]/30 border border-[#60A5FA]/40 px-2 py-0.5 text-[10px] font-bold text-[#E6EEF9]"
+                                >
+                                  {item.name}
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleItem(item.id)}
+                                    aria-label={`Remove ${item.name}`}
+                                    className="hover:text-red-300"
+                                  >
+                                    <X className="h-2.5 w-2.5" />
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-bold uppercase text-[#D8E3F2]">
-                          UPI Transaction ID / UTR *
-                        </label>
-                        <input
-                          required
-                          value={transactionRef}
-                          onChange={(e) => setTransactionRef(e.target.value.toUpperCase())}
-                          placeholder="e.g., 432918273645"
-                          className="w-full rounded-xl bg-[#0F1B33] border border-[#2B5797]/50 px-3.5 py-2.5 text-xs font-mono uppercase text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
-                        />
-                      </div>
+                      {/* Right Column: Compact Payment QR + UTR + Screenshot Upload */}
+                      <div className="rounded-2xl border border-[#2B5797]/40 bg-[#070D19] p-3.5 space-y-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-24 shrink-0 rounded-xl bg-white p-1.5 shadow-sm">
+                            <img
+                              src={qrUrl}
+                              alt="AWS SBG Payment QR Code"
+                              className="w-full rounded-lg object-contain"
+                            />
+                          </div>
+                          <div className="space-y-1 min-w-0">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#60A5FA] flex items-center gap-1">
+                              <QrCode className="h-3.5 w-3.5 shrink-0" /> Scan &amp; Pay
+                            </p>
+                            <p className="font-mono text-[11px] font-black text-[#070D19] bg-white rounded-md px-2 py-0.5 inline-block break-all">
+                              {upiId}
+                            </p>
+                          </div>
+                        </div>
 
-                      <div className="space-y-2">
-                        <label className="text-[11px] font-bold uppercase text-[#D8E3F2] block">
-                          Payment Screenshot *
-                        </label>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          onChange={handleProofUpload}
-                          className="hidden"
-                        />
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase text-[#D8E3F2]">
+                            UPI Transaction ID / UTR *
+                          </label>
+                          <input
+                            required
+                            value={transactionRef}
+                            onChange={(e) => setTransactionRef(e.target.value.toUpperCase())}
+                            placeholder="e.g., 432918273645"
+                            className="w-full rounded-xl bg-[#0F1B33] border border-[#2B5797]/50 px-3 py-2 text-xs font-mono uppercase text-white placeholder-[#8A9EBC] focus:border-[#60A5FA] focus:outline-none"
+                          />
+                        </div>
 
-                        {proofUrl ? (
-                          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-2.5">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <img
-                                src={proofUrl}
-                                alt="Uploaded payment proof"
-                                className="h-12 w-12 rounded-lg object-cover border border-white/20 shrink-0"
-                              />
-                              <p className="truncate text-xs font-bold text-emerald-200">
-                                {proofFileName || 'Screenshot uploaded'}
-                              </p>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase text-[#D8E3F2] block">
+                            Payment Screenshot *
+                          </label>
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={handleProofUpload}
+                            className="hidden"
+                          />
+
+                          {proofUrl ? (
+                            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <img
+                                  src={proofUrl}
+                                  alt="Uploaded payment proof"
+                                  className="h-10 w-10 rounded-lg object-cover border border-white/20 shrink-0"
+                                />
+                                <p className="truncate text-[11px] font-bold text-emerald-200">
+                                  {proofFileName || 'Uploaded'}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={handleRemoveProof}
+                                className="p-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 shrink-0"
+                                title="Remove screenshot"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
                             </div>
+                          ) : (
                             <button
                               type="button"
-                              onClick={handleRemoveProof}
-                              className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 shrink-0"
-                              title="Remove screenshot"
+                              disabled={uploadingProof}
+                              onClick={() => fileInputRef.current?.click()}
+                              className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#2B5797]/70 hover:border-[#60A5FA] bg-[#0F1B33] px-3 py-3 text-[11px] font-semibold text-[#D8E3F2] transition disabled:opacity-60"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Upload className="h-4 w-4 text-[#60A5FA] shrink-0" />
+                              <span>
+                                {uploadingProof ? 'Uploading...' : 'Upload PNG/JPG/WEBP (max 5 MB)'}
+                              </span>
                             </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={uploadingProof}
-                            onClick={() => fileInputRef.current?.click()}
-                            className="w-full flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#2B5797]/70 hover:border-[#60A5FA] bg-[#0F1B33] px-4 py-4 text-xs font-semibold text-[#D8E3F2] transition disabled:opacity-60"
-                          >
-                            <Upload className="h-5 w-5 text-[#60A5FA]" />
-                            <span>
-                              {uploadingProof
-                                ? 'Uploading...'
-                                : 'Upload PNG, JPG, or WEBP (max 5 MB)'}
-                            </span>
-                          </button>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </div>
 
                     <button
                       type="submit"
                       disabled={submitting || uploadingProof}
-                      className="w-full rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] disabled:opacity-60 py-3.5 text-xs font-black uppercase tracking-wider text-[#070D19] shadow-md transition"
+                      className="w-full rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] disabled:opacity-60 py-3 text-xs font-black uppercase tracking-wider text-[#070D19] shadow-md transition"
                     >
                       {submitting ? 'Submitting...' : 'Submit Order'}
                     </button>
