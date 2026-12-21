@@ -46,7 +46,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(html).toContain('AWS Student');
     expect(html).toContain('Community Day');
     expect(html).toContain('₹249');
-    expect(html).toContain('Register for Event');
+    expect(html).toContain('SHOP MERCH');
     expect(html).toContain('Book Ticket &amp; Check Status');
     expect(html).toContain('Sponsor');
     expect(html).toContain('Submit Sponsorship Inquiry');

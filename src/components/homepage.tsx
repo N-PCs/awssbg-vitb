@@ -357,10 +357,10 @@ const Homepage: React.FC<HomepageProps> = ({
             <div className="mt-6 sm:mt-9 flex items-center justify-center">
               <button
                 type="button"
-                onClick={() => onNavigate("community-day")}
+                onClick={() => onNavigate("shop")}
                 className="inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-full bg-[#1B2C4E] dark:bg-[#2B5797] hover:bg-[#2B5797] dark:hover:bg-[#3B82F6] text-[#F8FAFD] text-xs sm:text-sm font-bold uppercase tracking-[0.1em] shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 whitespace-nowrap"
               >
-                <span>Register for Event</span>
+                <span>SHOP MERCH</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
                 </svg>
