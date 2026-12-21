@@ -65,7 +65,7 @@ const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({
     badge: isShopOpen ? 'SHOP LIVE' : 'EVENT DAY DROP',
     title: 'AWS Merch Drop',
     body: '',
-    ctaLabel: isShopOpen ? 'Enter Merch Shop' : 'Preview Merch Drop',
+    ctaLabel: isShopOpen ? 'Shop Our Merch' : 'Shop Our Merch',
     ctaTarget: 'shop',
     isShop: true,
   };

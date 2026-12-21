@@ -263,7 +263,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     );
     expect(bannerHtml).toContain('Official AWS SBG');
     expect(bannerHtml).toContain('Merch Drop');
-    expect(bannerHtml).toContain('Preview Merch Drop');
+    expect(bannerHtml).toContain('Shop Our Merch');
   });
 
   it('renders SponsorSection with all 4 sponsorship tiers', () => {
@@ -381,12 +381,15 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const shopClosedHtml = renderToString(
       <ShopPage settings={{ ...settings, isShopOpen: false }} onNavigate={() => { }} />
     );
-    expect(shopClosedHtml).toContain('AWS SBG');
+    expect(shopClosedHtml).toContain('Shop Our');
     expect(shopClosedHtml).toContain('AWS Desk Mat');
+    expect(shopClosedHtml).toContain('/goodies/keychain.png');
+    expect(shopClosedHtml).not.toContain('keychain.jpeg');
     expect(shopClosedHtml).not.toContain('AWS Varsity Jacket');
     expect(shopClosedHtml).not.toContain('38%');
     expect(shopClosedHtml).not.toContain('qr.jpeg');
     expect(shopClosedHtml).not.toContain('shop-order-section');
+    expect(shopClosedHtml).not.toContain('Reserve');
     expect(shopClosedHtml).toContain('Opens on Event Day');
 
     const shopAdminHtml = renderToString(

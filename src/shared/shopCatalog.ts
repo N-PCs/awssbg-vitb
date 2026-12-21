@@ -6,8 +6,12 @@ export interface ShopItem {
   /** Natural pixel dimensions so HoloCard box hugs the image cleanly */
   width: number;
   height: number;
+  /** 'cover' for full-bleed photos, 'contain' for studio product cutouts */
+  fit: 'cover' | 'contain';
   /** Deep black / midnight blue frame so rainbow holographic foil pops */
   tone: string;
+  /** Optional inner frame bg for cutout products */
+  imgBg: string;
   ink: string;
 }
 
@@ -19,7 +23,9 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'AWS Student Builder Group extended desk mat',
     width: 1600,
     height: 900,
-    tone: 'linear-gradient(145deg, #070D19 0%, #10213F 100%)',
+    fit: 'cover',
+    tone: 'linear-gradient(145deg, #070D19 0%, #102446 100%)',
+    imgBg: '#070D19',
     ink: '#F8FAFD',
   },
   {
@@ -29,7 +35,9 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'Black and blue AWS Student Builder Group mouse pad',
     width: 1448,
     height: 1086,
-    tone: 'linear-gradient(145deg, #05080F 0%, #0F274D 100%)',
+    fit: 'cover',
+    tone: 'linear-gradient(145deg, #050911 0%, #0F2B56 100%)',
+    imgBg: '#050911',
     ink: '#F8FAFD',
   },
   {
@@ -39,17 +47,21 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'Spiral-bound AWS Student Community Day notepad',
     width: 1199,
     height: 1312,
-    tone: 'linear-gradient(145deg, #091326 0%, #173463 100%)',
+    fit: 'cover',
+    tone: 'linear-gradient(145deg, #081224 0%, #173668 100%)',
+    imgBg: '#081224',
     ink: '#F8FAFD',
   },
   {
     id: 'aws-keychain',
     name: 'AWS Custom Keychain',
-    image: '/goodies/keychain.jpeg',
+    image: '/goodies/keychain.png',
     alt: 'AWS Student Builder Group VIT Bhopal custom keychain',
-    width: 1199,
-    height: 1312,
-    tone: 'linear-gradient(145deg, #060A14 0%, #132A4F 100%)',
+    width: 252,
+    height: 168,
+    fit: 'contain',
+    tone: 'linear-gradient(145deg, #060B15 0%, #162E57 100%)',
+    imgBg: '#FFFFFF',
     ink: '#F8FAFD',
   },
   {
@@ -59,7 +71,9 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'AWS Builder Community canvas tote bag',
     width: 208,
     height: 188,
+    fit: 'contain',
     tone: 'linear-gradient(145deg, #080E1B 0%, #142B52 100%)',
+    imgBg: '#E6E7EB',
     ink: '#F8FAFD',
   },
 ] as const;

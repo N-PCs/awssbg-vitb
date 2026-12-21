@@ -3,80 +3,31 @@
 import * as React from "react";
 
 /**
- * SealedPopupLetter
+ * SealedPopupLetter — AWS SBG Christmas Event-Day Edition
  *
- * Adapted for AWS Student Builder Group — VIT Bhopal Merchandise Shop.
- * Preserves the full CSS 3D hinged kraft envelope, wax seal crack, opening
- * sequence, pop-up paper layers, drag parallax, and "Look closer" camera —
- * styled to match the site's Navy / Ice Blue / Amber palette and supporting
- * arbitrary form content (such as the Shop order form & QR receipt).
+ * 100% self-contained CSS 3D hinged envelope with ZERO external image
+ * dependencies (no broken links ever!). Includes:
+ *   - Brushed deep-navy metallic envelope with gold foil trim
+ *   - Embossed crimson/gold Christmas wax seal stamped "AWS"
+ *   - Opening flap, sliding folded card, 3D pop-up snow hills, pine trees,
+ *     glowing Bhopal domes, gift boxes, twinkling golden stars
+ *   - Gentle animated falling Christmas snow inside the 3D scene
+ *   - Interactive drag tilt parallax & "Look closer" camera zoom
  */
 
 export type SealedPopupLetterProps = {
-  /** Any CSS length. Keep it definite: the scene sizes itself against it. */
   height?: number | string;
-  /** Printed on the card's cover and in the corner label. */
   name?: string;
-  /** Small line under the name on the cover. */
   issue?: string;
   eyebrow?: string;
   headline?: string;
   body?: string;
-  /** Optional custom content rendered on the lower half of the opened card. */
   children?: React.ReactNode;
-  /** Called with email when using the default built-in newsletter form. */
-  onSubscribe?: (email: string) => void | Promise<void>;
-  /** Called whenever open/closed state changes. */
   onOpenChange?: (opened: boolean) => void;
   className?: string;
 };
 
-export const SITE = "https://kedhar-components.pages.dev/sealed-popup-letter/";
-
-export const ART = {
-  sheet: { src: "sheet.webp", w: 1200, h: 758 },
-  kraft: "kraft.webp",
-  liner: "liner.webp",
-  seal: { src: "seal.webp", w: 514, h: 514 },
-  stars: [
-    { src: "star-0.webp", w: 120, h: 116 },
-    { src: "star-1.webp", w: 120, h: 119 },
-    { src: "star-2.webp", w: 120, h: 119 },
-    { src: "star-3.webp", w: 120, h: 120 },
-    { src: "star-4.webp", w: 120, h: 121 },
-  ],
-  layers: [
-    { src: "layer-hills.webp", w: 1400, h: 458, s: 0.04, x: 0.0, wf: 0.98, lift: 0.07 },
-    { src: "layer-houses.webp", w: 1400, h: 537, s: 0.12, x: 0.0, wf: 0.95, lift: 0 },
-    { src: "layer-quay.webp", w: 1500, h: 482, s: 0.22, x: 0.0, wf: 0.95, lift: 0 },
-  ],
-};
-
-const STARS: [number, number, number, number, number][] = [
-  [0.1, 0.12, 0.045, 0, 0.0],
-  [0.22, 0.3, 0.03, 1, 1.1],
-  [0.36, 0.09, 0.035, 2, 0.4],
-  [0.5, 0.2, 0.05, 3, 1.8],
-  [0.6, 0.06, 0.03, 4, 0.7],
-  [0.68, 0.27, 0.04, 1, 2.3],
-  [0.8, 0.1, 0.036, 0, 1.4],
-  [0.88, 0.3, 0.028, 2, 0.2],
-  [0.3, 0.17, 0.026, 3, 2.0],
-  [0.44, 0.33, 0.024, 4, 0.9],
-  [0.14, 0.4, 0.024, 3, 1.6],
-];
-
-// Website-matched AWS SBG palette
-const WALL_HI = "#2B5797";
-const WALL_LO = "#13223D";
-const INK = "#1B2C4E";
-const MUTED = "#475569";
-const PAPER = "#F8FAFD";
-const HARBOUR = "#1B2C4E";
-const GOLD = "#D97706";
-const ERROR = "#B91C1C";
-
-export const END = 4.3;
+export const END = 3.8;
 export const FOLD_OPEN = 54;
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -94,17 +45,17 @@ const spring = (x: number) => {
 export function pose(t: number) {
   return {
     crack: out3(t / 0.3),
-    flap: inOut((t - 0.15) / 0.6),
-    slide: inOut((t - 0.95) / 1.05),
-    exit: inOut((t - 1.95) / 0.8),
-    tip: inOut((t - 2.4) / 0.65),
-    open: inOut((t - 2.9) / 0.62),
+    flap: inOut((t - 0.15) / 0.58),
+    slide: inOut((t - 0.82) / 0.95),
+    exit: inOut((t - 1.7) / 0.72),
+    tip: inOut((t - 2.15) / 0.58),
+    open: inOut((t - 2.55) / 0.58),
     pop: [0, 1, 2].map((i) =>
-      Math.min(spring((t - 3.05 - i * 0.09) / 0.6), inOut((t - 2.9) / 0.62))
+      Math.min(spring((t - 2.7 - i * 0.08) / 0.55), inOut((t - 2.55) / 0.58))
     ),
-    stars: out3((t - 3.4) / 0.6),
-    copy: out3((t - 3.5) / 0.55),
-    chrome: out3((t - 3.75) / 0.5),
+    stars: out3((t - 3.05) / 0.5),
+    copy: out3((t - 3.1) / 0.48),
+    chrome: out3((t - 3.25) / 0.45),
   };
 }
 
@@ -121,7 +72,7 @@ export function layerTilt(phi: number, k: number) {
 }
 
 export function cardWidth(cw: number, ch: number) {
-  return Math.max(240, Math.min(ch * 0.66, cw * 0.86, 560));
+  return Math.max(230, Math.min(ch * 0.62, cw * 0.82, 500));
 }
 
 function tornEdge(
@@ -149,57 +100,127 @@ function tornEdge(
   return pts;
 }
 
+// Deterministic snowflake positions for smooth SSR-safe snow
+const SNOWFLAKES = Array.from({ length: 34 }, (_, i) => ({
+  id: i,
+  left: ((i * 29 + 7) % 98) + 1,
+  size: 2 + (i % 4) * 1.4,
+  dur: 6 + (i % 5) * 2.1,
+  delay: -((i * 1.37) % 10),
+  drift: (i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 7),
+  opacity: 0.35 + (i % 5) * 0.13,
+}));
+
+const STARS: [number, number, number, number][] = [
+  [0.12, 0.14, 14, 0.0],
+  [0.24, 0.28, 10, 0.9],
+  [0.37, 0.11, 12, 0.4],
+  [0.52, 0.19, 15, 1.5],
+  [0.64, 0.09, 11, 0.7],
+  [0.74, 0.26, 13, 2.0],
+  [0.84, 0.13, 12, 1.2],
+  [0.18, 0.4, 9, 1.7],
+  [0.89, 0.36, 9, 0.3],
+];
+
 const CSS =
-  ".spl-root{position:relative;width:100%;overflow:hidden;container-type:size;isolation:isolate;color:var(--spl-ink);font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;border-radius:24px}" +
+  ".spl-root{position:relative;width:100%;overflow:hidden;container-type:size;isolation:isolate;color:#F8FAFD;font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;user-select:none;-webkit-user-select:none;border-radius:24px;border:1px solid rgba(96,165,250,0.28);box-shadow:0 24px 64px -20px rgba(0,0,0,0.8)}" +
   ".spl-root *{box-sizing:border-box}" +
-  ".spl-root img{max-width:none;display:block;pointer-events:none;-webkit-user-drag:none}" +
-  ".spl-wall{position:absolute;inset:0;background:radial-gradient(115% 95% at 45% 32%,var(--spl-wall-hi) 0%,#1B2C4E 54%,var(--spl-wall-lo) 100%)}" +
-  ".spl-grain{position:absolute;inset:0;width:100%;height:100%;opacity:.12;mix-blend-mode:soft-light;pointer-events:none}" +
-  ".spl-stage{position:absolute;inset:0;touch-action:pan-y;cursor:grab}" +
+  ".spl-wall{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 25%,#1E3A6D 0%,#0E1B33 52%,#050A14 100%)}" +
+  ".spl-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}" +
+  ".spl-flake{position:absolute;top:-12px;border-radius:999px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,0.6);animation:spl-fall var(--dur) linear var(--delay) infinite}" +
+  "@keyframes spl-fall{0%{transform:translate3d(0,-10px,0);opacity:0}10%{opacity:var(--op)}85%{opacity:var(--op)}100%{transform:translate3d(var(--drift),620px,0);opacity:0}}" +
+  ".spl-stage{position:absolute;inset:0;touch-action:pan-y;cursor:grab;z-index:3}" +
   ".spl-stage[data-drag='1']{cursor:grabbing}" +
   ".spl-world,.spl-g{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}" +
-  ".spl-world{left:50%;top:50%}" +
+  ".spl-world{left:50%;top:50%;pointer-events:none}" +
   ".spl-face{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}" +
-  ".spl-world{pointer-events:none}" +
-  ".spl-g[data-live='1'] button,.spl-g[data-live='1'] input,.spl-g[data-live='1'] select,.spl-g[data-live='1'] a,.spl-g[data-live='1'] form,.spl-world .spl-seal-btn{pointer-events:auto}" +
-  ".spl-fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}" +
-  ".spl-shade{position:absolute;inset:0;pointer-events:none}" +
-  ".spl-shadow{position:absolute;background:rgba(10,18,34,.55);filter:blur(var(--spl-blur));border-radius:4px}" +
+  ".spl-g[data-live='1'] button,.spl-g[data-live='1'] a,.spl-world .spl-seal-btn{pointer-events:auto}" +
+  ".spl-shadow{position:absolute;background:rgba(0,0,0,.62);filter:blur(var(--spl-blur));border-radius:10px}" +
   ".spl-seal-btn{position:absolute;border:0;padding:0;margin:0;background:transparent;border-radius:50%;cursor:pointer;outline:none}" +
-  ".spl-seal-btn::after{content:'';position:absolute;inset:-14%;border-radius:50%;border:1.5px solid rgba(248,250,253,.85);opacity:0;animation:spl-ping 2.4s cubic-bezier(.2,.7,.3,1) 0.9s infinite}" +
-  ".spl-seal-btn:focus-visible{box-shadow:0 0 0 2px var(--spl-paper),0 0 0 4px var(--spl-gold)}" +
-  "@keyframes spl-ping{0%{opacity:.9;transform:scale(.82)}70%{opacity:0;transform:scale(1.22)}100%{opacity:0;transform:scale(1.22)}}" +
-  ".spl-star{position:absolute;animation:spl-twinkle 3.2s ease-in-out infinite}" +
-  "@keyframes spl-twinkle{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35) saturate(1.1)}}" +
-  ".spl-close{position:absolute;display:grid;place-items:center;border:0;background:rgba(255,255,255,.72);color:var(--spl-ink);cursor:pointer;border-radius:50%;padding:0}" +
-  ".spl-close:hover{background:#fff}" +
-  ".spl-copy{position:absolute;left:6%;right:6%;display:grid;text-align:center}" +
-  ".spl-cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:calc(var(--spl-u)*1.2)}" +
-  ".spl-mono{font-family:'Bebas Neue',sans-serif;font-size:calc(var(--spl-u)*9.5);line-height:1;color:#2B5797;letter-spacing:.04em}" +
-  ".spl-name{font-family:'Bebas Neue',sans-serif;font-size:calc(var(--spl-u)*5.5);color:var(--spl-ink);letter-spacing:.06em}" +
-  ".spl-issue{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:max(8.5px,calc(var(--spl-u)*2));letter-spacing:.26em;text-transform:uppercase;color:var(--spl-gold)}" +
-  ".spl-chrome{position:absolute;inset:0;display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto 1fr auto;align-items:center;column-gap:12px;padding:var(--spl-g);pointer-events:none;font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(248,250,253,.86)}" +
-  ".spl-label{grid-row:3;grid-column:1/-1;justify-self:start;white-space:nowrap;overflow:hidden;max-width:100%;transition:opacity .5s ease}" +
-  ".spl-hint{grid-row:1;grid-column:2;justify-self:center;max-width:100%;text-align:center;text-wrap:balance;transition:opacity .5s ease}" +
-  ".spl-pill{grid-row:1;grid-column:3;justify-self:end;pointer-events:auto;white-space:nowrap;font:inherit;letter-spacing:inherit;text-transform:inherit;color:#F8FAFD;background:rgba(11,18,32,.35);border:1px solid rgba(216,227,242,.55);border-radius:999px;padding:7px 14px;cursor:pointer;transition:background .25s ease,color .25s ease,opacity .5s ease}" +
-  ".spl-pill:hover{background:rgba(216,227,242,.22);color:#fff}" +
-  "@container (max-width:560px){.spl-hint{grid-row:2;grid-column:1/-1;align-self:start;margin-top:8px}}" +
-  "@media (prefers-reduced-motion:reduce){.spl-seal-btn::after,.spl-star{animation:none}.spl-hint,.spl-pill,.spl-label{transition:none}}";
+  ".spl-seal-btn::after{content:'';position:absolute;inset:-14%;border-radius:50%;border:1.5px solid rgba(251,191,36,.85);opacity:0;animation:spl-ping 2.2s cubic-bezier(.2,.7,.3,1) 0.7s infinite}" +
+  "@keyframes spl-ping{0%{opacity:.9;transform:scale(.84)}70%{opacity:0;transform:scale(1.25)}100%{opacity:0;transform:scale(1.25)}}" +
+  ".spl-star{position:absolute;animation:spl-twinkle 2.8s ease-in-out infinite;pointer-events:none}" +
+  "@keyframes spl-twinkle{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.18);filter:brightness(1.4)}}" +
+  ".spl-close{position:absolute;display:grid;place-items:center;border:1px solid rgba(255,255,255,0.22);background:rgba(7,13,25,0.65);color:#F8FAFD;cursor:pointer;border-radius:50%;padding:0}" +
+  ".spl-close:hover{background:#2B5797}" +
+  ".spl-chrome{position:absolute;inset:0;z-index:4;display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto 1fr auto;align-items:center;column-gap:12px;padding:clamp(14px,2.5cqw,24px);pointer-events:none;font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(216,227,242,.88)}" +
+  ".spl-label{grid-row:3;grid-column:1/-1;justify-self:start;white-space:nowrap;transition:opacity .45s ease}" +
+  ".spl-hint{grid-row:1;grid-column:2;justify-self:center;text-align:center;transition:opacity .45s ease}" +
+  ".spl-pill{grid-row:1;grid-column:3;justify-self:end;pointer-events:auto;white-space:nowrap;font:inherit;letter-spacing:inherit;text-transform:inherit;color:#F8FAFD;background:rgba(7,13,25,.48);border:1px solid rgba(96,165,250,.5);border-radius:999px;padding:6px 13px;cursor:pointer;transition:background .25s ease,opacity .45s ease}" +
+  ".spl-pill:hover{background:rgba(43,87,151,.65)}" +
+  "@container (max-width:520px){.spl-hint{grid-row:2;grid-column:1/-1;align-self:start;margin-top:6px}}" +
+  "@media (prefers-reduced-motion:reduce){.spl-flake,.spl-seal-btn::after,.spl-star{animation:none}}";
 
-type Size = { cw: number; ch: number };
+const WaxSealSvg: React.FC<{ size: number }> = ({ size }) => (
+  <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+      <radialGradient id="awsWaxGrad" cx="38%" cy="32%" r="70%">
+        <stop offset="0%" stopColor="#ef4444" />
+        <stop offset="55%" stopColor="#b91c1c" />
+        <stop offset="100%" stopColor="#6b0f1a" />
+      </radialGradient>
+      <linearGradient id="awsGoldRing" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#fde68a" />
+        <stop offset="50%" stopColor="#d97706" />
+        <stop offset="100%" stopColor="#fef3c7" />
+      </linearGradient>
+    </defs>
+    <path
+      d="M60 4 C74 5, 82 11, 95 19 C106 27, 115 41, 115 58 C116 74, 108 91, 95 101 C83 111, 69 116, 55 114 C39 113, 24 106, 14 93 C5 80, 4 63, 7 47 C11 31, 21 16, 36 9 C44 5, 52 4, 60 4 Z"
+      fill="url(#awsWaxGrad)"
+      stroke="url(#awsGoldRing)"
+      strokeWidth="3"
+    />
+    <circle cx="60" cy="60" r="41" fill="none" stroke="url(#awsGoldRing)" strokeWidth="2" strokeDasharray="3 3" opacity="0.9" />
+    <circle cx="60" cy="60" r="35" fill="rgba(107,15,26,0.45)" stroke="url(#awsGoldRing)" strokeWidth="1.5" />
+    <text
+      x="60"
+      y="58"
+      textAnchor="middle"
+      fill="#fef3c7"
+      fontSize="24"
+      fontWeight="900"
+      fontFamily="'Bebas Neue', sans-serif"
+      letterSpacing="2"
+    >
+      AWS
+    </text>
+    <text
+      x="60"
+      y="76"
+      textAnchor="middle"
+      fill="#fde68a"
+      fontSize="9.5"
+      fontWeight="700"
+      fontFamily="ui-monospace, monospace"
+      letterSpacing="2.2"
+    >
+      OPEN
+    </text>
+  </svg>
+);
+
+const StarSvg: React.FC<{ size: number }> = ({ size }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M12 1 L14.4 9.6 L23 12 L14.4 14.4 L12 23 L9.6 14.4 L1 12 L9.6 9.6 Z"
+      fill="#fde68a"
+    />
+  </svg>
+);
 
 export default function SealedPopupLetter({
-  height = "680px",
+  height = "560px",
   name = "AWS SBG Shop",
-  issue = "Event Day Drop · 2026",
-  eyebrow = "Event Day Exclusive",
-  headline = "Reserve Your AWS Swag",
-  body = "Sign in with Google and lock your merchandise order before stock sells out.",
+  issue = "Event Day · 24 Dec 2026",
+  eyebrow = "Christmas Drop",
+  headline = "Shop Our Merch",
+  body = "Scan the QR, upload your screenshot & enter your UTR.",
   children,
   onOpenChange,
   className,
 }: SealedPopupLetterProps) {
-  const uid = React.useId().replace(/:/g, "");
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const stageRef = React.useRef<HTMLDivElement | null>(null);
   const worldRef = React.useRef<HTMLDivElement | null>(null);
@@ -215,7 +236,7 @@ export default function SealedPopupLetter({
   const chromeRef = React.useRef<HTMLDivElement | null>(null);
   const layerRefs = React.useRef<(HTMLDivElement | null)[]>([]);
 
-  const [size, setSize] = React.useState<Size>({ cw: 0, ch: 0 });
+  const [size, setSize] = React.useState({ cw: 0, ch: 0 });
   const [opened, setOpened] = React.useState(false);
   const [closer, setCloser] = React.useState(false);
 
@@ -233,7 +254,7 @@ export default function SealedPopupLetter({
     drag: null as null | { id: number; x: number; y: number },
     reduced: false,
     visible: true,
-    size: { cw: 0, ch: 0 } as Size,
+    size: { cw: 0, ch: 0 },
     clock: 0,
   });
 
@@ -266,10 +287,10 @@ export default function SealedPopupLetter({
     };
   }, []);
 
-  const W = cardWidth(size.cw || 960, size.ch || 680);
-  const h = W * 0.6;
+  const W = cardWidth(size.cw || 480, size.ch || 560);
+  const h = W * 0.62;
   const EW = W * 1.08;
-  const EH = W * 0.7;
+  const EH = W * 0.72;
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -285,7 +306,7 @@ export default function SealedPopupLetter({
       L.clock += dt;
       if (L.dir !== 0) {
         if (L.reduced) L.t = L.dir > 0 ? END : 0;
-        else L.t += dt * (L.dir > 0 ? 1.25 : -1.45);
+        else L.t += dt * (L.dir > 0 ? 1.2 : -1.4);
         if (L.t >= END) {
           L.t = END;
           L.dir = 0;
@@ -309,26 +330,25 @@ export default function SealedPopupLetter({
       const { cw, ch } = L.size;
       if (!cw || !ch) return;
       const W = cardWidth(cw, ch);
-      const h = W * 0.6;
-      const EH = W * 0.7;
+      const h = W * 0.62;
+      const EH = W * 0.72;
       const p = pose(L.t);
       const phi = fold(p.open);
       const rad = (FOLD_OPEN * Math.PI) / 180;
       const sway = L.reduced ? 0 : 1;
       const idle = Math.sin(L.clock * 1.1) * sway;
-      const oy = -Math.min(24, ch * 0.032);
+      const oy = -Math.min(18, ch * 0.028);
 
-      const P = W * 4.4;
-      const mag = Math.max(1, Math.min(1.16, (cw - 40) / (W * 1.16), (ch * 0.86) / (W * 1.12)));
+      const P = W * 4.2;
+      const mag = Math.max(1, Math.min(1.16, (cw - 32) / (W * 1.15), (ch * 0.86) / (W * 1.1)));
       const zoomZ = P * (1 - 1 / mag);
       const v = L.view;
-      const yaw = L.yaw - v * (cw < W * 1.7 ? 0 : 10);
-      const pitch = L.pitch - 4 + v * 9 + idle * 0.7 * (1 - p.exit);
-      const world = worldRef.current;
-      if (world) {
-        world.style.transform =
+      const yaw = L.yaw - v * (cw < W * 1.5 ? 0 : 8);
+      const pitch = L.pitch - 4 + v * 8 + idle * 0.7 * (1 - p.exit);
+      if (worldRef.current) {
+        worldRef.current.style.transform =
           "translate3d(0," +
-          (oy + v * h * 0.1).toFixed(2) +
+          (oy + v * h * 0.08).toFixed(2) +
           "px," +
           (v * zoomZ).toFixed(2) +
           "px) rotateX(" +
@@ -338,17 +358,15 @@ export default function SealedPopupLetter({
           "deg)";
       }
 
-      const envY0 = h * 0.12 + idle * 3 * (1 - p.flap);
-      const envY = envY0 + p.slide * W * 0.3 + p.exit * (ch * 0.5 + W * 0.9);
-      const envFade = 1 - clamp01((p.exit - 0.45) / 0.5);
-      const env = envRef.current;
-      if (env) {
-        env.style.transform = "translate3d(0," + envY.toFixed(2) + "px,0)";
-        env.style.setProperty("--spl-env-o", envFade.toFixed(3));
+      const envY0 = h * 0.1 + idle * 3 * (1 - p.flap);
+      const envY = envY0 + p.slide * W * 0.28 + p.exit * (ch * 0.52 + W * 0.9);
+      const envFade = 1 - clamp01((p.exit - 0.42) / 0.5);
+      if (envRef.current) {
+        envRef.current.style.transform = "translate3d(0," + envY.toFixed(2) + "px,0)";
+        envRef.current.style.setProperty("--spl-env-o", envFade.toFixed(3));
       }
-      const flap = flapRef.current;
-      if (flap) {
-        flap.style.transform =
+      if (flapRef.current) {
+        flapRef.current.style.transform =
           "translate3d(0," +
           (-EH / 2).toFixed(2) +
           "px," +
@@ -357,19 +375,18 @@ export default function SealedPopupLetter({
           (178 * p.flap).toFixed(2) +
           "deg)";
       }
-      const sealLo = sealLoRef.current;
-      if (sealLo) {
-        sealLo.style.transform =
+      if (sealLoRef.current) {
+        sealLoRef.current.style.transform =
           "translate3d(0," +
-          (p.crack * W * 0.012).toFixed(2) +
-          "px,4.6px) rotate(" +
-          (p.crack * 5).toFixed(2) +
+          (p.crack * W * 0.014).toFixed(2) +
+          "px,4.8px) rotate(" +
+          (p.crack * 6).toFixed(2) +
           "deg)";
       }
 
-      const cardPre = envY0 + p.slide * W * 0.3 - EH / 2 + W * 0.04 - p.slide * h * 0.97;
+      const cardPre = envY0 + p.slide * W * 0.28 - EH / 2 + W * 0.04 - p.slide * h * 0.95;
       const mid = -h * 0.5;
-      const settled = h * 0.5 - h * Math.cos(rad) * 0.5 + h * 0.02;
+      const settled = h * 0.5 - h * Math.cos(rad) * 0.5 + h * 0.03;
       const cardY =
         cardPre + (mid - cardPre) * p.exit + (settled - mid) * (0.55 * p.tip + 0.45 * p.open);
       const cardZ = p.exit * W * 0.05;
@@ -386,13 +403,18 @@ export default function SealedPopupLetter({
       const lidT = "rotateX(" + lidTurn(phi).toFixed(3) + "deg) translateZ(-1.5px)";
       if (lidRef.current) lidRef.current.style.transform = lidT;
 
-      ART.layers.forEach((ly, i) => {
+      const layersCfg = [
+        { s: 0.06, lift: 0.04 },
+        { s: 0.14, lift: 0.0 },
+        { s: 0.23, lift: 0.0 },
+      ];
+      layersCfg.forEach((ly, i) => {
         const el = layerRefs.current[i];
         if (!el) return;
         const kk = p.pop[i];
         const s = ly.s * h;
         const py = s * Math.cos(rad);
-        const pz = 0.6 + i * 0.3 + s * Math.sin(rad);
+        const pz = 0.8 + i * 0.4 + s * Math.sin(rad);
         el.style.transform =
           "translate3d(0," +
           py.toFixed(2) +
@@ -406,32 +428,27 @@ export default function SealedPopupLetter({
         el.style.opacity = clamp01(kk / 0.08).toFixed(3);
       });
 
-      const sh = shadowRef.current;
-      if (sh) {
-        sh.style.transform =
+      if (shadowRef.current) {
+        shadowRef.current.style.transform =
           "translate3d(" +
-          (W * 0.06).toFixed(2) +
+          (W * 0.05).toFixed(2) +
           "px," +
-          (W * 0.1).toFixed(2) +
+          (W * 0.09).toFixed(2) +
           "px," +
-          (-W * 0.2).toFixed(2) +
+          (-W * 0.18).toFixed(2) +
           "px) scale3d(1,1,0.02)";
-        sh.style.opacity = (0.85 * (1 - v * 0.75) * Math.max(p.exit, 0.55 * p.slide)).toFixed(3);
+        shadowRef.current.style.opacity = (0.85 * (1 - v * 0.7) * Math.max(p.exit, 0.55 * p.slide)).toFixed(3);
       }
       if (shadowCardRef.current) shadowCardRef.current.style.transform = cardT;
       if (shadowLidRef.current) shadowLidRef.current.style.transform = lidT;
 
-      const cp = copyRef.current;
-      if (cp) {
-        cp.style.opacity = p.copy.toFixed(3);
-        cp.style.transform = "translateY(" + ((1 - p.copy) * 8).toFixed(2) + "px)";
+      if (copyRef.current) {
+        copyRef.current.style.opacity = p.copy.toFixed(3);
+        copyRef.current.style.transform = "translateY(" + ((1 - p.copy) * 8).toFixed(2) + "px)";
       }
-      const cr = chromeRef.current;
-      if (cr) cr.style.setProperty("--spl-chrome", p.chrome.toFixed(3));
-      const root = rootRef.current;
-      if (root) {
-        root.style.setProperty("--spl-crease", (0.35 * p.open).toFixed(3));
-        root.style.setProperty("--spl-stars", p.stars.toFixed(3));
+      if (chromeRef.current) chromeRef.current.style.setProperty("--spl-chrome", p.chrome.toFixed(3));
+      if (rootRef.current) {
+        rootRef.current.style.setProperty("--spl-stars", p.stars.toFixed(3));
       }
     };
     raf = requestAnimationFrame(tick);
@@ -453,15 +470,6 @@ export default function SealedPopupLetter({
     },
     [onOpenChange]
   );
-
-  React.useEffect(() => {
-    if (!opened) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") play(-1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [opened, play]);
 
   const interactive = (t: EventTarget | null) =>
     !!(t as HTMLElement | null)?.closest?.("input,button,a,textarea,select,label");
@@ -494,28 +502,13 @@ export default function SealedPopupLetter({
       stageRef.current?.removeAttribute("data-drag");
     }
   };
-  const onPointerLeave = () => {
-    live.current.hx = 0;
-    live.current.hy = 0;
-  };
-  const onDoubleClick = (e: React.MouseEvent) => {
-    if (interactive(e.target)) return;
-    live.current.yawT = 0;
-    live.current.pitchT = 0;
-  };
-
-  const toggleCloser = () => {
-    const next = !closer;
-    setCloser(next);
-    live.current.viewT = next ? 1 : 0;
-  };
 
   const flapPoly = (inset: number) => {
     const tipY = EH * 0.6 - inset;
     const pts = ["0px 0px", EW.toFixed(1) + "px 0px"];
-    pts.push(...tornEdge(EW - inset, inset * 0.3, EW / 2, tipY, 26, W * 0.004, 7));
+    pts.push(...tornEdge(EW - inset, inset * 0.3, EW / 2, tipY, 20, W * 0.004, 7));
     pts.push((EW / 2).toFixed(1) + "px " + tipY.toFixed(1) + "px");
-    pts.push(...tornEdge(EW / 2, tipY, inset, inset * 0.3, 26, W * 0.004, 19));
+    pts.push(...tornEdge(EW / 2, tipY, inset, inset * 0.3, 20, W * 0.004, 19));
     return "polygon(" + pts.join(",") + ")";
   };
   const pocketPoly =
@@ -532,7 +525,7 @@ export default function SealedPopupLetter({
     "px,0px " +
     EH.toFixed(1) +
     "px)";
-  const sealD = W * 0.2;
+  const sealD = W * 0.24;
   const sealY = -EH / 2 + EH * 0.56;
   const crack = (top: boolean) => {
     const pts = tornEdge(0, sealD * 0.46, sealD, sealD * 0.54, 9, sealD * 0.05, 31);
@@ -546,68 +539,55 @@ export default function SealedPopupLetter({
       : "polygon(" + line.join(",") + "," + sealD.toFixed(1) + "px " + sealD.toFixed(1) + "px,0px " + sealD.toFixed(1) + "px)";
   };
 
-  const sheet = (bleed: "top" | "bottom") => (
-    <img
-      src={SITE + ART.sheet.src}
-      alt=""
-      width={Math.round(W)}
-      height={Math.round(h * 1.1)}
-      draggable={false}
-      style={{
-        position: "absolute",
-        left: 0,
-        width: W,
-        height: h * 1.1,
-        maxWidth: "none",
-        top: bleed === "top" ? -h * 0.1 : 0,
-      }}
-    />
-  );
-
-  const vars = {
-    "--spl-ink": INK,
-    "--spl-muted": MUTED,
-    "--spl-paper": PAPER,
-    "--spl-harbour": HARBOUR,
-    "--spl-gold": GOLD,
-    "--spl-error": ERROR,
-    "--spl-wall-hi": WALL_HI,
-    "--spl-wall-lo": WALL_LO,
-    "--spl-u": (W / 100).toFixed(3) + "px",
-    "--spl-g": "clamp(14px, 2.5cqw, 28px)",
-    "--spl-blur": Math.round(W * 0.04) + "px",
-  } as React.CSSProperties;
-
   const leafEnv = { opacity: "var(--spl-env-o)" } as unknown as React.CSSProperties;
 
   return (
     <div
       ref={rootRef}
       className={"spl-root" + (className ? " " + className : "")}
-      style={{ height, width: "100%", ...vars }}
+      style={{
+        height,
+        width: "100%",
+        ["--spl-blur" as string]: Math.round(W * 0.04) + "px",
+      }}
     >
       <style>{CSS}</style>
       <div className="spl-wall" aria-hidden="true" />
-      <svg className="spl-grain" aria-hidden="true">
-        <filter id={uid + "g"}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
-          <feColorMatrix values="0 0 0 0 0.8  0 0 0 0 0.88  0 0 0 0 1  0 0 0 0.45 0" />
-        </filter>
-        <rect width="100%" height="100%" filter={"url(#" + uid + "g)"} />
-      </svg>
+
+      {/* Falling Christmas Snow */}
+      <div className="spl-snow" aria-hidden="true">
+        {SNOWFLAKES.map((f) => (
+          <span
+            key={f.id}
+            className="spl-flake"
+            style={{
+              left: `${f.left}%`,
+              width: `${f.size}px`,
+              height: `${f.size}px`,
+              ["--dur" as string]: `${f.dur}s`,
+              ["--delay" as string]: `${f.delay}s`,
+              ["--drift" as string]: `${f.drift}px`,
+              ["--op" as string]: f.opacity,
+            }}
+          />
+        ))}
+      </div>
 
       <div
         ref={stageRef}
         className="spl-stage"
-        style={{ perspective: Math.round(W * 4.4) + "px", perspectiveOrigin: "50% 42%" }}
+        style={{ perspective: Math.round(W * 4.2) + "px", perspectiveOrigin: "50% 42%" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onPointerLeave={onPointerLeave}
-        onDoubleClick={onDoubleClick}
+        onPointerLeave={() => {
+          live.current.hx = 0;
+          live.current.hy = 0;
+        }}
       >
         <div ref={worldRef} className="spl-world">
+          {/* Cast Shadow */}
           <div ref={shadowRef} className="spl-g" aria-hidden="true">
             <div ref={shadowCardRef} className="spl-g">
               <div ref={shadowLidRef} className="spl-g">
@@ -619,27 +599,38 @@ export default function SealedPopupLetter({
             </div>
           </div>
 
+          {/* 3D Navy & Gold Foil Envelope */}
           <div ref={envRef} className="spl-g">
             <div
               className="spl-shadow"
               aria-hidden="true"
               style={{
                 ...leafEnv,
-                left: -EW / 2 + W * 0.05,
+                left: -EW / 2 + W * 0.04,
                 top: -EH / 2 + W * 0.06,
                 width: EW,
                 height: EH,
-                transform: "translateZ(" + (-W * 0.3).toFixed(1) + "px)",
+                transform: "translateZ(" + (-W * 0.25).toFixed(1) + "px)",
               }}
             />
+            {/* Inside liner */}
             <div
               className="spl-face"
               aria-hidden="true"
-              style={{ ...leafEnv, left: -EW / 2, top: -EH / 2, width: EW, height: EH, transform: "translateZ(-2px)" }}
-            >
-              <img className="spl-fill" src={SITE + ART.liner} alt="" draggable={false} />
-              <div className="spl-shade" style={{ background: "linear-gradient(180deg,rgba(27,44,78,.22),rgba(11,18,32,.55))" }} />
-            </div>
+              style={{
+                ...leafEnv,
+                left: -EW / 2,
+                top: -EH / 2,
+                width: EW,
+                height: EH,
+                transform: "translateZ(-2px)",
+                borderRadius: 10,
+                background:
+                  "repeating-linear-gradient(45deg, rgba(251,191,36,0.08) 0 10px, rgba(96,165,250,0.05) 10px 20px), linear-gradient(160deg,#1E3A6D,#0A1324)",
+                border: "1px solid rgba(251,191,36,0.35)",
+              }}
+            />
+            {/* Pocket */}
             <div
               className="spl-face"
               aria-hidden="true"
@@ -651,35 +642,35 @@ export default function SealedPopupLetter({
                 height: EH,
                 transform: "translateZ(3px)",
                 clipPath: pocketPoly,
+                borderRadius: 10,
+                background:
+                  "radial-gradient(90% 70% at 35% 20%, rgba(96,165,250,0.22), transparent 65%), linear-gradient(170deg,#162B50 0%,#0B1528 65%,#070D19 100%)",
+                border: "1px solid rgba(251,191,36,0.35)",
               }}
-            >
-              <img className="spl-fill" src={SITE + ART.kraft} alt="" draggable={false} />
-              <div
-                className="spl-shade"
-                style={{
-                  background:
-                    "linear-gradient(" +
-                    Math.round((Math.atan2(EH, EW / 2) * 180) / Math.PI) +
-                    "deg,transparent 49.6%,rgba(27,44,78,.18) 50%,rgba(248,250,253,.14) 50.6%,transparent 52%)," +
-                    "linear-gradient(-" +
-                    Math.round((Math.atan2(EH, EW / 2) * 180) / Math.PI) +
-                    "deg,transparent 49.6%,rgba(27,44,78,.18) 50%,rgba(248,250,253,.14) 50.6%,transparent 52%)," +
-                    "radial-gradient(90% 70% at 35% 25%,rgba(248,250,253,.18),transparent 70%),linear-gradient(180deg,transparent 60%,rgba(19,34,61,.24))",
-                }}
-              />
-            </div>
-
+            />
+            {/* Flap with gold trim & top half of wax seal */}
             <div ref={flapRef} className="spl-g">
               <div
                 className="spl-face"
                 aria-hidden="true"
                 style={{ ...leafEnv, left: -EW / 2, top: 0, width: EW, height: EH * 0.62 }}
               >
-                <div style={{ position: "absolute", inset: 0, clipPath: flapPoly(0), background: "linear-gradient(135deg,#f59e0b,#2B5797 48%,#60a5fa 75%,#1B2C4E)" }} />
-                <div style={{ position: "absolute", inset: 0, clipPath: flapPoly(W * 0.008) }}>
-                  <img className="spl-fill" src={SITE + ART.kraft} alt="" draggable={false} style={{ objectPosition: "50% 0%" }} />
-                  <div className="spl-shade" style={{ background: "linear-gradient(180deg,rgba(248,250,253,.16),rgba(27,44,78,.18))" }} />
-                </div>
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    clipPath: flapPoly(0),
+                    background: "linear-gradient(135deg,#fde68a,#d97706 45%,#fef3c7 75%,#b45309)",
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    clipPath: flapPoly(W * 0.009),
+                    background: "linear-gradient(180deg,#1B3460 0%,#0E1D38 100%)",
+                  }}
+                />
                 <div
                   style={{
                     position: "absolute",
@@ -690,14 +681,7 @@ export default function SealedPopupLetter({
                     clipPath: crack(true),
                   }}
                 >
-                  <img
-                    src={SITE + ART.seal.src}
-                    alt=""
-                    width={Math.round(sealD)}
-                    height={Math.round(sealD)}
-                    draggable={false}
-                    style={{ width: sealD, height: sealD, filter: "drop-shadow(1px 2px 3px rgba(11,18,32,.5))" }}
-                  />
+                  <WaxSealSvg size={sealD} />
                 </div>
               </div>
               <div
@@ -711,154 +695,254 @@ export default function SealedPopupLetter({
                   height: EH * 0.62,
                   transform: "rotateY(180deg)",
                   clipPath: flapPoly(0),
+                  background: "repeating-linear-gradient(45deg, rgba(251,191,36,0.12) 0 8px, transparent 8px 16px), linear-gradient(180deg,#0A1324,#1E3A6D)",
                 }}
+              />
+            </div>
+            {/* Bottom half of wax seal */}
+            <div ref={sealLoRef} className="spl-g" style={{ left: -sealD / 2, top: sealY - sealD / 2 }}>
+              <div
+                className="spl-face"
+                aria-hidden="true"
+                style={{ ...leafEnv, left: 0, top: 0, width: sealD, height: sealD, clipPath: crack(false) }}
               >
-                <img className="spl-fill" src={SITE + ART.liner} alt="" draggable={false} />
-                <div className="spl-shade" style={{ background: "linear-gradient(0deg,rgba(11,18,32,.32),transparent 60%)" }} />
+                <WaxSealSvg size={sealD} />
               </div>
             </div>
-
-            <div
-              ref={sealLoRef}
-              className="spl-g"
-              style={{ left: -sealD / 2, top: sealY - sealD / 2 }}
-            >
-              <div className="spl-face" aria-hidden="true" style={{ ...leafEnv, left: 0, top: 0, width: sealD, height: sealD, clipPath: crack(false) }}>
-                <img src={SITE + ART.seal.src} alt="" width={Math.round(sealD)} height={Math.round(sealD)} draggable={false} style={{ width: sealD, height: sealD }} />
-              </div>
-            </div>
-
             <button
               type="button"
               className="spl-seal-btn"
-              aria-label="Break the seal and open the order form"
+              aria-label="Break the seal and open"
               disabled={opened}
               tabIndex={opened ? -1 : 0}
               onClick={() => play(1)}
               style={{
-                left: -sealD * 0.55,
-                top: sealY - sealD * 0.55,
-                width: sealD * 1.1,
-                height: sealD * 1.1,
+                left: -sealD * 0.58,
+                top: sealY - sealD * 0.58,
+                width: sealD * 1.16,
+                height: sealD * 1.16,
                 transform: "translateZ(6px)",
                 pointerEvents: opened ? "none" : "auto",
               }}
             />
           </div>
 
+          {/* Folded Christmas Card */}
           <div ref={cardRef} className="spl-g" data-live={opened ? "1" : "0"}>
             <div ref={lidRef} className="spl-g">
-              <div className="spl-face" style={{ left: -W / 2, top: -h, width: W, height: h }}>
-                {sheet("bottom")}
-                <div className="spl-shade" style={{ background: "radial-gradient(75% 65% at 50% 90%,rgba(96,165,250,.28),transparent 70%),linear-gradient(180deg,rgba(27,44,78,0) 70%,rgba(27,44,78,var(--spl-crease)))" }} />
-                {STARS.map(([x, y, s, n, d], i) => {
-                  const st = ART.stars[n];
-                  return (
-                    <img
-                      key={i}
-                      className="spl-star"
-                      src={SITE + st.src}
-                      alt=""
-                      draggable={false}
-                      width={Math.round(W * s)}
-                      height={Math.round(W * s)}
-                      style={{
-                        left: W * x,
-                        top: h * y,
-                        width: W * s,
-                        height: W * s,
-                        animationDelay: d + "s",
-                        opacity: "var(--spl-stars)" as unknown as number,
-                      }}
-                    />
-                  );
-                })}
+              {/* Inside top sky backdrop */}
+              <div
+                className="spl-face"
+                style={{
+                  left: -W / 2,
+                  top: -h,
+                  width: W,
+                  height: h,
+                  borderRadius: "10px 10px 0 0",
+                  background:
+                    "radial-gradient(75% 65% at 50% 88%, rgba(96,165,250,0.34), transparent 70%), linear-gradient(180deg,#081224 0%,#13294B 68%,#1E3A6D 100%)",
+                  border: "1px solid rgba(251,191,36,0.3)",
+                }}
+              >
+                {STARS.map(([x, y, sz, delay], i) => (
+                  <div
+                    key={i}
+                    className="spl-star"
+                    style={{
+                      left: `${x * 100}%`,
+                      top: `${y * 100}%`,
+                      animationDelay: `${delay}s`,
+                      opacity: "var(--spl-stars)" as unknown as number,
+                    }}
+                  >
+                    <StarSvg size={sz} />
+                  </div>
+                ))}
                 <div
                   className="pointer-events-none absolute inset-x-[10%] top-[18%] text-center"
                   style={{ opacity: "var(--spl-stars)" as unknown as number }}
                 >
-                  <p className="text-[10px] font-mono uppercase tracking-[0.26em] text-[#D97706] font-bold">
+                  <p className="text-[10px] font-mono uppercase tracking-[0.26em] text-amber-300 font-bold">
                     {eyebrow}
                   </p>
                   <h3
-                    className="mt-1 text-[#1B2C4E] uppercase tracking-wide"
-                    style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: `calc(var(--spl-u) * 5.8)` }}
+                    className="mt-1 text-white uppercase tracking-wider leading-none"
+                    style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: Math.max(26, Math.round(W * 0.088)) }}
                   >
                     {headline}
                   </h3>
-                  <p className="text-[11px] text-[#475569] leading-snug max-w-[300px] mx-auto">
+                  <p className="mt-1 text-[11px] text-[#D8E3F2]/85 max-w-[260px] mx-auto leading-snug">
                     {body}
                   </p>
                 </div>
                 <button
                   type="button"
                   className="spl-close"
-                  aria-label="Close the order letter"
+                  aria-label="Close letter"
                   tabIndex={opened ? 0 : -1}
                   disabled={!opened}
                   onClick={() => play(-1)}
-                  style={{ right: W * 0.03, top: W * 0.03, width: W * 0.072, height: W * 0.072 }}
+                  style={{ right: 10, top: 10, width: 28, height: 28 }}
                 >
-                  <svg width={W * 0.034} height={W * 0.034} viewBox="0 0 10 10" aria-hidden="true">
-                    <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  <svg width="11" height="11" viewBox="0 0 10 10" aria-hidden="true">
+                    <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                   </svg>
                 </button>
               </div>
+              {/* Outside cover */}
               <div
                 className="spl-face"
                 aria-hidden="true"
-                style={{ left: -W / 2, top: -h, width: W, height: h, transform: "rotateX(180deg)" }}
+                style={{
+                  left: -W / 2,
+                  top: -h,
+                  width: W,
+                  height: h,
+                  transform: "rotateX(180deg)",
+                  borderRadius: 10,
+                  background: "linear-gradient(155deg,#0E1B33 0%,#070D19 100%)",
+                  border: "1px solid rgba(251,191,36,0.45)",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  gap: 6,
+                }}
               >
-                {sheet("top")}
-                <div className="spl-cover">
-                  <span className="spl-mono">AWS</span>
-                  <span className="spl-name">{name}</span>
-                  <span className="spl-issue">{issue}</span>
-                </div>
+                <span style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: Math.round(W * 0.14), color: "#60A5FA", lineHeight: 1 }}>
+                  AWS
+                </span>
+                <span style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: Math.round(W * 0.068), color: "#F8FAFD", letterSpacing: 2 }}>
+                  {name}
+                </span>
+                <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: "#fbbf24", letterSpacing: 2.4, textTransform: "uppercase" }}>
+                  {issue}
+                </span>
               </div>
             </div>
 
-            {ART.layers.map((ly, i) => {
-              const lw = W * ly.wf;
-              const lh = (lw * ly.h) / ly.w;
-              return (
-                <div
-                  key={ly.src}
-                  ref={(el) => {
-                    layerRefs.current[i] = el;
-                  }}
-                  className="spl-face"
-                  aria-hidden="true"
-                  style={{
-                    left: -lw / 2 + ly.x * W,
-                    top: -lh,
-                    width: lw,
-                    height: lh,
-                    overflow: "visible",
-                    transformOrigin: "50% 100%",
-                    opacity: 0,
-                  }}
-                >
-                  <img
-                    src={SITE + ly.src}
-                    alt=""
-                    width={Math.round(lw)}
-                    height={Math.round(lh)}
-                    draggable={false}
-                    style={{ width: lw, height: lh }}
-                  />
-                </div>
-              );
-            })}
+            {/* Pop-Up Layer 0: Snowy Winter Hills */}
+            <div
+              ref={(el) => {
+                layerRefs.current[0] = el;
+              }}
+              className="spl-face"
+              aria-hidden="true"
+              style={{
+                left: -W * 0.48,
+                top: -h * 0.34,
+                width: W * 0.96,
+                height: h * 0.34,
+                overflow: "visible",
+                transformOrigin: "50% 100%",
+                opacity: 0,
+              }}
+            >
+              <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
+                <path d="M0,100 L0,62 Q65,18 140,56 Q220,10 300,52 Q355,22 400,58 L400,100 Z" fill="#1E3A6D" />
+                <path d="M0,62 Q65,18 140,56 Q220,10 300,52 Q355,22 400,58 L400,66 Q355,32 300,60 Q220,20 140,64 Q65,28 0,70 Z" fill="#DBEAFE" opacity="0.85" />
+              </svg>
+            </div>
 
+            {/* Pop-Up Layer 1: Christmas Pines + Bhopal Domes */}
+            <div
+              ref={(el) => {
+                layerRefs.current[1] = el;
+              }}
+              className="spl-face"
+              aria-hidden="true"
+              style={{
+                left: -W * 0.46,
+                top: -h * 0.38,
+                width: W * 0.92,
+                height: h * 0.38,
+                overflow: "visible",
+                transformOrigin: "50% 100%",
+                opacity: 0,
+              }}
+            >
+              <svg viewBox="0 0 400 120" className="w-full h-full" preserveAspectRatio="xMidYMax meet">
+                {/* Left Christmas pine trees */}
+                <polygon points="48,25 26,65 36,65 20,96 76,96 60,65 70,65" fill="#065F46" />
+                <polygon points="48,25 36,46 60,46" fill="#E0F2FE" opacity="0.9" />
+                <circle cx="48" cy="22" r="4" fill="#fbbf24" />
+                <polygon points="92,42 74,76 82,76 68,104 116,104 102,76 110,76" fill="#047857" />
+                {/* Bhopal Mosque Silhouette Center */}
+                <rect x="165" y="74" width="70" height="46" fill="#0F1B33" />
+                <path d="M178,74 Q200,32 222,74 Z" fill="#1E3A6D" stroke="#fbbf24" strokeWidth="1.5" />
+                <rect x="150" y="38" width="12" height="82" fill="#0F1B33" />
+                <polygon points="150,38 156,22 162,38" fill="#fbbf24" />
+                <rect x="238" y="38" width="12" height="82" fill="#0F1B33" />
+                <polygon points="238,38 244,22 250,38" fill="#fbbf24" />
+                {/* Glowing warm windows */}
+                <rect x="180" y="88" width="8" height="14" rx="4" fill="#fde68a" />
+                <rect x="196" y="85" width="8" height="17" rx="4" fill="#fde68a" />
+                <rect x="212" y="88" width="8" height="14" rx="4" fill="#fde68a" />
+                {/* Right Christmas pine trees */}
+                <polygon points="310,40 292,76 300,76 286,104 334,104 320,76 328,76" fill="#047857" />
+                <polygon points="355,22 332,64 342,64 326,98 384,98 368,64 378,64" fill="#065F46" />
+                <polygon points="355,22 343,43 367,43" fill="#E0F2FE" opacity="0.9" />
+                <circle cx="355" cy="19" r="4" fill="#fbbf24" />
+              </svg>
+            </div>
+
+            {/* Pop-Up Layer 2: Snowbank + Gift Boxes */}
+            <div
+              ref={(el) => {
+                layerRefs.current[2] = el;
+              }}
+              className="spl-face"
+              aria-hidden="true"
+              style={{
+                left: -W * 0.45,
+                top: -h * 0.22,
+                width: W * 0.9,
+                height: h * 0.22,
+                overflow: "visible",
+                transformOrigin: "50% 100%",
+                opacity: 0,
+              }}
+            >
+              <svg viewBox="0 0 400 70" className="w-full h-full" preserveAspectRatio="xMidYMax meet">
+                <path d="M0,70 L0,48 Q100,32 200,46 Q300,30 400,48 L400,70 Z" fill="#F1F5F9" />
+                {/* Red gift box */}
+                <rect x="65" y="26" width="32" height="28" rx="3" fill="#DC2626" />
+                <rect x="78" y="26" width="6" height="28" fill="#fbbf24" />
+                <rect x="65" y="37" width="32" height="5" fill="#fbbf24" />
+                {/* Blue AWS gift box */}
+                <rect x="302" y="24" width="34" height="30" rx="3" fill="#2B5797" />
+                <rect x="316" y="24" width="6" height="30" fill="#fde68a" />
+                <rect x="302" y="36" width="34" height="5" fill="#fde68a" />
+              </svg>
+            </div>
+
+            {/* Lower half with CTA */}
             <div className="spl-g" style={{ transform: "rotateX(" + FOLD_OPEN + "deg)" }}>
-              <div className="spl-face" style={{ left: -W / 2, top: 0, width: W, height: h }}>
-                {sheet("top")}
-                <div className="spl-shade" style={{ background: "linear-gradient(180deg,rgba(27,44,78,var(--spl-crease)),rgba(27,44,78,0) 16%)" }} />
+              <div
+                className="spl-face"
+                style={{
+                  left: -W / 2,
+                  top: 0,
+                  width: W,
+                  height: h,
+                  borderRadius: "0 0 10px 10px",
+                  background: "linear-gradient(180deg,#E2E8F0 0%,#F8FAFD 26%,#EBF3FC 100%)",
+                  border: "1px solid rgba(43,87,151,0.35)",
+                }}
+              >
                 <div
                   ref={copyRef}
-                  className="spl-copy"
-                  style={{ top: h * 0.1, bottom: h * 0.04, opacity: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}
+                  style={{
+                    position: "absolute",
+                    inset: "18% 8% 8%",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    textAlign: "center",
+                    opacity: 0,
+                  }}
                 >
                   {children}
                 </div>
@@ -866,10 +950,16 @@ export default function SealedPopupLetter({
               <div
                 className="spl-face"
                 aria-hidden="true"
-                style={{ left: -W / 2, top: 0, width: W, height: h, transform: "rotateX(180deg)" }}
-              >
-                {sheet("bottom")}
-              </div>
+                style={{
+                  left: -W / 2,
+                  top: 0,
+                  width: W,
+                  height: h,
+                  transform: "rotateX(180deg)",
+                  borderRadius: 10,
+                  background: "linear-gradient(180deg,#0E1B33,#070D19)",
+                }}
+              />
             </div>
           </div>
         </div>
@@ -878,7 +968,7 @@ export default function SealedPopupLetter({
       <div
         ref={chromeRef}
         className="spl-chrome"
-        style={{ "--spl-chrome": 0 } as React.CSSProperties}
+        style={{ ["--spl-chrome" as string]: 0 }}
       >
         <span className="spl-label" style={{ opacity: closer ? 0 : 1 }}>
           {name} · VIT Bhopal
@@ -888,12 +978,16 @@ export default function SealedPopupLetter({
           aria-live="polite"
           style={{ opacity: (closer ? 0 : opened ? "var(--spl-chrome)" : 1) as unknown as number }}
         >
-          {opened ? "Drag gently to tilt · Or use the form below" : "Press the wax seal to open"}
+          {opened ? "Drag gently to tilt" : "Tap the red AWS seal to open"}
         </span>
         <button
           type="button"
           className="spl-pill"
-          onClick={toggleCloser}
+          onClick={() => {
+            const next = !closer;
+            setCloser(next);
+            live.current.viewT = next ? 1 : 0;
+          }}
           aria-pressed={closer}
           disabled={!opened}
           tabIndex={opened ? 0 : -1}

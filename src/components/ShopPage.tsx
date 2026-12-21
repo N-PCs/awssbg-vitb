@@ -14,7 +14,7 @@ import DockNavbar from './DockNavbar';
 import SiteFooter from './SiteFooter';
 import { HoloCard } from './ui/holo-card';
 import SealedPopupLetter from './ui/sealed-popup-letter';
-import { SHOP_ITEMS, getShopItemById } from '../shared/shopCatalog';
+import { SHOP_ITEMS, getShopItemById, type ShopItem } from '../shared/shopCatalog';
 import {
   DEFAULT_PAYMENT_QR_URL,
   DEFAULT_PAYMENT_UPI_ID,
@@ -34,6 +34,63 @@ interface ShopUser {
   email: string;
   name: string;
 }
+
+const ROW_ONE = SHOP_ITEMS.slice(0, 2); // 16:9 Desk Mat + 4:3 Mouse Pad
+const ROW_TWO = SHOP_ITEMS.slice(2, 5); // Notepad + Keychain + Tote Bag
+
+const FORM_SNOW = Array.from({ length: 24 }, (_, i) => ({
+  id: i,
+  left: ((i * 37 + 11) % 98) + 1,
+  size: 2 + (i % 3) * 1.3,
+  dur: 7 + (i % 5) * 2.2,
+  delay: -((i * 1.9) % 10),
+  drift: (i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 6),
+  opacity: 0.25 + (i % 4) * 0.14,
+}));
+
+const MerchCard: React.FC<{
+  item: ShopItem;
+  isShopOpen: boolean;
+  onSelect: (id: string) => void;
+}> = ({ item, isShopOpen, onSelect }) => (
+  <article className="rounded-3xl border border-[#2B5797]/45 bg-gradient-to-br from-[#0A1324] via-[#070D19] to-[#0E2040] p-3.5 sm:p-4 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] flex flex-col gap-3">
+    <HoloCard
+      tilt={13}
+      foil={0.85}
+      aspectRatio={`${item.width} / ${item.height}`}
+      className="w-full"
+    >
+      <div className="size-full p-2" style={{ background: item.tone }}>
+        <div
+          data-holo-window
+          className="size-full overflow-hidden rounded-xl"
+          style={{ background: item.imgBg }}
+        >
+          <img
+            src={item.image}
+            alt={item.alt}
+            draggable={false}
+            className={`size-full ${item.fit === 'contain' ? 'object-contain p-2' : 'object-cover'}`}
+          />
+        </div>
+      </div>
+    </HoloCard>
+
+    <h2 className="text-base sm:text-lg font-black text-white text-center tracking-wide px-1">
+      {item.name}
+    </h2>
+
+    {isShopOpen && (
+      <button
+        type="button"
+        onClick={() => onSelect(item.id)}
+        className="w-full rounded-xl bg-[#2B5797] hover:bg-[#60A5FA] hover:text-[#070D19] py-2.5 text-xs font-black uppercase tracking-wider text-white transition"
+      >
+        Shop Now
+      </button>
+    )}
+  </article>
+);
 
 export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const isShopOpen = Boolean(settings.isShopOpen);
@@ -59,7 +116,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [confirmedOrder, setConfirmedOrder] = useState<ShopOrderRecord | null>(null);
   const [myOrders, setMyOrders] = useState<ShopOrderRecord[]>([]);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [letterOpened, setLetterOpened] = useState(false);
 
   const selectedItem = getShopItemById(selectedItemId) || SHOP_ITEMS[0];
 
@@ -98,7 +154,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
         const orders = await apiClient.listMyShopOrders(sUser.email);
         setMyOrders(orders);
       } catch {
-        // ignore if user has no orders yet
+        // ignore
       }
     } catch {
       setUser(null);
@@ -139,8 +195,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       setSelectedItemId(itemId);
       setConfirmedOrder(null);
     }
-    const el = document.getElementById('shop-order-section');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('shop-order-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -224,10 +279,21 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
 
   return (
     <div className="min-h-screen bg-[#070D19] text-[#F8FAFD] flex flex-col">
+      <style>{`
+        @keyframes shopSnowFall {
+          0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+          12% { opacity: var(--op); }
+          85% { opacity: var(--op); }
+          100% { transform: translate3d(var(--drift), 680px, 0); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .shop-snow-dot { animation: none !important; }
+        }
+      `}</style>
       <DockNavbar onNavigate={onNavigate} currentPage="shop" />
 
-      <main className="flex-1 pt-28 pb-20 px-4 sm:px-8 max-w-7xl mx-auto w-full space-y-12">
-        {/* Minimal Clean Header */}
+      <main className="flex-1 pt-28 pb-20 px-4 sm:px-8 max-w-6xl mx-auto w-full space-y-12">
+        {/* Clean Header */}
         <section className="space-y-4 text-center">
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
@@ -246,7 +312,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             >
               {isShopOpen ? (
                 <>
-                  <Sparkles className="h-3.5 w-3.5" /> Orders Open
+                  <Sparkles className="h-3.5 w-3.5" /> Shop Live
                 </>
               ) : (
                 <>
@@ -260,98 +326,97 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             className="text-5xl sm:text-7xl uppercase tracking-wide leading-[0.95] text-white"
             style={{ fontFamily: "'Bebas Neue', sans-serif" }}
           >
-            AWS SBG <span className="text-[#60A5FA]">Merch Drop</span>
+            Shop Our <span className="text-[#60A5FA]">Merch</span>
           </h1>
         </section>
 
-        {/* Dark Black/Blue Holographic Cards Grid — IMAGE + TITLE ONLY */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
-          {SHOP_ITEMS.map((item) => (
-            <article
-              key={item.id}
-              className="rounded-3xl border border-[#2B5797]/40 bg-gradient-to-br from-[#0A1324] via-[#070D19] to-[#0D1E3A] p-4 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] flex flex-col gap-3.5"
-            >
-              <HoloCard
-                tilt={13}
-                foil={0.85}
-                aspectRatio={`${item.width} / ${item.height}`}
-                className="w-full"
-              >
-                <div className="size-full p-2" style={{ background: item.tone }}>
-                  <img
-                    data-holo-window
-                    src={item.image}
-                    alt={item.alt}
-                    draggable={false}
-                    className="size-full rounded-xl object-cover"
-                  />
-                </div>
-              </HoloCard>
+        {/* Balanced Proportional Rows: every card hugs its exact image aspect ratio AND aligns cleanly with its row */}
+        <section className="space-y-6">
+          {/* Row 1: Desk Mat (16:9) + Mouse Pad (4:3) */}
+          <div className="grid grid-cols-1 md:grid-cols-[1.778fr_1.333fr] gap-6 items-start">
+            {ROW_ONE.map((item) => (
+              <MerchCard
+                key={item.id}
+                item={item}
+                isShopOpen={isShopOpen}
+                onSelect={scrollToOrderForm}
+              />
+            ))}
+          </div>
 
-              <h2 className="text-lg font-black text-white text-center tracking-wide px-1">
-                {item.name}
-              </h2>
-
-              {isShopOpen && (
-                <button
-                  type="button"
-                  onClick={() => scrollToOrderForm(item.id)}
-                  className="w-full rounded-xl bg-[#2B5797] hover:bg-[#60A5FA] hover:text-[#070D19] py-2.5 text-xs font-black uppercase tracking-wider text-white transition"
-                >
-                  Select &amp; Order
-                </button>
-              )}
-            </article>
-          ))}
+          {/* Row 2: Notepad (0.914) + Keychain (1.500) + Tote Bag (1.106) */}
+          <div className="grid grid-cols-1 md:grid-cols-[0.914fr_1.5fr_1.106fr] gap-6 items-start">
+            {ROW_TWO.map((item) => (
+              <MerchCard
+                key={item.id}
+                item={item}
+                isShopOpen={isShopOpen}
+                onSelect={scrollToOrderForm}
+              />
+            ))}
+          </div>
         </section>
 
-        {/* STRICT GUARD: Form, SealedPopupLetter, QR code & UPI details are ONLY rendered when Shop is ON */}
+        {/* STRICT GUARD: Order section, 3D envelope, form, QR code & UPI details ONLY render when Shop is ON */}
         {isShopOpen && (
-          <section id="shop-order-section" className="scroll-mt-24 pt-6 space-y-6">
+          <section
+            id="shop-order-section"
+            className="relative overflow-hidden scroll-mt-24 rounded-3xl border border-[#2B5797]/40 bg-gradient-to-br from-[#081224] via-[#0B162C] to-[#0E2040] p-5 sm:p-8 space-y-6"
+          >
+            {/* Ambient Christmas snow behind order form */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              {FORM_SNOW.map((f) => (
+                <span
+                  key={f.id}
+                  className="shop-snow-dot absolute -top-3 rounded-full bg-white"
+                  style={{
+                    left: `${f.left}%`,
+                    width: `${f.size}px`,
+                    height: `${f.size}px`,
+                    animation: `shopSnowFall ${f.dur}s linear ${f.delay}s infinite`,
+                    ['--drift' as string]: `${f.drift}px`,
+                    ['--op' as string]: f.opacity,
+                  }}
+                />
+              ))}
+            </div>
+
             <h2
-              className="text-4xl text-center uppercase tracking-wider text-white"
+              className="relative z-10 text-4xl text-center uppercase tracking-wider text-white"
               style={{ fontFamily: "'Bebas Neue', sans-serif" }}
             >
-              Order Form
+              Shop Our Merch
             </h2>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Interactive 3D SealedPopupLetter */}
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Self-contained 3D SealedPopupLetter with Christmas snow & zero broken images */}
               <div className="lg:col-span-5">
                 <SealedPopupLetter
                   height="560px"
                   name="AWS SBG Shop"
-                  issue="Event Day · 2026"
-                  eyebrow="Orders Live"
-                  headline="Reserve Your Merch"
-                  body="Complete payment via QR, upload the screenshot, and enter your UTR."
-                  onOpenChange={setLetterOpened}
+                  issue="Event Day · 24 Dec 2026"
+                  eyebrow="Christmas Drop"
+                  headline="Shop Our Merch"
+                  body="Scan the QR, upload your screenshot & enter your UTR."
                 >
-                  <div className="flex flex-col items-center justify-center gap-2 px-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        document
-                          .getElementById('shop-registration-form')
-                          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                      }}
-                      className="rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-white transition"
-                    >
-                      Open Form →
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document
+                        .getElementById('shop-registration-form')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }}
+                    className="rounded-lg bg-[#2B5797] hover:bg-[#1B2C4E] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow transition"
+                  >
+                    Open Order Form →
+                  </button>
                 </SealedPopupLetter>
-                {letterOpened && (
-                  <p className="mt-2 text-center text-[11px] text-[#60A5FA] font-semibold">
-                    Letter unsealed! Fill out the form beside it.
-                  </p>
-                )}
               </div>
 
-              {/* Complete Order Registration Form */}
+              {/* Order Form with Google Auth, Item Dropdown, QR, Cloudinary Screenshot & UTR */}
               <div
                 id="shop-registration-form"
-                className="lg:col-span-7 bg-[#0F1B33] border border-[#2B5797]/45 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5"
+                className="lg:col-span-7 bg-[#0F1B33]/95 backdrop-blur-md border border-[#2B5797]/50 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5"
               >
                 {confirmedOrder ? (
                   <div className="space-y-5 text-center">
@@ -430,7 +495,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                     ) : !user ? (
                       <div className="rounded-2xl bg-[#070D19] border border-white/10 p-6 text-center space-y-4">
                         <p className="text-xs text-[#D8E3F2]">
-                          Sign in with Google to unlock the order form.
+                          Sign in with Google to shop our merch.
                         </p>
                         <button
                           type="button"
@@ -516,7 +581,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                           </select>
                         </div>
 
-                        {/* Payment QR + Screenshot Upload + UTR Verification */}
                         <div className="rounded-2xl border border-[#2B5797]/40 bg-[#070D19] p-4 space-y-4">
                           <div className="flex flex-col sm:flex-row items-center gap-4">
                             <div className="w-36 shrink-0 rounded-xl bg-white p-2 shadow-sm">
