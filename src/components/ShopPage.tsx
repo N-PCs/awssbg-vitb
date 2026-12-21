@@ -110,7 +110,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  const [letterOpened, setLetterOpened] = useState(false);
+  const [invitationOpen, setInvitationOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
 
   const [fullName, setFullName] = useState('');
@@ -139,13 +139,24 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   }, []);
 
   useEffect(() => {
-    if (!formOpen) return undefined;
+    if (!invitationOpen) return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFormOpen(false);
+      if (e.key === 'Escape') {
+        if (formOpen) setFormOpen(false);
+        else setInvitationOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [formOpen]);
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [invitationOpen, formOpen]);
 
   const loadSessionAndOrders = useCallback(async () => {
     if (!isShopOpen) {
@@ -205,7 +216,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     if (!isShopOpen) return;
     setSelectedItemIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setConfirmedOrder(null);
-    document.getElementById('shop-letter-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setFormOpen(false);
+    setInvitationOpen(true);
   };
 
   const handleGoogleSignIn = async () => {
@@ -330,8 +342,16 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           85% { opacity: var(--op); }
           100% { transform: translate3d(var(--drift), 100vh, 0); opacity: 0; }
         }
+        @keyframes shopRiseFromBottom {
+          0% { transform: translate3d(0, 100%, 0); opacity: 0.2; }
+          100% { transform: translate3d(0, 0, 0); opacity: 1; }
+        }
+        .shop-rise-sheet {
+          animation: shopRiseFromBottom 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
         @media (prefers-reduced-motion: reduce) {
           .shop-snow-dot { animation: none !important; }
+          .shop-rise-sheet { animation: none !important; }
         }
       `}</style>
       <DockNavbar onNavigate={onNavigate} currentPage="shop" />
@@ -387,64 +407,63 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           ))}
         </section>
 
-        {/* STRICT GUARD: Centered 3D Letter ONLY renders when Shop is ON; form opens ONLY via the letter! */}
+        {/* STRICT GUARD: Invitation launcher ONLY renders when Shop is ON; tapping rises fullscreen 3D letter from bottom! */}
         {isShopOpen && (
-          <section id="shop-letter-section" className="scroll-mt-24 space-y-5 max-w-2xl mx-auto">
-            <h2
-              className="text-4xl text-center uppercase tracking-wider text-white"
-              style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+          <section id="shop-letter-section" className="scroll-mt-24 max-w-xl mx-auto text-center space-y-4">
+            <button
+              type="button"
+              onClick={() => {
+                setFormOpen(false);
+                setInvitationOpen(true);
+              }}
+              className="group relative w-full overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#0E1D38] via-[#0B1528] to-[#162B50] p-8 sm:p-10 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85)] hover:border-amber-300/70 transition-all cursor-pointer"
             >
-              Shop Our Merch
-            </h2>
-
-            <SealedPopupLetter
-              height="560px"
-              name="AWS SBG Shop"
-              issue="Event Day · 24 Dec 2026"
-              eyebrow="Christmas Drop"
-              headline="Shop Our Merch"
-              body="Open the order form inside to pick one or multiple items."
-              onOpenChange={(open) => setLetterOpened(open)}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmedOrder(null);
-                  setFormOpen(true);
-                }}
-                className="rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg transition"
-              >
-                Open Order Form →
-              </button>
-              {selectedItems.length > 0 && (
-                <p className="mt-2 text-[10px] font-bold text-[#2B5797]">
-                  {selectedItems.length} item{selectedItems.length > 1 ? 's' : ''} ready in bag
-                </p>
-              )}
-            </SealedPopupLetter>
-
-            <p className="text-center text-xs text-[#94A3B8]">
-              {letterOpened
-                ? 'Click "Open Order Form →" inside the card to complete your order.'
-                : 'Tap the red AWS seal above to unseal your order form.'}
-            </p>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-44 w-72 rounded-full bg-amber-400/15 blur-3xl"
+              />
+              <div className="relative z-10 flex flex-col items-center gap-4">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-br from-red-500 to-red-900 shadow-lg shadow-red-900/50 transition-transform duration-300 group-hover:scale-110">
+                  <span
+                    className="text-2xl tracking-widest text-amber-100 leading-none"
+                    style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+                  >
+                    AWS
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[11px] font-mono font-bold uppercase tracking-[0.26em] text-amber-300">
+                    Event Day Invitation · 24 Dec 2026
+                  </p>
+                  <h2
+                    className="text-3xl sm:text-4xl uppercase tracking-wider text-white"
+                    style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+                  >
+                    Tap to Open Your Merch Invitation
+                  </h2>
+                  {selectedItems.length > 0 && (
+                    <p className="text-xs font-bold text-[#60A5FA] pt-1">
+                      {selectedItems.length} item{selectedItems.length > 1 ? 's' : ''} selected
+                    </p>
+                  )}
+                </div>
+              </div>
+            </button>
           </section>
         )}
       </main>
 
-      {/* Order Form Modal — opened exclusively from inside the unsealed 3D letter */}
-      {isShopOpen && formOpen && (
+      {/* Fullscreen Popup rising from the bottom — hosts both the 3D Sealed Letter AND the Order Form inside */}
+      {isShopOpen && invitationOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-labelledby="shop-form-modal-title"
-          className="fixed inset-0 z-[90] flex items-center justify-center p-4 sm:p-6 bg-[#050A14]/85 backdrop-blur-md"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setFormOpen(false);
-          }}
+          aria-label="AWS Merch Invitation and Order Form"
+          data-lenis-prevent
+          className="shop-rise-sheet fixed inset-0 z-[95] flex flex-col bg-[#050A14] overflow-hidden overscroll-contain"
         >
-          {/* Ambient falling Christmas snow in backdrop */}
-          <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+          {/* Ambient falling Christmas snow */}
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
             {MODAL_SNOW.map((f) => (
               <span
                 key={f.id}
@@ -461,24 +480,74 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             ))}
           </div>
 
-          <div className="relative z-10 w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-3xl border border-[#2B5797]/55 bg-[#0F1B33] text-[#F8FAFD] p-4 sm:p-6 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.85)] space-y-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <h3
-                id="shop-form-modal-title"
-                className="text-2xl sm:text-3xl uppercase tracking-wider text-white leading-none"
-                style={{ fontFamily: "'Bebas Neue', sans-serif" }}
-              >
-                Shop Our Merch
-              </h3>
+          {/* Close & Back controls */}
+          <div className="fixed top-4 right-4 z-[100] flex items-center gap-2">
+            {formOpen && (
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                aria-label="Close order form"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0F1B33]/85 backdrop-blur-md px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-white hover:bg-[#2B5797] transition"
               >
-                <X className="h-4 w-4" />
+                ← Back to Invitation
               </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setFormOpen(false);
+                setInvitationOpen(false);
+              }}
+              aria-label="Close invitation"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#0F1B33]/85 backdrop-blur-md text-white hover:bg-red-600 transition"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {!formOpen ? (
+            <div className="relative z-10 flex-1 w-full h-[100dvh]">
+              <SealedPopupLetter
+                height="100dvh"
+                autoOpen
+                fullscreen
+                name="AWS SBG Shop"
+                issue="Event Day · 24 Dec 2026"
+                eyebrow="Christmas Drop"
+                headline="Shop Our Merch"
+                body="Open the order form inside to pick one or multiple items."
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmedOrder(null);
+                    setFormOpen(true);
+                  }}
+                  className="rounded-xl bg-[#1B2C4E] hover:bg-[#2B5797] px-6 py-3 text-xs font-black uppercase tracking-wider text-white shadow-xl transition"
+                >
+                  Open Order Form →
+                </button>
+                {selectedItems.length > 0 && (
+                  <p className="mt-2 text-[11px] font-bold text-[#2B5797]">
+                    {selectedItems.length} item{selectedItems.length > 1 ? 's' : ''} ready in bag
+                  </p>
+                )}
+              </SealedPopupLetter>
             </div>
+          ) : (
+            <div
+              data-lenis-prevent
+              className="relative z-10 flex-1 overflow-y-auto overscroll-contain flex items-center justify-center p-4 sm:p-6 pt-16 sm:pt-8"
+            >
+              <div className="w-full max-w-3xl rounded-3xl border border-[#2B5797]/55 bg-[#0F1B33]/95 backdrop-blur-md text-[#F8FAFD] p-4 sm:p-6 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.85)] space-y-3.5 my-auto">
+                <div className="flex items-center justify-between gap-3">
+                  <h3
+                    id="shop-form-modal-title"
+                    className="text-2xl sm:text-3xl uppercase tracking-wider text-white leading-none"
+                    style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+                  >
+                    Shop Our Merch
+                  </h3>
+                </div>
 
             {confirmedOrder ? (
               <div className="space-y-5 text-center">
@@ -645,7 +714,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                           </button>
 
                           {dropdownOpen && (
-                            <div className="absolute left-0 right-0 z-30 mt-1 max-h-44 overflow-y-auto rounded-xl border border-[#2B5797]/60 bg-[#0A1324] shadow-2xl">
+                            <div
+                              data-lenis-prevent
+                              className="absolute left-0 right-0 z-30 mt-1 max-h-44 overflow-y-auto overscroll-contain rounded-xl border border-[#2B5797]/60 bg-[#0A1324] shadow-2xl"
+                            >
                               {SHOP_ITEMS.map((item) => {
                                 const checked = selectedItemIds.includes(item.id);
                                 return (
@@ -817,8 +889,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                   </div>
                 )}
               </div>
-            )}
-          </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

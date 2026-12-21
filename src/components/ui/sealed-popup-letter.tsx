@@ -22,6 +22,10 @@ export type SealedPopupLetterProps = {
   eyebrow?: string;
   headline?: string;
   body?: string;
+  /** Automatically breaks the seal and plays the opening sequence after mount. */
+  autoOpen?: boolean;
+  /** Removes outer border/radius when rendered full-bleed inside a fullscreen popup. */
+  fullscreen?: boolean;
   children?: React.ReactNode;
   onOpenChange?: (opened: boolean) => void;
   className?: string;
@@ -217,6 +221,8 @@ export default function SealedPopupLetter({
   eyebrow = "Christmas Drop",
   headline = "Shop Our Merch",
   body = "Scan the QR, upload your screenshot & enter your UTR.",
+  autoOpen = false,
+  fullscreen = false,
   children,
   onOpenChange,
   className,
@@ -471,6 +477,14 @@ export default function SealedPopupLetter({
     [onOpenChange]
   );
 
+  React.useEffect(() => {
+    if (!autoOpen) return undefined;
+    const timer = window.setTimeout(() => {
+      play(1);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [autoOpen, play]);
+
   const interactive = (t: EventTarget | null) =>
     !!(t as HTMLElement | null)?.closest?.("input,button,a,textarea,select,label");
 
@@ -548,6 +562,7 @@ export default function SealedPopupLetter({
       style={{
         height,
         width: "100%",
+        ...(fullscreen ? { borderRadius: 0, border: "none", boxShadow: "none" } : {}),
         ["--spl-blur" as string]: Math.round(W * 0.04) + "px",
       }}
     >
