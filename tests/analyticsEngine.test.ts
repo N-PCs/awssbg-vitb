@@ -112,7 +112,7 @@ describe('analyticsEngine', () => {
       }),
     ];
 
-    const summary = computeRegistrantAnalytics(regs, [sampleEvent]);
+    const summary = computeRegistrantAnalytics(regs, [sampleEvent], [], undefined, 249);
     expect(summary.activeSeats).toBe(4);
     expect(summary.confirmedCount).toBe(3);
     expect(summary.onHoldCount).toBe(1);
@@ -120,7 +120,20 @@ describe('analyticsEngine', () => {
     expect(summary.checkInRatePct).toBe(33);
     expect(summary.byBranch[0].label).toBe('CSE');
     expect(summary.byBranch[0].total).toBe(3);
+    expect(summary.byBranch[0].confirmed).toBe(2);
+    expect(summary.byBranch[0].onHold).toBe(1);
+    expect(summary.byDepartment[0].label).toBe('SCSE');
     expect(summary.velocitySeries.length).toBe(3);
+    expect(summary.velocitySeries[0].predicted).toBeGreaterThanOrEqual(0);
+    expect(summary.dailySeries.length).toBe(1);
+    expect(summary.dailySeries[0].count).toBe(4);
+    expect(summary.hourOfDayDistribution.length).toBe(24);
+    expect(summary.tierBreakdown.free.total).toBe(3);
+    expect(summary.tierBreakdown.paid.total).toBe(1);
+    expect(summary.revenue.confirmedRevenueInr).toBe(249);
+    expect(summary.revenue.realizationPct).toBe(100);
+    expect(summary.dataQuality.validVitbEmails).toBe(4);
+    expect(summary.riskHistogram.reduce((sum, b) => sum + b.count, 0)).toBe(4);
     expect(summary.forecast.velocityPerHour).toBeGreaterThan(0);
     expect(summary.forecast.estimatedHoursToSellout).not.toBeNull();
   });

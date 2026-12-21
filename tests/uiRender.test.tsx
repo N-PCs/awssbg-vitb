@@ -18,6 +18,7 @@ import { EventsAdminTab } from '../src/components/admin/EventsAdminTab';
 import { RegistrationsAdminTab } from '../src/components/admin/RegistrationsAdminTab';
 import { RecruitmentAdminTab } from '../src/components/admin/RecruitmentAdminTab';
 import { SponsorsContactTab } from '../src/components/admin/SponsorsContactTab';
+import { AnalyticsAdminTab } from '../src/components/admin/AnalyticsAdminTab';
 import { fallbackStore } from '../src/lib/fallbackStore';
 
 const stripComments = (html: string) => html.replace(/<!-- -->/g, '');
@@ -359,6 +360,20 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       />
     );
     expect(spHtml).toContain('Sponsor Pipeline');
+
+    const analyticsHtml = renderToString(
+      <AnalyticsAdminTab
+        events={events}
+        registrations={[]}
+        premiumQueue={[]}
+        premiumPrice={249}
+      />
+    );
+    expect(analyticsHtml).toContain('Seat Capacity Mix');
+    expect(analyticsHtml).toContain('Verification Status Breakdown');
+    expect(analyticsHtml).toContain('Revenue &amp; Pipeline Snapshot');
+    expect(analyticsHtml).toContain('24-Hour Registration Activity Heatmap');
+    expect(analyticsHtml).toContain('Data Quality &amp; Integrity');
   });
 
   it('renders Join Premium Queue and live waiting count when Premium Pass is closed and Premium Queue is launched', () => {
