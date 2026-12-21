@@ -346,12 +346,20 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
           0% { transform: translate3d(0, 100%, 0); opacity: 0.2; }
           100% { transform: translate3d(0, 0, 0); opacity: 1; }
         }
+        @keyframes shopInviteShimmer {
+          0% { transform: translateX(-130%) skewX(-22deg); }
+          55%, 100% { transform: translateX(230%) skewX(-22deg); }
+        }
         .shop-rise-sheet {
           animation: shopRiseFromBottom 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .shop-invite-shine {
+          animation: shopInviteShimmer 4.2s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
           .shop-snow-dot { animation: none !important; }
           .shop-rise-sheet { animation: none !important; }
+          .shop-invite-shine { animation: none !important; }
         }
       `}</style>
       <DockNavbar onNavigate={onNavigate} currentPage="shop" />
@@ -416,8 +424,18 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                 setFormOpen(false);
                 setInvitationOpen(true);
               }}
-              className="group relative flex w-full max-w-md aspect-[16/10] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-[#F1E9FF] via-[#E2D6F9] to-[#CFC0F0] p-6 sm:p-8 text-left text-[#1B2C4E] shadow-xl ring-1 ring-white/40 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] cursor-pointer"
+              className="group relative flex w-full max-w-md aspect-[16/10] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-[#F4ECFF] via-[#E5DAFA] to-[#CFC0F2] p-6 sm:p-8 text-left text-[#1B2C4E] shadow-[0_24px_60px_-16px_rgba(196,181,253,0.45),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-white/70 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_30px_70px_-14px_rgba(196,181,253,0.6),inset_0_1px_2px_rgba(255,255,255,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] cursor-pointer"
             >
+              {/* Soft glossy top highlight */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_65%_at_20%_0%,rgba(255,255,255,0.75)_0%,rgba(255,255,255,0)_65%)]"
+              />
+              {/* Animated satin sheen sweep */}
+              <div
+                aria-hidden="true"
+                className="shop-invite-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+              />
               {/* Giant blurred AWS logo watermark in bottom-right matching SocialCard */}
               <img
                 src="/favicon.png"

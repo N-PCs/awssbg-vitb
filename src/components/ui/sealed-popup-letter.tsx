@@ -376,7 +376,7 @@ export default function SealedPopupLetter({
           "translate3d(0," +
           (-EH / 2).toFixed(2) +
           "px," +
-          (4 - 6 * p.flap).toFixed(2) +
+          (11 - 33 * p.flap).toFixed(2) +
           "px) rotateX(" +
           (178 * p.flap).toFixed(2) +
           "deg)";
@@ -385,7 +385,7 @@ export default function SealedPopupLetter({
         sealLoRef.current.style.transform =
           "translate3d(0," +
           (p.crack * W * 0.014).toFixed(2) +
-          "px,4.8px) rotate(" +
+          "px,12.5px) rotate(" +
           (p.crack * 6).toFixed(2) +
           "deg)";
       }
@@ -395,7 +395,7 @@ export default function SealedPopupLetter({
       const settled = h * 0.5 - h * Math.cos(rad) * 0.5 + h * 0.03;
       const cardY =
         cardPre + (mid - cardPre) * p.exit + (settled - mid) * (0.55 * p.tip + 0.45 * p.open);
-      const cardZ = p.exit * W * 0.05;
+      const cardZ = 2 + p.exit * W * 0.05;
       const tilt = -FOLD_OPEN * (1 - p.tip);
       const cardT =
         "translate3d(0," +
@@ -638,7 +638,7 @@ export default function SealedPopupLetter({
                 top: -EH / 2,
                 width: EW,
                 height: EH,
-                transform: "translateZ(-2px)",
+                transform: "translateZ(-26px)",
                 borderRadius: 10,
                 background:
                   "repeating-linear-gradient(45deg, rgba(251,191,36,0.08) 0 10px, rgba(96,165,250,0.05) 10px 20px), linear-gradient(160deg,#1E3A6D,#0A1324)",
@@ -655,7 +655,7 @@ export default function SealedPopupLetter({
                 top: -EH / 2,
                 width: EW,
                 height: EH,
-                transform: "translateZ(3px)",
+                transform: "translateZ(10px)",
                 clipPath: pocketPoly,
                 borderRadius: 10,
                 background:
@@ -736,7 +736,7 @@ export default function SealedPopupLetter({
                 top: sealY - sealD * 0.58,
                 width: sealD * 1.16,
                 height: sealD * 1.16,
-                transform: "translateZ(6px)",
+                transform: "translateZ(14px)",
                 pointerEvents: opened ? "none" : "auto",
               }}
             />
