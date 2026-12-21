@@ -458,7 +458,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
               {/* Bottom-left crisp dark blue typography */}
               <div className="relative z-10 min-w-0 space-y-1">
                 <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#2B5797]">
-                  Event Day Invitation · 24 Dec 2026
+                  SHOP OUR MERCHANDISE
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#1B2C4E]">
                   Open Your Merch Invitation
