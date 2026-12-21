@@ -6,6 +6,7 @@ export interface ShopItem {
   /** Natural pixel dimensions so HoloCard box hugs the image cleanly */
   width: number;
   height: number;
+  /** Deep black / midnight blue frame so rainbow holographic foil pops */
   tone: string;
   ink: string;
 }
@@ -18,8 +19,8 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'AWS Student Builder Group extended desk mat',
     width: 1600,
     height: 900,
-    tone: '#D8E3F2',
-    ink: '#1B2C4E',
+    tone: 'linear-gradient(145deg, #070D19 0%, #10213F 100%)',
+    ink: '#F8FAFD',
   },
   {
     id: 'aws-mouse-pad',
@@ -28,8 +29,8 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'Black and blue AWS Student Builder Group mouse pad',
     width: 1448,
     height: 1086,
-    tone: '#DBEAFE',
-    ink: '#1E3A8A',
+    tone: 'linear-gradient(145deg, #05080F 0%, #0F274D 100%)',
+    ink: '#F8FAFD',
   },
   {
     id: 'aws-event-notepad',
@@ -38,8 +39,8 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'Spiral-bound AWS Student Community Day notepad',
     width: 1199,
     height: 1312,
-    tone: '#EFF6FF',
-    ink: '#1B2C4E',
+    tone: 'linear-gradient(145deg, #091326 0%, #173463 100%)',
+    ink: '#F8FAFD',
   },
   {
     id: 'aws-keychain',
@@ -48,8 +49,8 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'AWS Student Builder Group VIT Bhopal custom keychain',
     width: 1199,
     height: 1312,
-    tone: '#E0E7FF',
-    ink: '#1E1B4B',
+    tone: 'linear-gradient(145deg, #060A14 0%, #132A4F 100%)',
+    ink: '#F8FAFD',
   },
   {
     id: 'aws-tote-bag',
@@ -58,8 +59,8 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     alt: 'AWS Builder Community canvas tote bag',
     width: 208,
     height: 188,
-    tone: '#F1F5F9',
-    ink: '#0F172A',
+    tone: 'linear-gradient(145deg, #080E1B 0%, #142B52 100%)',
+    ink: '#F8FAFD',
   },
 ] as const;
 

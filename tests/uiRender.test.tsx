@@ -21,7 +21,6 @@ import { SponsorsContactTab } from '../src/components/admin/SponsorsContactTab';
 import { AnalyticsAdminTab } from '../src/components/admin/AnalyticsAdminTab';
 import { ShopAdminTab } from '../src/components/admin/ShopAdminTab';
 import ShopPage from '../src/components/ShopPage';
-import ShopPopup from '../src/components/ShopPopup';
 import { fallbackStore } from '../src/lib/fallbackStore';
 
 const stripComments = (html: string) => html.replace(/<!-- -->/g, '');
@@ -262,8 +261,9 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const bannerHtml = renderToString(
       <AnnouncementBanner settings={settings} onAction={() => { }} />
     );
-    expect(bannerHtml).toContain('AWS SBG VIT Bhopal Core Recruitment');
-    expect(bannerHtml).toContain('Recruitment window closes in');
+    expect(bannerHtml).toContain('Official AWS SBG');
+    expect(bannerHtml).toContain('Merch Drop');
+    expect(bannerHtml).toContain('Preview Merch Drop');
   });
 
   it('renders SponsorSection with all 4 sponsorship tiers', () => {
@@ -381,17 +381,13 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     const shopClosedHtml = renderToString(
       <ShopPage settings={{ ...settings, isShopOpen: false }} onNavigate={() => { }} />
     );
-    expect(shopClosedHtml).toContain('Official AWS SBG');
+    expect(shopClosedHtml).toContain('AWS SBG');
     expect(shopClosedHtml).toContain('AWS Desk Mat');
     expect(shopClosedHtml).not.toContain('AWS Varsity Jacket');
-    expect(shopClosedHtml).not.toContain('₹349');
-    expect(shopClosedHtml).toContain('Shop Orders Locked Until Event Day');
-
-    const shopPopupHtml = renderToString(
-      <ShopPopup isShopOpen={false} onGoToShop={() => { }} onDismiss={() => { }} />
-    );
-    expect(shopPopupHtml).toContain('Registrations Are Now Closed');
-    expect(shopPopupHtml).toContain('AWS Merch Drop');
+    expect(shopClosedHtml).not.toContain('38%');
+    expect(shopClosedHtml).not.toContain('qr.jpeg');
+    expect(shopClosedHtml).not.toContain('shop-order-section');
+    expect(shopClosedHtml).toContain('Opens on Event Day');
 
     const shopAdminHtml = renderToString(
       <ShopAdminTab

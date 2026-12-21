@@ -34,7 +34,6 @@ const ManagementPanel = lazy(() => import('./ManagementPanel'));
 const GalleryPage = lazy(() => import('./GalleryPage'));
 const ShopPage = lazy(() => import('./ShopPage'));
 const EventModal = lazy(() => import('./EventModal'));
-const ShopPopup = lazy(() => import('./ShopPopup'));
 
 type PageRoute = 'home' | 'about' | 'overview' | 'recruitment' | 'admin' | 'community-day' | 'gallery' | 'shop';
 
@@ -80,13 +79,6 @@ function AppContent() {
     () => initialCache?.domains || fallbackStore.getRecruitmentDomains()
   );
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
-  const [shopPopupDismissed, setShopPopupDismissed] = useState<boolean>(() => {
-    try {
-      return typeof window !== 'undefined' && window.sessionStorage.getItem('awssbg_shop_popup_dismissed') === '1';
-    } catch {
-      return false;
-    }
-  });
   const [introPhase, setIntroPhase] = useState<IntroSplashPhase>(() => {
     const initialRoute = resolvePageFromPath(window.location.pathname);
     return initialRoute === 'admin' || (initialRoute === 'home' && hasAuthCallbackParams(window.location))
@@ -361,29 +353,6 @@ function AppContent() {
               settings={settings}
               onClose={() => setSelectedEvent(null)}
               onRegistered={loadPublicData}
-            />
-          )}
-
-          {currentPage === 'home' && introPhase === 'done' && !shopPopupDismissed && !selectedEvent && (
-            <ShopPopup
-              isShopOpen={Boolean(settings.isShopOpen)}
-              onGoToShop={() => {
-                setShopPopupDismissed(true);
-                try {
-                  window.sessionStorage.setItem('awssbg_shop_popup_dismissed', '1');
-                } catch {
-                  // ignore storage errors
-                }
-                handleNavigation('shop');
-              }}
-              onDismiss={() => {
-                setShopPopupDismissed(true);
-                try {
-                  window.sessionStorage.setItem('awssbg_shop_popup_dismissed', '1');
-                } catch {
-                  // ignore storage errors
-                }
-              }}
             />
           )}
         </Suspense>
