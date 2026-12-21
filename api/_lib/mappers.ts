@@ -8,6 +8,7 @@ import type {
   PremiumQueueRecord,
   RecruitmentDomain,
   RegistrationRecord,
+  ShopOrderRecord,
   SponsorInquiry,
   SystemSettings,
   UserRoleRecord,
@@ -57,6 +58,7 @@ export function mapSystemSettingsRow(row: Record<string, any>): SystemSettings {
     isPremiumPassOpen: Boolean(row.is_premium_pass_open ?? true),
     isFreePassOpen: Boolean(row.is_free_pass_open ?? true),
     isPremiumQueueOpen: Boolean(row.is_premium_queue_open ?? false),
+    isShopOpen: Boolean(row.is_shop_open ?? false),
     updatedAt: row.updated_at,
     updatedByEmail: row.updated_by_email ?? null,
     version: Number(row.version ?? 1),
@@ -289,6 +291,26 @@ export function mapPremiumQueueRow(row: Record<string, any>): PremiumQueueRecord
     transactionRef: row.transaction_ref ?? '',
     paymentProofUrl: row.payment_proof_url ?? '',
     status: row.status ?? 'waiting',
+    notes: row.notes ?? '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapShopOrderRow(row: Record<string, any>): ShopOrderRecord {
+  return {
+    id: row.id,
+    orderCode: row.order_code,
+    fullName: row.full_name,
+    email: row.email,
+    regNumber: row.reg_number,
+    itemId: row.item_id,
+    itemName: row.item_name,
+    quantity: Number(row.quantity ?? 1),
+    size: row.size ?? '',
+    unitPriceInr: Number(row.unit_price_inr ?? 0),
+    totalInr: Number(row.total_inr ?? 0),
+    status: row.status ?? 'pending',
     notes: row.notes ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,

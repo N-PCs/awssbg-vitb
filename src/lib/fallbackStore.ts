@@ -25,6 +25,8 @@ import {
   type RecruitmentDomain,
   type RegistrationMode,
   type RegistrationRecord,
+  type ShopOrderRecord,
+  type ShopOrderStatus,
   type SponsorInquiry,
   type SponsorStatus,
   type SponsorTier,
@@ -66,6 +68,7 @@ interface FallbackDatabase {
   events: EventRecord[];
   registrations: RegistrationRecord[];
   premiumQueue: PremiumQueueRecord[];
+  shopOrders: ShopOrderRecord[];
   recruitmentDomains: RecruitmentDomain[];
   applications: ApplicationRecord[];
   financeTransactions: FinanceTransaction[];
@@ -430,6 +433,7 @@ function createInitialDb(): FallbackDatabase {
       isPremiumPassOpen: true,
       isFreePassOpen: true,
       isPremiumQueueOpen: false,
+      isShopOpen: false,
       updatedAt: now,
       updatedByEmail: 'neelpandeyofficial@gmail.com',
       version: 1,
@@ -454,6 +458,7 @@ function createInitialDb(): FallbackDatabase {
     events,
     registrations: [],
     premiumQueue: [],
+    shopOrders: [],
     recruitmentDomains,
     applications: [],
     financeTransactions,
@@ -494,6 +499,12 @@ function loadDb(): FallbackDatabase {
         }
         if (parsed.settings && typeof parsed.settings.isPremiumQueueOpen !== 'boolean') {
           parsed.settings.isPremiumQueueOpen = false;
+        }
+        if (parsed.settings && typeof parsed.settings.isShopOpen !== 'boolean') {
+          parsed.settings.isShopOpen = false;
+        }
+        if (!Array.isArray(parsed.shopOrders)) {
+          parsed.shopOrders = [];
         }
         if (Array.isArray(parsed.events)) {
           parsed.events = parsed.events.map(normalizeEventPassPricing);
@@ -1858,5 +1869,84 @@ export const fallbackStore = {
     logAudit(db, actor, 'CLEAR_PREMIUM_QUEUE', 'premium_queue', eventId, { cleared });
     saveDb(db);
     return cleared;
+  },
+
+  listShopOrders(actor: AuthenticatedActor): ShopOrderRecord[] {
+    if (actor.role !== 'super_admin' && actor.role !== 'faculty_coordinator') {
+      throw new Error('Forbidden: shop orders require super_admin or faculty_coordinator.');
+    }
+    const db = loadDb();
+    return [...(db.shopOrders || [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  listMyShopOrders(email: string): ShopOrderRecord[] {
+    const clean = normalizeEmail(email);
+    const db = loadDb();
+    return (db.shopOrders || [])
+      .filter((o) => normalizeEmail(o.email) === clean)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  createShopOrder(input: {
+    fullName: string;
+    email: string;
+    regNumber: string;
+    itemId: string;
+    itemName: string;
+    quantity: number;
+    size?: string;
+    unitPriceInr: number;
+  }): ShopOrderRecord {
+    const db = loadDb();
+    if (!db.settings.isShopOpen) {
+      throw new Error('SHOP_CLOSED: Merchandise ordering opens on Event Day.');
+    }
+    const now = new Date().toISOString();
+    const qty = Math.min(10, Math.max(1, Math.floor(input.quantity || 1)));
+    const order: ShopOrderRecord = {
+      id: uuid(),
+      orderCode: `AWSSBG-SHOP-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      fullName: input.fullName.trim(),
+      email: normalizeEmail(input.email),
+      regNumber: input.regNumber.trim().toUpperCase(),
+      itemId: input.itemId,
+      itemName: input.itemName,
+      quantity: qty,
+      size: (input.size || '').trim().toUpperCase(),
+      unitPriceInr: input.unitPriceInr,
+      totalInr: input.unitPriceInr * qty,
+      status: 'pending',
+      notes: '',
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.shopOrders = [order, ...(db.shopOrders || [])];
+    saveDb(db);
+    return order;
+  },
+
+  updateShopOrder(
+    actor: AuthenticatedActor,
+    id: string,
+    patch: { status?: ShopOrderStatus; notes?: string }
+  ): ShopOrderRecord {
+    if (actor.role !== 'super_admin') throw new Error('Only Super Admins can update shop orders.');
+    const db = loadDb();
+    const item = (db.shopOrders || []).find((o) => o.id === id);
+    if (!item) throw new Error('Shop order not found.');
+    if (patch.status) item.status = patch.status;
+    if (typeof patch.notes === 'string') item.notes = patch.notes;
+    item.updatedAt = new Date().toISOString();
+    logAudit(db, actor, 'UPDATE_SHOP_ORDER', 'shop', id, patch);
+    saveDb(db);
+    return item;
+  },
+
+  deleteShopOrder(actor: AuthenticatedActor, id: string): void {
+    if (actor.role !== 'super_admin') throw new Error('Only Super Admins can delete shop orders.');
+    const db = loadDb();
+    db.shopOrders = (db.shopOrders || []).filter((o) => o.id !== id);
+    logAudit(db, actor, 'DELETE_SHOP_ORDER', 'shop', id, {});
+    saveDb(db);
   },
 };

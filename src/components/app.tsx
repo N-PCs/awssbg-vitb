@@ -32,9 +32,11 @@ const AboutOverviewPage = lazy(() => import('./AboutOverviewPage'));
 const RecruitmentPage = lazy(() => import('./RecruitmentPage'));
 const ManagementPanel = lazy(() => import('./ManagementPanel'));
 const GalleryPage = lazy(() => import('./GalleryPage'));
+const ShopPage = lazy(() => import('./ShopPage'));
 const EventModal = lazy(() => import('./EventModal'));
+const ShopPopup = lazy(() => import('./ShopPopup'));
 
-type PageRoute = 'home' | 'about' | 'overview' | 'recruitment' | 'admin' | 'community-day' | 'gallery';
+type PageRoute = 'home' | 'about' | 'overview' | 'recruitment' | 'admin' | 'community-day' | 'gallery' | 'shop';
 
 const SCROLL_TARGETS: Record<string, string> = {
   connect: 'contact',
@@ -51,6 +53,7 @@ function resolvePageFromPath(pathname: string): PageRoute {
   if (clean === 'admin' || clean === 'portal') return 'admin';
   if (clean === 'community-day') return 'community-day';
   if (clean === 'gallery') return 'gallery';
+  if (clean === 'shop' || clean === 'merch' || clean === 'store') return 'shop';
   return 'home';
 }
 
@@ -77,6 +80,13 @@ function AppContent() {
     () => initialCache?.domains || fallbackStore.getRecruitmentDomains()
   );
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null);
+  const [shopPopupDismissed, setShopPopupDismissed] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.sessionStorage.getItem('awssbg_shop_popup_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [introPhase, setIntroPhase] = useState<IntroSplashPhase>(() => {
     const initialRoute = resolvePageFromPath(window.location.pathname);
     return initialRoute === 'admin' || (initialRoute === 'home' && hasAuthCallbackParams(window.location))
@@ -106,7 +116,9 @@ function AppContent() {
       ? 'AWS Student Community Day — VIT Bhopal'
       : currentPage === 'gallery'
         ? 'Gallery — AWS SBG VITB'
-        : currentPage === 'overview'
+        : currentPage === 'shop'
+          ? 'Merch Shop — AWS SBG VITB'
+          : currentPage === 'overview'
           ? 'About — AWS SBG VITB'
           : currentPage === 'about'
             ? 'Team — AWS SBG VITB'
@@ -271,7 +283,9 @@ function AppContent() {
                 ? 'community-day'
                 : normalized === 'gallery'
                   ? 'gallery'
-                  : 'home';
+                  : normalized === 'shop' || normalized === 'merch' || normalized === 'store'
+                    ? 'shop'
+                    : 'home';
 
       setCurrentPage(nextPage);
       if (nextPage === 'admin') {
@@ -325,6 +339,7 @@ function AppContent() {
           {currentPage === 'overview' && <AboutOverviewPage onNavigate={handleNavigation} />}
           {currentPage === 'about' && <About onNavigate={handleNavigation} />}
           {currentPage === 'gallery' && <GalleryPage onNavigate={handleNavigation} />}
+          {currentPage === 'shop' && <ShopPage settings={settings} onNavigate={handleNavigation} />}
           {currentPage === 'recruitment' && (
             <RecruitmentPage settings={settings} initialDomains={domains} onNavigate={handleNavigation} />
           )}
@@ -346,6 +361,29 @@ function AppContent() {
               settings={settings}
               onClose={() => setSelectedEvent(null)}
               onRegistered={loadPublicData}
+            />
+          )}
+
+          {currentPage === 'home' && introPhase === 'done' && !shopPopupDismissed && !selectedEvent && (
+            <ShopPopup
+              isShopOpen={Boolean(settings.isShopOpen)}
+              onGoToShop={() => {
+                setShopPopupDismissed(true);
+                try {
+                  window.sessionStorage.setItem('awssbg_shop_popup_dismissed', '1');
+                } catch {
+                  // ignore storage errors
+                }
+                handleNavigation('shop');
+              }}
+              onDismiss={() => {
+                setShopPopupDismissed(true);
+                try {
+                  window.sessionStorage.setItem('awssbg_shop_popup_dismissed', '1');
+                } catch {
+                  // ignore storage errors
+                }
+              }}
             />
           )}
         </Suspense>

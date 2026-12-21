@@ -6,6 +6,7 @@ import type {
   EventRecord,
   FinanceTransaction,
   RegistrationRecord,
+  ShopOrderRecord,
   SponsorInquiry,
   SystemSettings,
 } from '../shared/types';
@@ -588,4 +589,24 @@ export function exportApplicationsSheet(applications: ApplicationRecord[]): void
   }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Recruitment');
   XLSX.writeFile(wb, `AWSSBG-Recruitment-${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+export function exportShopOrdersSheet(orders: ShopOrderRecord[]): void {
+  const wb = XLSX.utils.book_new();
+  const rows = orders.map((o) => ({
+    Order_Code: o.orderCode,
+    Full_Name: o.fullName,
+    Email: o.email,
+    Reg_Number: o.regNumber,
+    Item: o.itemName,
+    Size: o.size || '-',
+    Quantity: o.quantity,
+    Unit_Price_INR: o.unitPriceInr,
+    Total_INR: o.totalInr,
+    Status: o.status,
+    Notes: o.notes,
+    Created_At: o.createdAt,
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Shop Orders');
+  XLSX.writeFile(wb, `AWSSBG-Shop-Orders-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }

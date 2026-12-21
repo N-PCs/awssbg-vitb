@@ -21,6 +21,7 @@ import { EventsAdminTab } from './admin/EventsAdminTab';
 import { PremiumQueueAdminTab } from './admin/PremiumQueueAdminTab';
 import { RecruitmentAdminTab } from './admin/RecruitmentAdminTab';
 import { RegistrationsAdminTab } from './admin/RegistrationsAdminTab';
+import { ShopAdminTab } from './admin/ShopAdminTab';
 import { SponsorsContactTab } from './admin/SponsorsContactTab';
 import {
   apiClient,
@@ -49,6 +50,7 @@ import {
   type FinanceType,
   type PremiumQueueRecord,
   type RegistrationRecord,
+  type ShopOrderRecord,
   type SponsorInquiry,
   type SystemSettings,
   type UserRoleRecord,
@@ -67,6 +69,7 @@ type AdminTab =
   | 'registrations'
   | 'analytics'
   | 'premium_queue'
+  | 'shop'
   | 'recruitment'
   | 'finance'
   | 'sponsors'
@@ -99,6 +102,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
   const [premiumQueue, setPremiumQueue] = useState<PremiumQueueRecord[]>([]);
+  const [shopOrders, setShopOrders] = useState<ShopOrderRecord[]>([]);
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [finance, setFinance] = useState<{
     transactions: FinanceTransaction[];
@@ -158,13 +162,15 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
     setLoadingData(true);
     try {
       if (currentActor.role === 'super_admin' || currentActor.role === 'faculty_coordinator') {
-        const [dash, queueEntries] = await Promise.all([
+        const [dash, queueEntries, orders] = await Promise.all([
           apiClient.getAdminDashboard(),
           apiClient.listPremiumQueue().catch(() => [] as PremiumQueueRecord[]),
+          apiClient.listShopOrders().catch(() => [] as ShopOrderRecord[]),
         ]);
         setEvents(dash.events);
         setRegistrations(dash.registrations);
         setPremiumQueue(queueEntries);
+        setShopOrders(orders);
         setApplications(dash.applications);
         setFinance(dash.finance);
         setSponsors(dash.sponsors);
@@ -219,6 +225,11 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
   const refreshPremiumQueue = async () => {
     const queueEntries = await apiClient.listPremiumQueue().catch(() => [] as PremiumQueueRecord[]);
     setPremiumQueue(queueEntries);
+  };
+
+  const refreshShopOrders = async () => {
+    const orders = await apiClient.listShopOrders().catch(() => [] as ShopOrderRecord[]);
+    setShopOrders(orders);
   };
 
   const refreshApplications = async () => {
@@ -446,6 +457,7 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
     ...(!isTeamLead ? [{ id: 'registrations' as const, label: `Registrations (${registrations.length})` }] : []),
     ...(!isTeamLead ? [{ id: 'analytics' as const, label: 'Data & Risk Analytics' }] : []),
     ...(!isTeamLead ? [{ id: 'premium_queue' as const, label: `Premium Queue (${premiumQueue.filter((q) => q.status === 'waiting' || q.status === 'invited').length})` }] : []),
+    ...(!isTeamLead ? [{ id: 'shop' as const, label: `Merch Shop (${shopOrders.length})` }] : []),
     { id: 'recruitment', label: 'Recruitment' },
     ...(!isTeamLead ? [{ id: 'finance' as const, label: 'Finance' }] : []),
     ...(!isTeamLead ? [{ id: 'sponsors' as const, label: 'Sponsors & Inbox' }] : []),
@@ -623,6 +635,19 @@ const ManagementPanel: React.FC<ManagementPanelProps> = ({
             settings={settings}
             onSettingsUpdated={onSettingsUpdated}
             onRefresh={refreshPremiumQueue}
+            onStatus={setStatusMsg}
+            onError={setErrMsg}
+          />
+        )}
+
+        {tab === 'shop' && (
+          <ShopAdminTab
+            isSuperAdmin={isSuperAdmin}
+            isReadOnly={isReadOnly}
+            settings={settings}
+            orders={shopOrders}
+            onSettingsUpdated={onSettingsUpdated}
+            onRefresh={refreshShopOrders}
             onStatus={setStatusMsg}
             onError={setErrMsg}
           />

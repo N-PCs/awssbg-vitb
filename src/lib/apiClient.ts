@@ -18,6 +18,8 @@ import type {
   RecruitmentDomain,
   RegistrationMode,
   RegistrationRecord,
+  ShopOrderRecord,
+  ShopOrderStatus,
   SponsorInquiry,
   SponsorStatus,
   SponsorTier,
@@ -1307,5 +1309,63 @@ export const apiClient = {
       { method: 'DELETE' }
     );
     return res.cleared;
+  },
+
+  async listShopOrders(): Promise<ShopOrderRecord[]> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.listShopOrders(fallbackStore.getCurrentActor()!);
+    }
+    const res = await apiFetch<{ ok: true; orders: ShopOrderRecord[] }>('/api/shop');
+    return res.orders;
+  },
+
+  async listMyShopOrders(email?: string): Promise<ShopOrderRecord[]> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.listMyShopOrders(email || fallbackStore.getCurrentActor()?.email || '');
+    }
+    const res = await apiFetch<{ ok: true; orders: ShopOrderRecord[] }>('/api/shop?mine=1');
+    return res.orders;
+  },
+
+  async createShopOrder(input: {
+    fullName: string;
+    email: string;
+    regNumber: string;
+    itemId: string;
+    itemName: string;
+    quantity: number;
+    size?: string;
+    unitPriceInr: number;
+  }): Promise<ShopOrderRecord> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.createShopOrder(input);
+    }
+    const res = await apiFetch<{ ok: true; order: ShopOrderRecord }>('/api/shop', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    return res.order;
+  },
+
+  async updateShopOrder(
+    id: string,
+    patch: { status?: ShopOrderStatus; notes?: string }
+  ): Promise<ShopOrderRecord> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.updateShopOrder(fallbackStore.getCurrentActor()!, id, patch);
+    }
+    const res = await apiFetch<{ ok: true; order: ShopOrderRecord }>('/api/shop', {
+      method: 'PATCH',
+      body: JSON.stringify({ id, ...patch }),
+    });
+    return res.order;
+  },
+
+  async deleteShopOrder(id: string): Promise<void> {
+    if (!isSupabaseClientConfigured()) {
+      fallbackStore.deleteShopOrder(fallbackStore.getCurrentActor()!, id);
+      return;
+    }
+    await apiFetch(`/api/shop?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 };

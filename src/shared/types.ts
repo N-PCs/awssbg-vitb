@@ -94,6 +94,7 @@ export interface SystemSettings {
   isPremiumPassOpen: boolean;
   isFreePassOpen: boolean;
   isPremiumQueueOpen: boolean;
+  isShopOpen: boolean;
   updatedAt: string;
   updatedByEmail: string | null;
   version: number;
@@ -399,4 +400,24 @@ export interface PremiumQueuePublicSummary {
     transactionRef: string;
     createdAt: string;
   } | null;
+}
+
+export type ShopOrderStatus = 'pending' | 'confirmed' | 'collected' | 'cancelled';
+
+export interface ShopOrderRecord {
+  id: string;
+  orderCode: string;
+  fullName: string;
+  email: string;
+  regNumber: string;
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  size: string;
+  unitPriceInr: number;
+  totalInr: number;
+  status: ShopOrderStatus;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
 }

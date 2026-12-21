@@ -19,6 +19,9 @@ import { RegistrationsAdminTab } from '../src/components/admin/RegistrationsAdmi
 import { RecruitmentAdminTab } from '../src/components/admin/RecruitmentAdminTab';
 import { SponsorsContactTab } from '../src/components/admin/SponsorsContactTab';
 import { AnalyticsAdminTab } from '../src/components/admin/AnalyticsAdminTab';
+import { ShopAdminTab } from '../src/components/admin/ShopAdminTab';
+import ShopPage from '../src/components/ShopPage';
+import ShopPopup from '../src/components/ShopPopup';
 import { fallbackStore } from '../src/lib/fallbackStore';
 
 const stripComments = (html: string) => html.replace(/<!-- -->/g, '');
@@ -190,7 +193,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(dockHtml).not.toContain('>Learn<');
     expect(dockHtml).not.toContain('>Portal<');
     expect(dockHtml).not.toContain('Switch to dark theme');
-    const orderedLabels = ['Home', 'About', 'Gallery', 'Join', 'Team', 'Sponsors', 'Connect'];
+    const orderedLabels = ['Home', 'About', 'Gallery', 'Shop', 'Join', 'Team', 'Sponsors', 'Connect'];
     const positions = orderedLabels.map((l) => dockHtml.indexOf(`>${l}<`));
     for (let i = 1; i < positions.length; i++) {
       expect(positions[i]).toBeGreaterThan(positions[i - 1]);
@@ -374,6 +377,35 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(analyticsHtml).toContain('Revenue &amp; Pipeline Snapshot');
     expect(analyticsHtml).toContain('24-Hour Registration Activity Heatmap');
     expect(analyticsHtml).toContain('Data Quality &amp; Integrity');
+
+    const shopClosedHtml = renderToString(
+      <ShopPage settings={{ ...settings, isShopOpen: false }} onNavigate={() => { }} />
+    );
+    expect(shopClosedHtml).toContain('Official AWS SBG');
+    expect(shopClosedHtml).toContain('AWS Desk Mat');
+    expect(shopClosedHtml).toContain('AWS Varsity Jacket');
+    expect(shopClosedHtml).toContain('Shop Orders Locked Until Event Day');
+
+    const shopPopupHtml = renderToString(
+      <ShopPopup isShopOpen={false} onGoToShop={() => { }} onDismiss={() => { }} />
+    );
+    expect(shopPopupHtml).toContain('Registrations Are Now Closed');
+    expect(shopPopupHtml).toContain('AWS Merch Drop');
+
+    const shopAdminHtml = renderToString(
+      <ShopAdminTab
+        isSuperAdmin={true}
+        isReadOnly={false}
+        settings={{ ...settings, isShopOpen: false }}
+        orders={[]}
+        onSettingsUpdated={() => { }}
+        onRefresh={async () => { }}
+        onStatus={() => { }}
+        onError={() => { }}
+      />
+    );
+    expect(shopAdminHtml).toContain('Turn ON Shop Orders');
+    expect(shopAdminHtml).toContain('Export Shop XLSX');
   });
 
   it('renders Join Premium Queue and live waiting count when Premium Pass is closed and Premium Queue is launched', () => {
