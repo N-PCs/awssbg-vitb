@@ -298,6 +298,16 @@ export function mapPremiumQueueRow(row: Record<string, any>): PremiumQueueRecord
 }
 
 export function mapShopOrderRow(row: Record<string, any>): ShopOrderRecord {
+  const rawItems = Array.isArray(row.items) ? row.items : [];
+  const items = rawItems
+    .filter((entry: any) => entry && typeof entry === 'object')
+    .map((entry: any) => ({
+      itemId: String(entry.itemId ?? entry.item_id ?? ''),
+      itemName: String(entry.itemName ?? entry.item_name ?? ''),
+      quantity: Math.max(1, Number(entry.quantity ?? 1)),
+      unitPriceInr: Math.max(0, Number(entry.unitPriceInr ?? entry.unit_price_inr ?? 0)),
+      lineTotalInr: Math.max(0, Number(entry.lineTotalInr ?? entry.line_total_inr ?? 0)),
+    }));
   return {
     id: row.id,
     orderCode: row.order_code,
@@ -306,6 +316,7 @@ export function mapShopOrderRow(row: Record<string, any>): ShopOrderRecord {
     regNumber: row.reg_number,
     itemId: row.item_id,
     itemName: row.item_name,
+    items,
     quantity: Number(row.quantity ?? 1),
     size: row.size ?? '',
     unitPriceInr: Number(row.unit_price_inr ?? 0),

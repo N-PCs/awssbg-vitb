@@ -404,6 +404,14 @@ export interface PremiumQueuePublicSummary {
 
 export type ShopOrderStatus = 'pending' | 'confirmed' | 'collected' | 'cancelled';
 
+export interface ShopOrderItemEntry {
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  unitPriceInr: number;
+  lineTotalInr: number;
+}
+
 export interface ShopOrderRecord {
   id: string;
   orderCode: string;
@@ -412,6 +420,7 @@ export interface ShopOrderRecord {
   regNumber: string;
   itemId: string;
   itemName: string;
+  items: ShopOrderItemEntry[];
   quantity: number;
   size: string;
   unitPriceInr: number;

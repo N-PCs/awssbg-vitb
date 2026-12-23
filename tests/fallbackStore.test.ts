@@ -479,4 +479,41 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     fallbackStore.deletePremiumQueueEntry(admin, j2.entry.id);
     expect(fallbackStore.listPremiumQueue(admin)).toHaveLength(1);
   });
+
+  it('computes multi-item shop order totals server/store-side and excludes tote bag', () => {
+    const admin = fallbackStore.demoSignIn('neelpandeyofficial@gmail.com');
+    fallbackStore.updateSettings(admin, { isShopOpen: true });
+
+    // Tote bag is removed from shop catalog and rejected
+    expect(() =>
+      fallbackStore.createShopOrder({
+        fullName: 'Test Buyer',
+        email: 'buyer@vitbhopal.ac.in',
+        regNumber: '24BCE10303',
+        items: [{ itemId: 'aws-tote-bag', quantity: 1 }],
+        transactionRef: 'UTR11111111',
+        paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+      })
+    ).toThrow(/valid merchandise item/i);
+
+    // Multi-item order: 1 combo (379) + 2 pens (40) + 1 new keychain (50) = 469
+    const order = fallbackStore.createShopOrder({
+      fullName: 'Test Buyer',
+      email: 'buyer@vitbhopal.ac.in',
+      regNumber: '24BCE10303',
+      items: [
+        { itemId: 'aws-builder-combo', quantity: 1 },
+        { itemId: 'aws-pen', quantity: 2 },
+        { itemId: 'aws-keychain', quantity: 1 },
+      ],
+      transactionRef: 'UTR22222222',
+      paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+    });
+    expect(order.totalInr).toBe(469);
+    expect(order.quantity).toBe(4);
+    expect(order.items).toHaveLength(3);
+    expect(order.itemName).toContain('AWS Builder Combo');
+    expect(order.itemName).toContain('AWS Pen ×2');
+    expect(order.itemName).toContain('AWS Keychain (New)');
+  });
 });

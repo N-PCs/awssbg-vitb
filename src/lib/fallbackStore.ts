@@ -1,4 +1,9 @@
 import {
+  MAX_TOTAL_ORDER_QTY,
+  calculateShopOrder,
+  type ShopOrderSelection,
+} from '../shared/shopCatalog';
+import {
   COMMUNITY_DAY_FREE_CAP,
   COMMUNITY_DAY_MAX_CAPACITY,
   COMMUNITY_DAY_PAID_CAP,
@@ -1891,8 +1896,9 @@ export const fallbackStore = {
     fullName: string;
     email: string;
     regNumber: string;
-    itemIds: string[];
-    itemNames: string[];
+    items?: ShopOrderSelection[];
+    itemIds?: string[];
+    itemNames?: string[];
     transactionRef: string;
     paymentProofUrl: string;
     paymentProofPublicId?: string;
@@ -1901,6 +1907,23 @@ export const fallbackStore = {
     if (!db.settings.isShopOpen) {
       throw new Error('SHOP_CLOSED: Merchandise ordering opens on Event Day.');
     }
+    const selections: ShopOrderSelection[] =
+      Array.isArray(input.items) && input.items.length > 0
+        ? input.items
+        : (input.itemIds || []).map((id) => ({ itemId: id, quantity: 1 }));
+    const orderCalc = calculateShopOrder(selections);
+    if (orderCalc.invalidItemIds.length > 0) {
+      throw new Error(
+        `Please select valid merchandise items. Unavailable: ${orderCalc.invalidItemIds.join(', ')}.`
+      );
+    }
+    if (orderCalc.lines.length === 0) {
+      throw new Error('Please select at least one valid merchandise item.');
+    }
+    if (orderCalc.totalQuantity > MAX_TOTAL_ORDER_QTY) {
+      throw new Error(`Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`);
+    }
+    const singleLine = orderCalc.lines.length === 1 ? orderCalc.lines[0] : null;
     const now = new Date().toISOString();
     const order: ShopOrderRecord = {
       id: uuid(),
@@ -1908,12 +1931,13 @@ export const fallbackStore = {
       fullName: input.fullName.trim(),
       email: normalizeEmail(input.email),
       regNumber: input.regNumber.trim().toUpperCase(),
-      itemId: input.itemIds.join(','),
-      itemName: input.itemNames.join(', '),
-      quantity: Math.max(1, input.itemIds.length),
+      itemId: orderCalc.lines.map((l) => l.itemId).join(','),
+      itemName: orderCalc.formattedSummary,
+      items: orderCalc.lines,
+      quantity: orderCalc.totalQuantity,
       size: '',
-      unitPriceInr: 0,
-      totalInr: 0,
+      unitPriceInr: singleLine ? singleLine.unitPriceInr : 0,
+      totalInr: orderCalc.totalInr,
       transactionRef: input.transactionRef.trim().toUpperCase(),
       paymentProofUrl: input.paymentProofUrl.trim(),
       paymentProofPublicId: (input.paymentProofPublicId || '').trim(),

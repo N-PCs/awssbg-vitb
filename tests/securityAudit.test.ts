@@ -312,5 +312,163 @@ describe('Cybersecurity & Hardening Regression Tests', () => {
       badPatch
     );
     expect(badPatch.statusCode).toBe(400);
+
+    // POST with mixed valid + removed tote bag -> 400
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-stu2', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementationOnce((table: string) => {
+      if (table === 'system_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { is_shop_open: true }, error: null }),
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+    const badItemPost = createMockRes();
+    await shopHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer tok-stu2' },
+        query: {},
+        body: {
+          fullName: 'Test Student',
+          regNumber: '24BCE10303',
+          items: [
+            { itemId: 'aws-pen', quantity: 1 },
+            { itemId: 'aws-tote-bag', quantity: 1 },
+          ],
+          transactionRef: 'UTR123456789',
+          paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+        },
+      } as any,
+      badItemPost
+    );
+    expect(badItemPost.statusCode).toBe(400);
+    expect(badItemPost.body.error).toContain('aws-tote-bag');
+
+    // POST exceeding MAX_TOTAL_ORDER_QTY (50) -> 400
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-stu3', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementationOnce((table: string) => {
+      if (table === 'system_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { is_shop_open: true }, error: null }),
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+    const tooManyPost = createMockRes();
+    await shopHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer tok-stu3' },
+        query: {},
+        body: {
+          fullName: 'Test Student',
+          regNumber: '24BCE10303',
+          items: [
+            { itemId: 'aws-builder-combo', quantity: 10 },
+            { itemId: 'aws-desk-mat', quantity: 10 },
+            { itemId: 'aws-keychain', quantity: 10 },
+            { itemId: 'aws-keychain-old', quantity: 10 },
+            { itemId: 'aws-event-notepad', quantity: 10 },
+            { itemId: 'aws-pen', quantity: 1 },
+          ],
+          transactionRef: 'UTR123456790',
+          paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+        },
+      } as any,
+      tooManyPost
+    );
+    expect(tooManyPost.statusCode).toBe(400);
+    expect(tooManyPost.body.error).toContain('50');
+
+    // POST with tampered client totalInr: 1 -> server ignores and inserts total_inr: 469
+    let insertedPayload: Record<string, any> | null = null;
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-stu4', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'system_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { is_shop_open: true }, error: null }),
+            }),
+          }),
+        };
+      }
+      if (table === 'shop_orders') {
+        return {
+          select: () => ({
+            eq: () => ({
+              neq: () => ({
+                limit: () => ({
+                  maybeSingle: async () => ({ data: null, error: null }),
+                }),
+              }),
+            }),
+          }),
+          insert: (payload: Record<string, any>) => {
+            insertedPayload = payload;
+            return {
+              select: () => ({
+                single: async () => ({
+                  data: {
+                    id: '11111111-1111-4111-8111-111111111999',
+                    ...payload,
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                  },
+                  error: null,
+                }),
+              }),
+            };
+          },
+        };
+      }
+      return {};
+    });
+    const okPost = createMockRes();
+    await shopHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer tok-stu4' },
+        query: {},
+        body: {
+          fullName: 'Valid Buyer',
+          regNumber: '24BCE10303',
+          totalInr: 1,
+          unitPriceInr: 1,
+          items: [
+            { itemId: 'aws-builder-combo', quantity: 1 },
+            { itemId: 'aws-pen', quantity: 2 },
+            { itemId: 'aws-keychain', quantity: 1 },
+          ],
+          transactionRef: 'UTR999888777',
+          paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+        },
+      } as any,
+      okPost
+    );
+    expect(okPost.statusCode).toBe(201);
+    expect(insertedPayload).not.toBeNull();
+    expect(insertedPayload!.total_inr).toBe(469);
+    expect(insertedPayload!.quantity).toBe(4);
+    expect(insertedPayload!.items).toHaveLength(3);
+    expect(okPost.body.order.totalInr).toBe(469);
   });
 });

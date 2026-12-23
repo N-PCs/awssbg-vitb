@@ -21,6 +21,13 @@ import {
   validateSponsorInquiry,
 } from '../src/shared/validators';
 import { COMMUNITY_DAY_EVENT_ID, SEEDED_SUPER_ADMIN_EMAILS } from '../src/shared/types';
+import {
+  COMBO_COMPONENT_IDS,
+  MAX_QTY_PER_ITEM,
+  SHOP_ITEMS,
+  calculateShopOrder,
+  formatInr,
+} from '../src/shared/shopCatalog';
 import { verifyHs256Jwt } from '../api/_lib/auth';
 import {
   extractAuthErrorFromLocation,
@@ -396,5 +403,48 @@ describe('Auth Redirect & Rate-Limit Helpers', () => {
     const err = { status: 429, message: 'Request rate limit reached' };
     expect(isRateLimitAuthError(err)).toBe(true);
     expect(formatAuthErrorMessage(err)).toContain('Continue with VIT Bhopal Google');
+  });
+
+  it('validates shop catalog prices, combo savings, invalid IDs, and quantity edge cases', () => {
+    expect(SHOP_ITEMS.some((i) => i.id === 'aws-tote-bag')).toBe(false);
+    expect(SHOP_ITEMS.some((i) => i.id === 'aws-mouse-pad')).toBe(false);
+
+    const priceById = Object.fromEntries(SHOP_ITEMS.map((i) => [i.id, i.priceInr]));
+    expect(priceById['aws-pen']).toBe(20);
+    expect(priceById['aws-keychain']).toBe(50);
+    expect(priceById['aws-keychain-old']).toBe(25);
+    expect(priceById['aws-event-notepad']).toBe(25);
+    expect(priceById['aws-paper-bag']).toBe(25);
+    expect(priceById['aws-desk-mat']).toBe(300);
+    expect(priceById['aws-builder-combo']).toBe(379);
+
+    // Individual sum of combo components is 395, combo is 379 (saves 16)
+    const individualCalc = calculateShopOrder(
+      COMBO_COMPONENT_IDS.map((itemId) => ({ itemId, quantity: 1 }))
+    );
+    expect(individualCalc.totalInr).toBe(395);
+    expect(individualCalc.invalidItemIds).toEqual([]);
+
+    const comboCalc = calculateShopOrder([{ itemId: 'aws-builder-combo', quantity: 1 }]);
+    expect(comboCalc.totalInr).toBe(379);
+    expect(individualCalc.totalInr - comboCalc.totalInr).toBe(16);
+
+    // Duplicate entries merge & cap at MAX_QTY_PER_ITEM; zero/negative/NaN skipped
+    const edgeCalc = calculateShopOrder([
+      { itemId: 'aws-pen', quantity: 6 },
+      { itemId: 'aws-pen', quantity: 8 },
+      { itemId: 'aws-paper-bag', quantity: 0 },
+      { itemId: 'aws-event-notepad', quantity: -3 },
+      { itemId: 'aws-desk-mat', quantity: 1.9 },
+      { itemId: 'aws-tote-bag', quantity: 1 },
+    ]);
+    expect(edgeCalc.invalidItemIds).toEqual(['aws-tote-bag']);
+    expect(edgeCalc.lines).toEqual([
+      { itemId: 'aws-pen', itemName: 'AWS Pen', quantity: MAX_QTY_PER_ITEM, unitPriceInr: 20, lineTotalInr: 200 },
+      { itemId: 'aws-desk-mat', itemName: 'AWS Desk Mat', quantity: 1, unitPriceInr: 300, lineTotalInr: 300 },
+    ]);
+    expect(edgeCalc.totalQuantity).toBe(11);
+    expect(edgeCalc.totalInr).toBe(500);
+    expect(formatInr(edgeCalc.totalInr)).toBe('₹500');
   });
 });

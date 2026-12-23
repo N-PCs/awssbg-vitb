@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
 import { exportShopOrdersSheet } from '../../lib/exports';
-import { SHOP_ITEMS } from '../../shared/shopCatalog';
+import { SHOP_ITEMS, formatInr } from '../../shared/shopCatalog';
 import { isValidCloudinaryProofUrl } from '../../shared/validators';
 import type { ShopOrderRecord, ShopOrderStatus, SystemSettings } from '../../shared/types';
 
@@ -71,30 +71,38 @@ export const ShopAdminTab: React.FC<Props> = ({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
-      if (itemFilter && !o.itemId.split(',').includes(itemFilter)) return false;
+      if (itemFilter && !(o.itemId || '').split(',').map((s) => s.trim()).includes(itemFilter)) {
+        return false;
+      }
       if (statusFilter && o.status !== statusFilter) return false;
       if (!q) return true;
       return (
-        o.orderCode.toLowerCase().includes(q) ||
-        o.fullName.toLowerCase().includes(q) ||
-        o.email.toLowerCase().includes(q) ||
-        o.regNumber.toLowerCase().includes(q) ||
-        o.itemName.toLowerCase().includes(q) ||
+        (o.orderCode || '').toLowerCase().includes(q) ||
+        (o.fullName || '').toLowerCase().includes(q) ||
+        (o.email || '').toLowerCase().includes(q) ||
+        (o.regNumber || '').toLowerCase().includes(q) ||
+        (o.itemName || '').toLowerCase().includes(q) ||
         (o.transactionRef || '').toLowerCase().includes(q)
       );
     });
   }, [orders, search, itemFilter, statusFilter]);
 
-  const stats = useMemo(
-    () => ({
+  const stats = useMemo(() => {
+    const activeOrders = orders.filter((o) => o.status !== 'cancelled');
+    const verifiedRevenue = orders
+      .filter((o) => o.status === 'confirmed' || o.status === 'collected')
+      .reduce((sum, o) => sum + Number(o.totalInr || 0), 0);
+    const expectedRevenue = activeOrders.reduce((sum, o) => sum + Number(o.totalInr || 0), 0);
+    return {
       total: orders.length,
       pending: orders.filter((o) => o.status === 'pending').length,
       confirmed: orders.filter((o) => o.status === 'confirmed').length,
       collected: orders.filter((o) => o.status === 'collected').length,
       duplicateUtrs: dupUtrs.size,
-    }),
-    [orders, dupUtrs]
-  );
+      verifiedRevenue,
+      expectedRevenue,
+    };
+  }, [orders, dupUtrs]);
 
   const handleToggleShop = async () => {
     if (!isSuperAdmin || toggling) return;
@@ -207,7 +215,7 @@ export const ShopAdminTab: React.FC<Props> = ({
       </div>
 
       {/* KPI Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-4 rounded-xl">
           <p className="text-[10px] font-bold uppercase text-[#8A9EBC]">Total Orders</p>
           <p className="text-2xl font-black text-[#1B2C4E] dark:text-[#E6EEF9] mt-1">{stats.total}</p>
@@ -223,6 +231,15 @@ export const ShopAdminTab: React.FC<Props> = ({
         <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-4 rounded-xl">
           <p className="text-[10px] font-bold uppercase text-indigo-600">Collected</p>
           <p className="text-2xl font-black text-indigo-700 dark:text-indigo-300 mt-1">{stats.collected}</p>
+        </div>
+        <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-4 rounded-xl">
+          <p className="text-[10px] font-bold uppercase text-emerald-600">Verified Revenue</p>
+          <p className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1">
+            {formatInr(stats.verifiedRevenue)}
+          </p>
+          <p className="text-[10px] text-[#8A9EBC] mt-0.5">
+            Pipeline: {formatInr(stats.expectedRevenue)}
+          </p>
         </div>
         <div className="bg-white dark:bg-[#111B2E] border border-[#D8E3F2] dark:border-[#243554] p-4 rounded-xl">
           <p className="text-[10px] font-bold uppercase text-red-600">Duplicate UTRs</p>
@@ -282,7 +299,8 @@ export const ShopAdminTab: React.FC<Props> = ({
               <th className="p-3">Order Code</th>
               <th className="p-3">Student</th>
               <th className="p-3">Reg No</th>
-              <th className="p-3">Item</th>
+              <th className="p-3">Items</th>
+              <th className="p-3">Total</th>
               <th className="p-3">Payment Proof &amp; UTR</th>
               <th className="p-3">Status</th>
               <th className="p-3">Actions</th>
@@ -308,7 +326,13 @@ export const ShopAdminTab: React.FC<Props> = ({
                     {o.regNumber}
                   </td>
                   <td className="p-3 font-semibold text-[#1B2C4E] dark:text-[#E6EEF9]">
-                    {o.itemName}
+                    <p>{o.itemName}</p>
+                    <p className="text-[10px] font-normal text-[#8A9EBC]">
+                      {o.quantity} unit{o.quantity === 1 ? '' : 's'}
+                    </p>
+                  </td>
+                  <td className="p-3 font-mono font-black text-[#1B2C4E] dark:text-emerald-300 whitespace-nowrap">
+                    {o.totalInr > 0 ? formatInr(o.totalInr) : '—'}
                   </td>
                   <td className="p-3 space-y-1">
                     {o.paymentProofUrl ? (
@@ -372,7 +396,7 @@ export const ShopAdminTab: React.FC<Props> = ({
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-[#8A9EBC]">
+                <td colSpan={8} className="p-6 text-center text-[#8A9EBC]">
                   No merchandise orders yet.
                 </td>
               </tr>
@@ -398,7 +422,9 @@ export const ShopAdminTab: React.FC<Props> = ({
                   Payment Proof — {previewOrder.fullName} ({previewOrder.orderCode})
                 </h4>
                 <p className="text-xs text-[#8A9EBC] font-mono">
-                  {previewOrder.itemName} • UTR: {previewOrder.transactionRef || '-'}
+                  {previewOrder.itemName}
+                  {previewOrder.totalInr > 0 ? ` • Amount: ${formatInr(previewOrder.totalInr)}` : ''}
+                  {' '}• UTR: {previewOrder.transactionRef || '-'}
                 </p>
               </div>
               <button

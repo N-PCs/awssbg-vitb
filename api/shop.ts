@@ -15,7 +15,11 @@ import {
 import { mapShopOrderRow } from './_lib/mappers.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
-import { getShopItemById } from '../src/shared/shopCatalog.js';
+import {
+  MAX_TOTAL_ORDER_QTY,
+  calculateShopOrder,
+  type ShopOrderSelection,
+} from '../src/shared/shopCatalog.js';
 import type { ShopOrderStatus } from '../src/shared/types.js';
 import { isValidCloudinaryProofUrl } from '../src/shared/validators.js';
 
@@ -94,15 +98,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const body = parseJsonBody<Record<string, any>>(req);
     const fullName = String(body.fullName || '').trim();
     const regNumber = String(body.regNumber || '').trim().toUpperCase();
-    const rawItemIds: string[] = Array.isArray(body.itemIds)
-      ? body.itemIds.map((x: unknown) => String(x || '').trim()).filter(Boolean)
-      : body.itemId
-        ? [String(body.itemId).trim()]
-        : [];
-    const uniqueIds = Array.from(new Set(rawItemIds));
     const transactionRef = String(body.transactionRef || '').trim().toUpperCase().slice(0, 80);
     const paymentProofUrl = String(body.paymentProofUrl || '').trim().slice(0, 500);
     const paymentProofPublicId = String(body.paymentProofPublicId || '').trim().slice(0, 200);
+
+    // Accept structured items [{ itemId, quantity }] or legacy itemIds / itemId
+    let selections: ShopOrderSelection[] = [];
+    if (Array.isArray(body.items) && body.items.length > 0) {
+      selections = body.items.map((entry: any) => ({
+        itemId: String(entry?.itemId || entry?.id || '').trim(),
+        quantity: Number(entry?.quantity ?? 1),
+      }));
+    } else if (Array.isArray(body.itemIds)) {
+      selections = body.itemIds.map((x: unknown) => ({
+        itemId: String(x || '').trim(),
+        quantity: 1,
+      }));
+    } else if (body.itemId) {
+      selections = [{ itemId: String(body.itemId).trim(), quantity: Number(body.quantity ?? 1) }];
+    }
 
     if (fullName.length < 2 || fullName.length > 100) {
       return sendError(res, 400, 'Please enter your full name (2-100 characters).');
@@ -111,11 +125,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 400, 'Please enter a valid registration number (e.g., 24BCE10303).');
     }
 
-    const selectedItems = uniqueIds
-      .map((id) => getShopItemById(id))
-      .filter((x): x is NonNullable<typeof x> => Boolean(x));
-    if (selectedItems.length === 0) {
+    // Recompute authoritative prices & totals strictly server-side from catalog
+    const orderCalc = calculateShopOrder(selections);
+    if (orderCalc.invalidItemIds.length > 0) {
+      return sendError(
+        res,
+        400,
+        `Invalid or unavailable merchandise item(s): ${orderCalc.invalidItemIds.join(', ')}.`
+      );
+    }
+    if (orderCalc.lines.length === 0) {
       return sendError(res, 400, 'Please select at least one valid merchandise item.');
+    }
+    if (orderCalc.totalQuantity > MAX_TOTAL_ORDER_QTY) {
+      return sendError(
+        res,
+        400,
+        `Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`
+      );
     }
 
     if (!transactionRef || transactionRef.length < 6) {
@@ -147,6 +174,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const orderCode = makeOrderCode();
+    const singleLine = orderCalc.lines.length === 1 ? orderCalc.lines[0] : null;
 
     const { data, error } = await supabase
       .from('shop_orders')
@@ -155,12 +183,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         full_name: fullName,
         email: student.email.toLowerCase(),
         reg_number: regNumber,
-        item_id: selectedItems.map((i) => i.id).join(','),
-        item_name: selectedItems.map((i) => i.name).join(', '),
-        quantity: selectedItems.length,
+        item_id: orderCalc.lines.map((l) => l.itemId).join(','),
+        item_name: orderCalc.formattedSummary,
+        items: orderCalc.lines,
+        quantity: orderCalc.totalQuantity,
         size: '',
-        unit_price_inr: 0,
-        total_inr: 0,
+        unit_price_inr: singleLine ? singleLine.unitPriceInr : 0,
+        total_inr: orderCalc.totalInr,
         transaction_ref: transactionRef,
         payment_proof_url: paymentProofUrl,
         payment_proof_public_id: paymentProofPublicId,

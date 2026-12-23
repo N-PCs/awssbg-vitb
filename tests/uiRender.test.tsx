@@ -382,8 +382,22 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       <ShopPage settings={{ ...settings, isShopOpen: false }} onNavigate={() => { }} />
     );
     expect(shopClosedHtml).toContain('Shop Our');
+    expect(shopClosedHtml).toContain('AWS Builder Combo');
+    expect(shopClosedHtml).toContain('₹379');
+    expect(shopClosedHtml).toContain('₹395');
     expect(shopClosedHtml).toContain('AWS Desk Mat');
+    expect(shopClosedHtml).toContain('₹300');
+    expect(shopClosedHtml).toContain('AWS Keychain (New)');
+    expect(shopClosedHtml).toContain('₹50');
+    expect(shopClosedHtml).toContain('AWS Keychain (Old)');
     expect(shopClosedHtml).toContain('/goodies/keychain.png');
+    expect(shopClosedHtml).toContain('/goodies/keychain-old.jpg');
+    expect(shopClosedHtml).toContain('/goodies/paper-bag.jpg');
+    expect(shopClosedHtml).toContain('/goodies/pen.jpg');
+    expect(shopClosedHtml).toContain('₹25');
+    expect(shopClosedHtml).toContain('₹20');
+    expect(shopClosedHtml).not.toContain('tote-bag.png');
+    expect(shopClosedHtml).not.toContain('Tote Bag');
     expect(shopClosedHtml).not.toContain('keychain.jpeg');
     expect(shopClosedHtml).not.toContain('AWS Varsity Jacket');
     expect(shopClosedHtml).not.toContain('38%');
@@ -400,7 +414,55 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
         isSuperAdmin={true}
         isReadOnly={false}
         settings={{ ...settings, isShopOpen: false }}
-        orders={[]}
+        orders={[
+          {
+            id: 'ord-1',
+            orderCode: 'AWSSBG-SHOP-TEST01',
+            fullName: 'Aarav Sharma',
+            email: 'aarav@vitbhopal.ac.in',
+            regNumber: '24BCE10303',
+            itemId: 'aws-builder-combo,aws-pen',
+            itemName: 'AWS Builder Combo, AWS Pen ×2',
+            items: [
+              { itemId: 'aws-builder-combo', itemName: 'AWS Builder Combo', quantity: 1, unitPriceInr: 379, lineTotalInr: 379 },
+              { itemId: 'aws-pen', itemName: 'AWS Pen', quantity: 2, unitPriceInr: 20, lineTotalInr: 40 },
+            ],
+            quantity: 3,
+            size: '',
+            unitPriceInr: 0,
+            totalInr: 419,
+            transactionRef: 'UTRDUPE001',
+            paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/p1.png',
+            paymentProofPublicId: 'p1',
+            status: 'confirmed',
+            notes: '',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+          {
+            id: 'ord-2',
+            orderCode: 'AWSSBG-SHOP-TEST02',
+            fullName: 'Diya Patel',
+            email: 'diya@vitbhopal.ac.in',
+            regNumber: '24BCE10304',
+            itemId: 'aws-keychain',
+            itemName: 'AWS Keychain (New)',
+            items: [
+              { itemId: 'aws-keychain', itemName: 'AWS Keychain (New)', quantity: 1, unitPriceInr: 50, lineTotalInr: 50 },
+            ],
+            quantity: 1,
+            size: '',
+            unitPriceInr: 50,
+            totalInr: 50,
+            transactionRef: 'UTRDUPE001',
+            paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/p2.png',
+            paymentProofPublicId: 'p2',
+            status: 'pending',
+            notes: '',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        ]}
         onSettingsUpdated={() => { }}
         onRefresh={async () => { }}
         onStatus={() => { }}
@@ -408,7 +470,23 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       />
     );
     expect(shopAdminHtml).toContain('Turn ON Shop Orders');
+    expect(shopAdminHtml).toContain('Verified Revenue');
+    expect(shopAdminHtml).toContain('₹419');
+    expect(shopAdminHtml).toContain('₹469');
+    expect(stripComments(shopAdminHtml)).toContain('3 units');
+    expect(shopAdminHtml).toContain('Duplicate UTR');
     expect(shopAdminHtml).toContain('Export Shop XLSX');
+
+    const shopOpenHtml = renderToString(
+      <ShopPage settings={{ ...settings, isShopOpen: true }} onNavigate={() => { }} />
+    );
+    expect(shopOpenHtml).toContain('Shop Live');
+    expect(shopOpenHtml).toContain('Buy Combo · ₹379');
+    expect(shopOpenHtml).toContain('Buy Now · ₹300');
+    expect(shopOpenHtml).toContain('Buy Now · ₹50');
+    expect(shopOpenHtml).toContain('Buy Now · ₹25');
+    expect(shopOpenHtml).toContain('Buy Now · ₹20');
+    expect(shopOpenHtml).not.toContain('tote-bag.png');
   });
 
   it('renders Join Premium Queue and live waiting count when Premium Pass is closed and Premium Queue is launched', () => {
