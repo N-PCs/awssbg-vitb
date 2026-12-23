@@ -44,7 +44,7 @@ VALUES
   ('aws-desk-mat', 'AWS Desk Mat', 300, NULL, 'AWS Student Builder Group extended desk mat', '/goodies/desk-mat.jpeg', false, true, 2, now()),
   ('aws-keychain', 'AWS Keychain (New)', 50, NULL, 'AWS Student Builder Group VIT Bhopal new custom keychain', '/goodies/keychain.png', false, true, 3, now()),
   ('aws-keychain-old', 'AWS Keychain (Old)', 25, NULL, 'Round white AWS logo keychain with silver chain', '/goodies/keychain-old.jpg', false, true, 4, now()),
-  ('aws-event-notepad', 'Community Day Notepad', 25, NULL, 'Spiral-bound AWS Student Community Day notepad', '/goodies/event-notepad.png', false, true, 5, now()),
+  ('aws-event-notepad', 'Community Day Notepad', 25, NULL, 'Spiral-bound AWS Student Community Day notepad', '/goodies/notepad.jpg', false, true, 5, now()),
   ('aws-paper-bag', 'AWS Paper Bag', 25, NULL, 'AWS Builder Community kraft paper bag', '/goodies/paper-bag.jpg', false, true, 6, now()),
   ('aws-pen', 'AWS Pen', 20, NULL, 'Black AWS click ballpoint pen', '/goodies/pen.jpg', false, true, 7, now())
 ON CONFLICT (id) DO UPDATE SET

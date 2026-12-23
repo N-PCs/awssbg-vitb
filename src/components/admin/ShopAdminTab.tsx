@@ -51,12 +51,22 @@ export const ShopAdminTab: React.FC<Props> = ({
   const [toggling, setToggling] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [previewOrder, setPreviewOrder] = useState<ShopOrderRecord | null>(null);
+  const [optimisticShopOpen, setOptimisticShopOpen] = useState<boolean | null>(null);
+  const [optimisticStatuses, setOptimisticStatuses] = useState<Record<string, ShopOrderStatus>>({});
 
-  const isShopOpen = Boolean(settings.isShopOpen);
+  const isShopOpen = optimisticShopOpen !== null ? optimisticShopOpen : Boolean(settings.isShopOpen);
+
+  const effectiveOrders = useMemo(
+    () =>
+      orders.map((o) =>
+        optimisticStatuses[o.id] ? { ...o, status: optimisticStatuses[o.id] } : o
+      ),
+    [orders, optimisticStatuses]
+  );
 
   const dupUtrs = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const o of orders) {
+    for (const o of effectiveOrders) {
       if (o.status === 'cancelled') continue;
       const utr = (o.transactionRef || '').trim().toUpperCase();
       if (utr) counts.set(utr, (counts.get(utr) || 0) + 1);
@@ -66,11 +76,11 @@ export const ShopAdminTab: React.FC<Props> = ({
       if (c > 1) set.add(utr);
     }
     return set;
-  }, [orders]);
+  }, [effectiveOrders]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return orders.filter((o) => {
+    return effectiveOrders.filter((o) => {
       if (itemFilter && !(o.itemId || '').split(',').map((s) => s.trim()).includes(itemFilter)) {
         return false;
       }
@@ -85,30 +95,31 @@ export const ShopAdminTab: React.FC<Props> = ({
         (o.transactionRef || '').toLowerCase().includes(q)
       );
     });
-  }, [orders, search, itemFilter, statusFilter]);
+  }, [effectiveOrders, search, itemFilter, statusFilter]);
 
   const stats = useMemo(() => {
-    const activeOrders = orders.filter((o) => o.status !== 'cancelled');
-    const verifiedRevenue = orders
+    const activeOrders = effectiveOrders.filter((o) => o.status !== 'cancelled');
+    const verifiedRevenue = effectiveOrders
       .filter((o) => o.status === 'confirmed' || o.status === 'collected')
       .reduce((sum, o) => sum + Number(o.totalInr || 0), 0);
     const expectedRevenue = activeOrders.reduce((sum, o) => sum + Number(o.totalInr || 0), 0);
     return {
-      total: orders.length,
-      pending: orders.filter((o) => o.status === 'pending').length,
-      confirmed: orders.filter((o) => o.status === 'confirmed').length,
-      collected: orders.filter((o) => o.status === 'collected').length,
+      total: effectiveOrders.length,
+      pending: effectiveOrders.filter((o) => o.status === 'pending').length,
+      confirmed: effectiveOrders.filter((o) => o.status === 'confirmed').length,
+      collected: effectiveOrders.filter((o) => o.status === 'collected').length,
       duplicateUtrs: dupUtrs.size,
       verifiedRevenue,
       expectedRevenue,
     };
-  }, [orders, dupUtrs]);
+  }, [effectiveOrders, dupUtrs]);
 
   const handleToggleShop = async () => {
     if (!isSuperAdmin || toggling) return;
+    const nextOpen = !isShopOpen;
+    setOptimisticShopOpen(nextOpen);
     setToggling(true);
     try {
-      const nextOpen = !isShopOpen;
       const updated = await apiClient.updateSettings({
         isShopOpen: nextOpen,
       });
@@ -119,14 +130,17 @@ export const ShopAdminTab: React.FC<Props> = ({
           : 'Merchandise Shop orders are now LOCKED — students can still view items, but cannot order.'
       );
     } catch (err: any) {
+      setOptimisticShopOpen(null);
       onError(err?.message || 'Failed to toggle shop ordering status.');
     } finally {
+      setOptimisticShopOpen(null);
       setToggling(false);
     }
   };
 
   const handleStatusChange = async (order: ShopOrderRecord, nextStatus: ShopOrderStatus) => {
     if (!isSuperAdmin || isReadOnly) return;
+    setOptimisticStatuses((prev) => ({ ...prev, [order.id]: nextStatus }));
     setBusyId(order.id);
     try {
       await apiClient.updateShopOrder(order.id, { status: nextStatus });
@@ -135,6 +149,11 @@ export const ShopAdminTab: React.FC<Props> = ({
     } catch (err: any) {
       onError(err?.message || 'Failed to update order status.');
     } finally {
+      setOptimisticStatuses((prev) => {
+        const next = { ...prev };
+        delete next[order.id];
+        return next;
+      });
       setBusyId(null);
     }
   };

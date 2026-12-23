@@ -4,17 +4,21 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Copy,
   Lock,
   LogOut,
   Minus,
+  PartyPopper,
   Plus,
   QrCode,
+  RefreshCw,
   ShoppingBag,
   Sparkles,
   Trash2,
   Upload,
   X,
+  XCircle,
 } from 'lucide-react';
 import DockNavbar from './DockNavbar';
 import SiteFooter from './SiteFooter';
@@ -60,13 +64,73 @@ const MODAL_SNOW = Array.from({ length: 28 }, (_, i) => ({
   opacity: 0.28 + (i % 4) * 0.14,
 }));
 
+const OrderStatusMascot: React.FC<{ status: ShopOrderRecord['status'] }> = ({ status }) => {
+  const palette =
+    status === 'confirmed'
+      ? { body: '#6EE7B7', cheek: '#10B981', stroke: '#065F46', sparkle: '#FBBF24' }
+      : status === 'collected'
+        ? { body: '#A5B4FC', cheek: '#6366F1', stroke: '#312E81', sparkle: '#FDE047' }
+        : status === 'cancelled'
+          ? { body: '#FCA5A5', cheek: '#EF4444', stroke: '#7F1D1D', sparkle: '#FDA4AF' }
+          : { body: '#BAE6FD', cheek: '#60A5FA', stroke: '#1E3A8A', sparkle: '#FBBF24' };
+
+  return (
+    <div className="relative mx-auto flex h-28 w-40 items-center justify-center">
+      <svg viewBox="0 0 180 120" className="h-full w-full drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]" aria-hidden="true">
+        {status !== 'cancelled' && (
+          <>
+            <path d="M24 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill={palette.sparkle} opacity="0.95" />
+            <path d="M156 26 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" fill={palette.sparkle} opacity="0.9" />
+            <circle cx="44" cy="18" r="3" fill="#60A5FA" opacity="0.85" />
+            <circle cx="140" cy="16" r="2.5" fill="#F472B6" opacity="0.85" />
+          </>
+        )}
+        {/* Cute puffy AWS cloud buddy */}
+        <path
+          d="M48 92h84c15 0 26-10 26-24 0-12-9-22-21-24-3-16-17-28-34-28-14 0-27 8-32 21-3-1-6-1-9-1-15 0-27 11-28 26-9 2-15 10-15 19 0 6 4 11 10 11h19z"
+          fill={palette.body}
+          stroke={palette.stroke}
+          strokeWidth="3.5"
+          strokeLinejoin="round"
+        />
+        {/* Cheeks */}
+        <ellipse cx="64" cy="70" rx="7" ry="4.5" fill={palette.cheek} opacity="0.45" />
+        <ellipse cx="116" cy="70" rx="7" ry="4.5" fill={palette.cheek} opacity="0.45" />
+        {/* Eyes */}
+        {status === 'confirmed' || status === 'collected' ? (
+          <>
+            <path d="M68 60 q6 -7 12 0" fill="none" stroke={palette.stroke} strokeWidth="4" strokeLinecap="round" />
+            <path d="M100 60 q6 -7 12 0" fill="none" stroke={palette.stroke} strokeWidth="4" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="74" cy="60" r="4.5" fill={palette.stroke} />
+            <circle cx="106" cy="60" r="4.5" fill={palette.stroke} />
+            <circle cx="75.5" cy="58.5" r="1.5" fill="#FFFFFF" />
+            <circle cx="107.5" cy="58.5" r="1.5" fill="#FFFFFF" />
+          </>
+        )}
+        {/* Mouth */}
+        {status === 'cancelled' ? (
+          <path d="M80 76 q10 -7 20 0" fill="none" stroke={palette.stroke} strokeWidth="3.8" strokeLinecap="round" />
+        ) : status === 'pending' ? (
+          <path d="M80 72 q10 8 20 0" fill="none" stroke={palette.stroke} strokeWidth="3.8" strokeLinecap="round" />
+        ) : (
+          <path d="M77 69 q13 15 26 0z" fill={palette.stroke} />
+        )}
+      </svg>
+    </div>
+  );
+};
+
 const MerchCard: React.FC<{
   item: ShopItem;
   isShopOpen: boolean;
   qtyInBag: number;
   bagFull: boolean;
+  justAdded: boolean;
   onAdd: (id: string) => void;
-}> = ({ item, isShopOpen, qtyInBag, bagFull, onAdd }) => {
+}> = React.memo(({ item, isShopOpen, qtyInBag, bagFull, justAdded, onAdd }) => {
   const isCombo = Boolean(item.bundleItemIds?.length);
   const atItemMax = qtyInBag >= MAX_QTY_PER_ITEM;
   const addDisabled = atItemMax || bagFull;
@@ -152,16 +216,28 @@ const MerchCard: React.FC<{
                 type="button"
                 disabled={addDisabled}
                 onClick={() => onAdd(item.id)}
-                className="mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] disabled:opacity-55 disabled:cursor-not-allowed px-5 py-3 text-xs font-black uppercase tracking-wider text-[#070D19] shadow-lg transition cursor-pointer w-full sm:w-auto sm:self-start"
+                className={`mt-1 inline-flex items-center justify-center gap-2 rounded-xl disabled:opacity-55 disabled:cursor-not-allowed px-5 py-3 text-xs font-black uppercase tracking-wider shadow-lg transition-[transform,background-color,color] duration-100 active:scale-[0.95] cursor-pointer w-full sm:w-auto sm:self-start ${
+                  justAdded
+                    ? 'bg-emerald-400 text-[#070D19]'
+                    : 'bg-[#60A5FA] hover:bg-[#93C5FD] text-[#070D19]'
+                }`}
               >
-                <ShoppingBag className="h-4 w-4" />
-                {atItemMax
-                  ? `Max Reached (${MAX_QTY_PER_ITEM})`
-                  : bagFull
-                    ? `Bag Full (${MAX_TOTAL_ORDER_QTY})`
-                    : qtyInBag > 0
-                      ? `In Bag (${qtyInBag}) — Add Another`
-                      : `Buy Combo · ${formatInr(item.priceInr)}`}
+                {justAdded ? (
+                  <>
+                    <Check className="h-4 w-4 stroke-[3]" /> Added! ({qtyInBag})
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="h-4 w-4" />
+                    {atItemMax
+                      ? `Max Reached (${MAX_QTY_PER_ITEM})`
+                      : bagFull
+                        ? `Bag Full (${MAX_TOTAL_ORDER_QTY})`
+                        : qtyInBag > 0
+                          ? `In Bag (${qtyInBag}) — Add Another`
+                          : `Buy Combo · ${formatInr(item.priceInr)}`}
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -197,22 +273,28 @@ const MerchCard: React.FC<{
               type="button"
               disabled={addDisabled}
               onClick={() => onAdd(item.id)}
-              className="w-full rounded-lg sm:rounded-xl py-2 sm:py-2.5 text-[10px] sm:text-xs font-black uppercase tracking-wider transition bg-[#1D3B6B] hover:bg-[#2B5797] disabled:opacity-55 disabled:cursor-not-allowed text-white cursor-pointer"
+              className={`w-full rounded-lg sm:rounded-xl py-2 sm:py-2.5 text-[10px] sm:text-xs font-black uppercase tracking-wider transition-[transform,background-color,color] duration-100 active:scale-[0.95] disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer ${
+                justAdded
+                  ? 'bg-emerald-400 text-[#070D19]'
+                  : 'bg-[#1D3B6B] hover:bg-[#2B5797] text-white'
+              }`}
             >
-              {atItemMax
-                ? `Max (${MAX_QTY_PER_ITEM})`
-                : bagFull
-                  ? `Bag Full (${MAX_TOTAL_ORDER_QTY})`
-                  : qtyInBag > 0
-                    ? `In Bag (${qtyInBag}) · +1`
-                    : `Buy Now · ${formatInr(item.priceInr)}`}
+              {justAdded
+                ? `Added ✓ (${qtyInBag})`
+                : atItemMax
+                  ? `Max (${MAX_QTY_PER_ITEM})`
+                  : bagFull
+                    ? `Bag Full (${MAX_TOTAL_ORDER_QTY})`
+                    : qtyInBag > 0
+                      ? `In Bag (${qtyInBag}) · +1`
+                      : `Buy Now · ${formatInr(item.priceInr)}`}
             </button>
           )}
         </>
       )}
     </article>
   );
-};
+});
 
 export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const isShopOpen = Boolean(settings.isShopOpen);
@@ -245,6 +327,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [confirmedOrder, setConfirmedOrder] = useState<ShopOrderRecord | null>(null);
   const [myOrders, setMyOrders] = useState<ShopOrderRecord[]>([]);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [refreshingStatus, setRefreshingStatus] = useState(false);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const addedTimerRef = useRef<number | null>(null);
 
   const orderCalc = useMemo(() => {
     const selections = Object.entries(cart)
@@ -411,14 +498,69 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     });
   };
 
-  const handleBuyNow = (id: string) => {
+  const handleRefreshOrderStatus = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) {
+        setRefreshingStatus(true);
+        setStatusNotice(null);
+      }
+      try {
+        const freshOrders = await apiClient.listMyShopOrders(user.email);
+        setMyOrders(freshOrders);
+        setLastCheckedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        if (confirmedOrder) {
+          const match = freshOrders.find(
+            (o) => o.id === confirmedOrder.id || o.orderCode === confirmedOrder.orderCode
+          );
+          if (match) {
+            const changed = match.status !== confirmedOrder.status;
+            setConfirmedOrder(match);
+            if (!silent) {
+              setStatusNotice(
+                changed
+                  ? `Status updated to ${match.status.toUpperCase()}!`
+                  : match.status === 'pending'
+                    ? 'Still pending verification — hang tight!'
+                    : `Status confirmed: ${match.status.toUpperCase()}`
+              );
+            }
+          }
+        }
+      } catch {
+        if (!silent) setStatusNotice('Could not refresh right now. Please try again.');
+      } finally {
+        if (!silent) setRefreshingStatus(false);
+      }
+    },
+    [user, confirmedOrder]
+  );
+
+  // Auto-poll every 15s while viewing a pending order so status updates appear in real time
+  useEffect(() => {
+    if (!invitationOpen || !formOpen || !confirmedOrder || confirmedOrder.status !== 'pending' || !user) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      handleRefreshOrderStatus(true);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [invitationOpen, formOpen, confirmedOrder, user, handleRefreshOrderStatus]);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current) window.clearTimeout(addedTimerRef.current);
+    };
+  }, []);
+
+  const handleBuyNow = useCallback((id: string) => {
     if (!isShopOpen) return;
     adjustQty(id, 1);
     setConfirmedOrder(null);
-    document
-      .getElementById('shop-letter-section')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
+    setJustAddedId(id);
+    if (addedTimerRef.current) window.clearTimeout(addedTimerRef.current);
+    addedTimerRef.current = window.setTimeout(() => setJustAddedId(null), 850);
+  }, [isShopOpen]);
 
   const handleGoogleSignIn = async () => {
     setAuthErr(null);
@@ -601,6 +743,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
               isShopOpen={isShopOpen}
               qtyInBag={cart[item.id] || 0}
               bagFull={orderCalc.totalQuantity >= MAX_TOTAL_ORDER_QTY}
+              justAdded={justAddedId === item.id}
               onAdd={handleBuyNow}
             />
           ))}
@@ -795,75 +938,214 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                   )}
                 </div>
 
-                {confirmedOrder ? (
-                  <div className="space-y-5 text-center">
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3.5 py-1 text-xs font-bold uppercase text-emerald-300">
-                      <CheckCircle2 className="h-4 w-4" /> Order Submitted
-                    </div>
+                {confirmedOrder ? (() => {
+                  const status = confirmedOrder.status;
+                  const purchasedEntries =
+                    confirmedOrder.items && confirmedOrder.items.length > 0
+                      ? confirmedOrder.items
+                      : confirmedOrder.itemId
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean)
+                          .map((id) => {
+                            const found = getShopItemById(id);
+                            return {
+                              itemId: id,
+                              itemName: found?.name || id,
+                              quantity: 1,
+                              unitPriceInr: found?.priceInr || 0,
+                              lineTotalInr: found?.priceInr || 0,
+                            };
+                          });
+                  const statusMeta =
+                    status === 'confirmed'
+                      ? {
+                          badge: 'Payment Verified',
+                          headline: 'Woohoo! You’re All Set!',
+                          sub: 'Your payment has been verified. Show your order code at the merch desk on Event Day!',
+                          badgeCls: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300',
+                        }
+                      : status === 'collected'
+                        ? {
+                            badge: 'Order Collected',
+                            headline: 'Enjoy Your AWS Merch!',
+                            sub: 'Thanks for supporting AWS Student Builder Group VIT Bhopal.',
+                            badgeCls: 'bg-indigo-500/20 border-indigo-400/40 text-indigo-300',
+                          }
+                        : status === 'cancelled'
+                          ? {
+                              badge: 'Order Cancelled',
+                              headline: 'Order Needs Attention',
+                              sub: 'This order was cancelled. Please contact the organizing team at the event desk.',
+                              badgeCls: 'bg-red-500/20 border-red-400/40 text-red-300',
+                            }
+                          : {
+                              badge: 'Verifying Payment',
+                              headline: 'Order Received! Hang Tight',
+                              sub: 'We’ve got your payment screenshot & UTR. Our team verifies orders quickly — status refreshes automatically every 15s.',
+                              badgeCls: 'bg-amber-500/20 border-amber-400/40 text-amber-300',
+                            };
+                  const step2Done = status === 'confirmed' || status === 'collected';
+                  const step3Done = status === 'collected';
+                  return (
+                    <div className="space-y-4 text-center max-w-xl mx-auto">
+                      <OrderStatusMascot status={status} />
 
-                    <div className="mx-auto w-44 rounded-2xl border-2 border-[#60A5FA] bg-white p-2.5 shadow-md">
-                      <img
-                        src={qrUrl}
-                        alt="AWS SBG Payment QR Code"
-                        className="w-full rounded-xl object-contain"
-                      />
-                      <p className="mt-1.5 flex items-center justify-center gap-1 text-[10px] font-mono font-bold text-[#1B2C4E]">
-                        <QrCode className="h-3 w-3 text-[#2B5797]" /> {upiId}
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl bg-[#070D19] border border-white/10 p-4 text-xs text-left space-y-2 max-w-lg mx-auto">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#8A9EBC]">Order Code</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyCode(confirmedOrder.orderCode)}
-                          className="inline-flex items-center gap-1 font-mono font-black text-[#60A5FA] hover:underline"
+                      <div className="space-y-1.5">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-black uppercase tracking-wider ${statusMeta.badgeCls}`}>
+                          {status === 'confirmed' && <PartyPopper className="h-3.5 w-3.5" />}
+                          {status === 'collected' && <Sparkles className="h-3.5 w-3.5" />}
+                          {status === 'pending' && <Clock className="h-3.5 w-3.5 animate-pulse" />}
+                          {status === 'cancelled' && <XCircle className="h-3.5 w-3.5" />}
+                          {statusMeta.badge}
+                        </span>
+                        <h4
+                          className="text-3xl sm:text-4xl uppercase tracking-wide text-white leading-none"
+                          style={{ fontFamily: "'Bebas Neue', sans-serif" }}
                         >
-                          {confirmedOrder.orderCode}
-                          <Copy className="h-3 w-3" />
-                          {copiedCode ? 'Copied!' : ''}
-                        </button>
+                          {statusMeta.headline}
+                        </h4>
+                        <p className="text-xs text-[#9FB2CC] max-w-md mx-auto">
+                          {statusMeta.sub}
+                        </p>
                       </div>
-                      <div className="flex justify-between gap-4">
-                        <span className="text-[#8A9EBC] shrink-0">Items</span>
-                        <strong className="text-white text-right">{confirmedOrder.itemName}</strong>
-                      </div>
-                      {confirmedOrder.totalInr > 0 && (
-                        <div className="flex justify-between gap-4">
-                          <span className="text-[#8A9EBC] shrink-0">Total Amount</span>
-                          <strong className="font-mono text-emerald-300 text-sm">
-                            {formatInr(confirmedOrder.totalInr)}
-                          </strong>
+
+                      {/* Purchased item thumbnails so buyers immediately see what they got */}
+                      {purchasedEntries.length > 0 && (
+                        <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+                          {purchasedEntries.map((entry) => {
+                            const catalogItem = getShopItemById(entry.itemId);
+                            return (
+                              <div
+                                key={`${entry.itemId}-${entry.quantity}`}
+                                className="flex items-center gap-2.5 rounded-2xl border border-[#2B5797]/45 bg-[#070D19] p-2 pr-3 text-left"
+                              >
+                                {catalogItem ? (
+                                  <div
+                                    className="relative h-14 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10"
+                                    style={{ background: catalogItem.imgBg }}
+                                  >
+                                    <img
+                                      src={catalogItem.image}
+                                      alt={catalogItem.alt}
+                                      className={`size-full ${catalogItem.fit === 'contain' ? 'object-contain p-1' : 'object-cover'}`}
+                                    />
+                                    {entry.quantity > 1 && (
+                                      <span className="absolute bottom-0.5 right-0.5 rounded-md bg-[#60A5FA] px-1.5 py-0.2 text-[9px] font-black text-[#070D19]">
+                                        ×{entry.quantity}
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#1D3B6B] text-white">
+                                    <ShoppingBag className="h-5 w-5" />
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-white leading-tight truncate max-w-[140px]">
+                                    {entry.itemName}
+                                  </p>
+                                  <p className="text-[10px] font-mono text-[#93C5FD]">
+                                    Qty {entry.quantity}
+                                    {entry.lineTotalInr > 0 ? ` · ${formatInr(entry.lineTotalInr)}` : ''}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
-                      <div className="flex justify-between">
-                        <span className="text-[#8A9EBC]">Student</span>
-                        <strong className="text-white">
-                          {confirmedOrder.fullName} ({confirmedOrder.regNumber})
-                        </strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#8A9EBC]">UTR</span>
-                        <strong className="font-mono text-white">
-                          {confirmedOrder.transactionRef}
-                        </strong>
-                      </div>
-                      <div className="flex justify-between border-t border-white/10 pt-1.5">
-                        <span className="text-[#8A9EBC]">Status</span>
-                        <strong className="uppercase text-amber-300">{confirmedOrder.status}</strong>
-                      </div>
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setConfirmedOrder(null)}
-                      className="w-full max-w-lg mx-auto block rounded-xl bg-[#2B5797] hover:bg-[#60A5FA] hover:text-[#070D19] py-2.5 text-xs font-black uppercase tracking-wider text-white transition"
-                    >
-                      Place Another Order
-                    </button>
-                  </div>
-                ) : (
+                      {/* Live 3-Step Payment Tracker */}
+                      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-[#070D19] p-3 text-[10px] font-bold">
+                        <div className="flex flex-col items-center gap-1 text-emerald-300">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-400/50">
+                            <Check className="h-3.5 w-3.5" />
+                          </span>
+                          Order Placed
+                        </div>
+                        <div className={`flex flex-col items-center gap-1 ${step2Done ? 'text-emerald-300' : status === 'cancelled' ? 'text-red-300' : 'text-amber-300'}`}>
+                          <span className={`flex h-6 w-6 items-center justify-center rounded-full border ${step2Done ? 'bg-emerald-500/20 border-emerald-400/50' : status === 'cancelled' ? 'bg-red-500/20 border-red-400/50' : 'bg-amber-500/20 border-amber-400/50 animate-pulse'}`}>
+                            {step2Done ? <Check className="h-3.5 w-3.5" /> : status === 'cancelled' ? <X className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+                          </span>
+                          Payment {step2Done ? 'Verified' : status === 'cancelled' ? 'Cancelled' : 'Pending'}
+                        </div>
+                        <div className={`flex flex-col items-center gap-1 ${step3Done ? 'text-indigo-300' : 'text-[#8A9EBC]'}`}>
+                          <span className={`flex h-6 w-6 items-center justify-center rounded-full border ${step3Done ? 'bg-indigo-500/20 border-indigo-400/50' : 'bg-white/5 border-white/15'}`}>
+                            {step3Done ? <CheckCircle2 className="h-3.5 w-3.5" /> : <ShoppingBag className="h-3.5 w-3.5" />}
+                          </span>
+                          {step3Done ? 'Picked Up' : 'Event Pickup'}
+                        </div>
+                      </div>
+
+                      {/* Compact Receipt Details */}
+                      <div className="rounded-2xl bg-[#070D19] border border-white/10 p-4 text-xs text-left space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#8A9EBC]">Order Code</span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCode(confirmedOrder.orderCode)}
+                            className="inline-flex items-center gap-1 font-mono font-black text-[#60A5FA] hover:underline"
+                          >
+                            {confirmedOrder.orderCode}
+                            <Copy className="h-3 w-3" />
+                            {copiedCode ? 'Copied!' : ''}
+                          </button>
+                        </div>
+                        {confirmedOrder.totalInr > 0 && (
+                          <div className="flex justify-between gap-4">
+                            <span className="text-[#8A9EBC] shrink-0">Total Paid</span>
+                            <strong className="font-mono text-emerald-300 text-sm">
+                              {formatInr(confirmedOrder.totalInr)}
+                            </strong>
+                          </div>
+                        )}
+                        <div className="flex justify-between">
+                          <span className="text-[#8A9EBC]">Student</span>
+                          <strong className="text-white">
+                            {confirmedOrder.fullName} ({confirmedOrder.regNumber})
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#8A9EBC]">UTR</span>
+                          <strong className="font-mono text-white">
+                            {confirmedOrder.transactionRef}
+                          </strong>
+                        </div>
+                      </div>
+
+                      {/* Live Refresh Controls */}
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <button
+                          type="button"
+                          disabled={refreshingStatus}
+                          onClick={() => handleRefreshOrderStatus(false)}
+                          className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] disabled:opacity-60 py-2.5 px-4 text-xs font-black uppercase tracking-wider text-[#070D19] transition-[transform,background-color] duration-100 active:scale-[0.97]"
+                        >
+                          <RefreshCw className={`h-3.5 w-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
+                          {refreshingStatus ? 'Checking...' : 'Refresh Status'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmedOrder(null);
+                            setStatusNotice(null);
+                          }}
+                          className="flex-1 rounded-xl bg-[#1D3B6B] hover:bg-[#2B5797] py-2.5 px-4 text-xs font-black uppercase tracking-wider text-white transition-[transform,background-color] duration-100 active:scale-[0.97]"
+                        >
+                          Place Another Order
+                        </button>
+                      </div>
+
+                      {(statusNotice || lastCheckedAt) && (
+                        <p className="text-[11px] font-semibold text-[#93C5FD]">
+                          {statusNotice || `Last checked at ${lastCheckedAt}`}
+                          {status === 'pending' && ' · Auto-checking every 15s'}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })() : (
                   <div className="space-y-4">
                     {authErr && (
                       <p className="rounded-xl bg-red-500/15 border border-red-400/35 p-3 text-xs text-red-200">
@@ -1199,14 +1481,30 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
 
                     {myOrders.length > 0 && (
                       <div className="border-t border-white/10 pt-4 space-y-2">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A9EBC]">
-                          Your Orders ({myOrders.length})
-                        </p>
-                        <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A9EBC]">
+                            Your Orders ({myOrders.length}) — tap to track status
+                          </p>
+                          <button
+                            type="button"
+                            disabled={refreshingStatus}
+                            onClick={() => handleRefreshOrderStatus(false)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-white/5 hover:bg-white/10 px-2.5 py-1 text-[10px] font-bold text-[#60A5FA] transition"
+                          >
+                            <RefreshCw className={`h-3 w-3 ${refreshingStatus ? 'animate-spin' : ''}`} />
+                            Refresh
+                          </button>
+                        </div>
+                        <div className="space-y-1.5 max-h-36 overflow-y-auto">
                           {myOrders.map((o) => (
-                            <div
+                            <button
                               key={o.id}
-                              className="flex items-center justify-between gap-2 rounded-lg bg-[#070D19] border border-white/10 px-3 py-2 text-[11px]"
+                              type="button"
+                              onClick={() => {
+                                setConfirmedOrder(o);
+                                setStatusNotice(null);
+                              }}
+                              className="w-full flex items-center justify-between gap-2 rounded-lg bg-[#070D19] hover:bg-[#13223D] border border-white/10 px-3 py-2 text-[11px] text-left transition cursor-pointer"
                             >
                               <div className="truncate">
                                 <span className="font-mono font-bold text-[#60A5FA]">
@@ -1220,11 +1518,21 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                                     {formatInr(o.totalInr)}
                                   </span>
                                 )}
-                                <span className="font-bold uppercase text-[10px] text-[#8A9EBC]">
+                                <span
+                                  className={`font-bold uppercase text-[10px] ${
+                                    o.status === 'confirmed'
+                                      ? 'text-emerald-300'
+                                      : o.status === 'collected'
+                                        ? 'text-indigo-300'
+                                        : o.status === 'cancelled'
+                                          ? 'text-red-300'
+                                          : 'text-amber-300'
+                                  }`}
+                                >
                                   {o.status}
                                 </span>
                               </div>
-                            </div>
+                            </button>
                           ))}
                         </div>
                       </div>
@@ -1234,6 +1542,38 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Instant floating bag bar so buyers can tap multiple items smoothly without forced scrolling */}
+      {isShopOpen && orderCalc.totalQuantity > 0 && !invitationOpen && (
+        <div className="fixed bottom-4 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto flex items-center gap-4 rounded-2xl border border-[#60A5FA]/50 bg-[#0A1324]/95 backdrop-blur-md px-4 py-2.5 shadow-[0_18px_45px_rgba(0,0,0,0.75)]">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#60A5FA]/20 text-[#93C5FD]">
+                <ShoppingBag className="h-4 w-4" />
+              </span>
+              <div className="leading-tight">
+                <p className="text-[11px] font-bold text-[#D8E3F2]">
+                  {orderCalc.totalQuantity} item{orderCalc.totalQuantity > 1 ? 's' : ''} in bag
+                </p>
+                <p className="font-mono text-sm font-black text-emerald-300">
+                  {formatInr(orderCalc.totalInr)}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmedOrder(null);
+                setFormOpen(true);
+                setInvitationOpen(true);
+              }}
+              className="rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] px-4 py-2 text-xs font-black uppercase tracking-wider text-[#070D19] transition-[transform,background-color] duration-100 active:scale-[0.95] cursor-pointer"
+            >
+              Checkout →
+            </button>
+          </div>
         </div>
       )}
 

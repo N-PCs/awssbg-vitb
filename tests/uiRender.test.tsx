@@ -392,6 +392,7 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(shopClosedHtml).toContain('AWS Keychain (Old)');
     expect(shopClosedHtml).toContain('/goodies/keychain.png');
     expect(shopClosedHtml).toContain('/goodies/keychain-old.jpg');
+    expect(shopClosedHtml).toContain('/goodies/notepad.jpg');
     expect(shopClosedHtml).toContain('/goodies/paper-bag.jpg');
     expect(shopClosedHtml).toContain('/goodies/pen.jpg');
     expect(shopClosedHtml).toContain('₹25');
