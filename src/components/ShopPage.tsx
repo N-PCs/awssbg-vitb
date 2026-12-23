@@ -19,6 +19,7 @@ import {
   Upload,
   X,
   XCircle,
+  ZoomIn,
 } from 'lucide-react';
 import DockNavbar from './DockNavbar';
 import SiteFooter from './SiteFooter';
@@ -381,6 +382,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const addedTimerRef = useRef<number | null>(null);
+  const [qrZoomOpen, setQrZoomOpen] = useState(false);
+  const [copiedUpi, setCopiedUpi] = useState(false);
 
   const orderCalc = useMemo(() => {
     const selections = Object.entries(cart)
@@ -417,7 +420,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     document.documentElement.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (dropdownOpen) setDropdownOpen(false);
+        if (qrZoomOpen) setQrZoomOpen(false);
+        else if (dropdownOpen) setDropdownOpen(false);
         else if (formOpen) setFormOpen(false);
         else setInvitationOpen(false);
       }
@@ -428,7 +432,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener('keydown', onKey);
     };
-  }, [invitationOpen, formOpen, dropdownOpen]);
+  }, [invitationOpen, formOpen, dropdownOpen, qrZoomOpen]);
 
   const loadSessionAndOrders = useCallback(async () => {
     if (!isShopOpen) {
@@ -585,16 +589,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     [user, confirmedOrder]
   );
 
-  // Auto-poll every 15s while viewing a pending order so status updates appear in real time
+  // Auto-poll every 15s whenever the user has any pending order so statuses update in real time
+  const hasPendingOrder = useMemo(
+    () => Boolean(confirmedOrder?.status === 'pending' || myOrders.some((o) => o.status === 'pending')),
+    [confirmedOrder, myOrders]
+  );
+
   useEffect(() => {
-    if (!invitationOpen || !formOpen || !confirmedOrder || confirmedOrder.status !== 'pending' || !user) {
-      return undefined;
-    }
+    if (!user || !hasPendingOrder) return undefined;
     const timer = window.setInterval(() => {
       handleRefreshOrderStatus(true);
     }, 15_000);
     return () => window.clearInterval(timer);
-  }, [invitationOpen, formOpen, confirmedOrder, user, handleRefreshOrderStatus]);
+  }, [user, hasPendingOrder, handleRefreshOrderStatus]);
 
   useEffect(() => {
     return () => {
@@ -769,6 +776,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                 </>
               )}
             </span>
+            {isShopOpen && user && myOrders.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  document
+                    .getElementById('my-orders-section')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#60A5FA]/45 bg-[#1D3B6B]/60 hover:bg-[#2B5797] px-3.5 py-1 text-[11px] font-bold text-[#E6EEF9] transition cursor-pointer"
+              >
+                <ShoppingBag className="h-3 w-3 text-[#93C5FD]" /> My Orders ({myOrders.length})
+              </button>
+            )}
           </div>
 
           <h1
@@ -797,6 +817,185 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             />
           ))}
         </section>
+
+        {/* Dedicated My Orders section directly on /shop so buyers never have to reopen the form */}
+        {isShopOpen && (
+          <section
+            id="my-orders-section"
+            className="scroll-mt-24 rounded-3xl border border-[#1E3357] bg-gradient-to-br from-[#0A1324] via-[#070D19] to-[#0D1E3A] p-4 sm:p-6 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <h2
+                  className="text-2xl sm:text-3xl uppercase tracking-wide text-white leading-none"
+                  style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+                >
+                  Your <span className="text-[#60A5FA]">Orders</span>
+                  {myOrders.length > 0 ? ` (${myOrders.length})` : ''}
+                </h2>
+                <p className="text-[11px] text-[#9FB2CC]">
+                  {user
+                    ? hasPendingOrder
+                      ? 'Auto-checking payment status every 15s.'
+                      : 'Track your bought items and payment status anytime.'
+                    : 'Sign in with Google to view your placed orders and payment status.'}
+                  {lastCheckedAt && user ? ` · Last checked ${lastCheckedAt}` : ''}
+                </p>
+              </div>
+              {user ? (
+                <button
+                  type="button"
+                  disabled={refreshingStatus}
+                  onClick={() => handleRefreshOrderStatus(false)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D3B6B] hover:bg-[#2B5797] disabled:opacity-60 px-3.5 py-2 text-[11px] font-black uppercase tracking-wider text-white transition-[transform,background-color] duration-100 active:scale-[0.96] cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
+                  {refreshingStatus ? 'Checking...' : 'Refresh Status'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  className="rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] px-4 py-2 text-[11px] font-black uppercase tracking-wider text-[#070D19] transition-[transform,background-color] duration-100 active:scale-[0.96] cursor-pointer"
+                >
+                  Sign In to Track Orders
+                </button>
+              )}
+            </div>
+
+            {user && myOrders.length === 0 && (
+              <p className="rounded-2xl border border-white/10 bg-[#070D19]/70 px-4 py-5 text-center text-xs text-[#9FB2CC]">
+                No orders yet for <strong className="text-white">{user.email}</strong>. Pick any merch item above to get started!
+              </p>
+            )}
+
+            {user && myOrders.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {myOrders.map((o) => {
+                  const orderEntries =
+                    o.items && o.items.length > 0
+                      ? o.items
+                      : (o.itemId || '')
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean)
+                          .map((id) => {
+                            const found = getShopItemById(id);
+                            return {
+                              itemId: id,
+                              itemName: found?.name || id,
+                              quantity: 1,
+                              unitPriceInr: found?.priceInr || 0,
+                              lineTotalInr: found?.priceInr || 0,
+                            };
+                          });
+                  const badgeStyle =
+                    o.status === 'confirmed'
+                      ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                      : o.status === 'collected'
+                        ? 'bg-indigo-500/20 border-indigo-400/40 text-indigo-300'
+                        : o.status === 'cancelled'
+                          ? 'bg-red-500/20 border-red-400/40 text-red-300'
+                          : 'bg-amber-500/20 border-amber-400/40 text-amber-300';
+                  const badgeLabel =
+                    o.status === 'confirmed'
+                      ? 'Payment Verified'
+                      : o.status === 'collected'
+                        ? 'Collected'
+                        : o.status === 'cancelled'
+                          ? 'Cancelled'
+                          : 'Verifying Payment';
+                  return (
+                    <article
+                      key={o.id}
+                      className="rounded-2xl border border-[#2B5797]/40 bg-[#070D19] p-3.5 space-y-3 flex flex-col justify-between"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCode(o.orderCode)}
+                            className="inline-flex items-center gap-1 font-mono text-xs font-black text-[#60A5FA] hover:underline cursor-pointer"
+                          >
+                            {o.orderCode}
+                            <Copy className="h-3 w-3" />
+                          </button>
+                          <p className="text-[10px] text-[#8A9EBC]">
+                            UTR: <span className="font-mono text-[#CBD5E1]">{o.transactionRef || '—'}</span>
+                          </p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase ${badgeStyle}`}
+                        >
+                          {o.status === 'pending' && <Clock className="h-3 w-3 animate-pulse" />}
+                          {o.status === 'confirmed' && <CheckCircle2 className="h-3 w-3" />}
+                          {o.status === 'collected' && <Sparkles className="h-3 w-3" />}
+                          {o.status === 'cancelled' && <XCircle className="h-3 w-3" />}
+                          {badgeLabel}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {orderEntries.map((entry) => {
+                          const cat = getShopItemById(entry.itemId);
+                          return (
+                            <div
+                              key={`${o.id}-${entry.itemId}-${entry.quantity}`}
+                              className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0F1B33] p-1.5 pr-2.5"
+                            >
+                              {cat ? (
+                                <div
+                                  className="h-10 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10"
+                                  style={{ background: cat.imgBg }}
+                                >
+                                  <img
+                                    src={cat.image}
+                                    alt={cat.alt}
+                                    className={`size-full ${cat.fit === 'contain' ? 'object-contain p-0.5' : 'object-cover'}`}
+                                  />
+                                </div>
+                              ) : (
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1D3B6B] text-white">
+                                  <ShoppingBag className="h-4 w-4" />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-bold text-white leading-tight truncate max-w-[130px]">
+                                  {entry.itemName}
+                                </p>
+                                <p className="text-[10px] font-mono text-[#93C5FD]">
+                                  ×{entry.quantity}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                        <span className="font-mono text-sm font-black text-emerald-300">
+                          {o.totalInr > 0 ? formatInr(o.totalInr) : '—'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmedOrder(o);
+                            setStatusNotice(null);
+                            setFormOpen(true);
+                            setInvitationOpen(true);
+                          }}
+                          className="rounded-lg bg-[#1D3B6B] hover:bg-[#2B5797] px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white transition-[transform,background-color] duration-100 active:scale-[0.95] cursor-pointer"
+                        >
+                          Track Live →
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Invitation Card */}
         <section id="shop-letter-section" className="scroll-mt-24 flex justify-center pt-2">
@@ -1435,13 +1634,21 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                           {/* Right Column: Compact Payment QR + Exact Amount + UTR + Screenshot Upload */}
                           <div className="rounded-2xl border border-[#2B5797]/40 bg-[#070D19] p-3.5 space-y-3">
                             <div className="flex items-center gap-3">
-                              <div className="w-24 shrink-0 rounded-xl bg-white p-1.5 shadow-sm">
+                              <button
+                                type="button"
+                                onClick={() => setQrZoomOpen(true)}
+                                aria-label="Zoom QR code for easy scanning"
+                                className="group relative w-28 shrink-0 rounded-xl bg-white p-1.5 shadow-sm transition-transform duration-100 active:scale-[0.96] cursor-zoom-in"
+                              >
                                 <img
                                   src={qrUrl}
                                   alt="AWS SBG Payment QR Code"
                                   className="w-full rounded-lg object-contain"
                                 />
-                              </div>
+                                <span className="mt-1 flex items-center justify-center gap-1 text-[9px] font-black uppercase tracking-wider text-[#1B2C4E]">
+                                  <ZoomIn className="h-3 w-3 text-[#2B5797]" /> Tap to Zoom
+                                </span>
+                              </button>
                               <div className="space-y-1.5 min-w-0">
                                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#60A5FA] flex items-center gap-1">
                                   <QrCode className="h-3.5 w-3.5 shrink-0" /> Scan &amp; Pay
@@ -1449,9 +1656,27 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                                 <p className="font-mono text-xl font-black text-emerald-300 leading-none">
                                   {orderCalc.totalInr > 0 ? formatInr(orderCalc.totalInr) : '₹0'}
                                 </p>
-                                <p className="font-mono text-[10px] font-black text-[#070D19] bg-white rounded-md px-2 py-0.5 inline-block break-all">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(upiId).catch(() => {});
+                                    setCopiedUpi(true);
+                                    window.setTimeout(() => setCopiedUpi(false), 1800);
+                                  }}
+                                  className="inline-flex items-center gap-1 font-mono text-[10px] font-black text-[#070D19] bg-white hover:bg-[#E0F2FE] rounded-md px-2 py-1 break-all transition cursor-pointer"
+                                  title="Copy UPI ID"
+                                >
                                   {upiId}
-                                </p>
+                                  <Copy className="h-2.5 w-2.5 shrink-0 text-[#2B5797]" />
+                                  {copiedUpi ? <span className="text-emerald-700 font-sans">Copied!</span> : null}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setQrZoomOpen(true)}
+                                  className="block text-[10px] font-bold text-[#93C5FD] hover:text-white underline underline-offset-2 cursor-pointer"
+                                >
+                                  Zoom QR to scan →
+                                </button>
                               </div>
                             </div>
 
@@ -1595,6 +1820,68 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Fullscreen High-Contrast QR Zoom Modal for effortless scanning */}
+      {qrZoomOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Zoomed Payment QR Code"
+          data-lenis-prevent
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setQrZoomOpen(false);
+          }}
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+        >
+          <div className="relative w-full max-w-sm rounded-3xl bg-white p-5 text-center text-[#070D19] shadow-2xl space-y-3">
+            <button
+              type="button"
+              onClick={() => setQrZoomOpen(false)}
+              aria-label="Close zoomed QR code"
+              className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#E2E8F0] hover:bg-red-100 text-[#0F172A] hover:text-red-700 transition cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="space-y-0.5 pt-1">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#2B5797]">
+                Scan &amp; Pay
+              </p>
+              {orderCalc.totalInr > 0 && (
+                <p className="font-mono text-3xl font-black text-emerald-700">
+                  {formatInr(orderCalc.totalInr)}
+                </p>
+              )}
+            </div>
+
+            <div className="mx-auto w-full max-w-[300px] rounded-2xl border-2 border-[#CBD5E1] bg-white p-2">
+              <img
+                src={qrUrl}
+                alt="Zoomed AWS SBG Payment QR Code"
+                className="w-full h-auto rounded-xl object-contain"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(upiId).catch(() => {});
+                setCopiedUpi(true);
+                window.setTimeout(() => setCopiedUpi(false), 1800);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F1B33] hover:bg-[#1D3B6B] px-4 py-2 text-xs font-mono font-bold text-white transition cursor-pointer"
+            >
+              <Copy className="h-3.5 w-3.5 text-[#60A5FA]" />
+              {upiId}
+              {copiedUpi ? <span className="font-sans text-emerald-300">· Copied!</span> : null}
+            </button>
+
+            <p className="text-[11px] font-medium text-[#475569]">
+              Take a screenshot or scan with another device, then enter your UTR and upload proof.
+            </p>
+          </div>
         </div>
       )}
 

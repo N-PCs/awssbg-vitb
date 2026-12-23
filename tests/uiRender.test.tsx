@@ -487,6 +487,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(shopOpenHtml).toContain('Buy Now · ₹50');
     expect(shopOpenHtml).toContain('Buy Now · ₹25');
     expect(shopOpenHtml).toContain('Buy Now · ₹20');
+    expect(shopOpenHtml).toContain('my-orders-section');
+    expect(shopOpenHtml).toContain('Sign In to Track Orders');
     expect(shopOpenHtml).not.toContain('tote-bag.png');
   });
 
