@@ -72,51 +72,100 @@ const OrderStatusMascot: React.FC<{ status: ShopOrderRecord['status'] }> = ({ st
         ? { body: '#A5B4FC', cheek: '#6366F1', stroke: '#312E81', sparkle: '#FDE047' }
         : status === 'cancelled'
           ? { body: '#FCA5A5', cheek: '#EF4444', stroke: '#7F1D1D', sparkle: '#FDA4AF' }
-          : { body: '#BAE6FD', cheek: '#60A5FA', stroke: '#1E3A8A', sparkle: '#FBBF24' };
+          : { body: '#FDE68A', cheek: '#F59E0B', stroke: '#92400E', sparkle: '#60A5FA' };
 
   return (
-    <div className="relative mx-auto flex h-28 w-40 items-center justify-center">
-      <svg viewBox="0 0 180 120" className="h-full w-full drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]" aria-hidden="true">
-        {status !== 'cancelled' && (
+    <div className="relative mx-auto flex h-32 w-48 items-center justify-center">
+      <svg viewBox="0 0 200 130" className="h-full w-full drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]" aria-hidden="true">
+        {/* Background flair varies sharply per payment status */}
+        {(status === 'confirmed' || status === 'collected') && (
           <>
-            <path d="M24 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill={palette.sparkle} opacity="0.95" />
-            <path d="M156 26 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" fill={palette.sparkle} opacity="0.9" />
-            <circle cx="44" cy="18" r="3" fill="#60A5FA" opacity="0.85" />
-            <circle cx="140" cy="16" r="2.5" fill="#F472B6" opacity="0.85" />
+            <path d="M22 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill={palette.sparkle} opacity="0.95" />
+            <path d="M174 26 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" fill={palette.sparkle} opacity="0.9" />
+            <circle cx="46" cy="18" r="3.5" fill="#60A5FA" opacity="0.9" />
+            <circle cx="152" cy="16" r="3" fill="#F472B6" opacity="0.9" />
+            <rect x="34" y="96" width="8" height="4" rx="2" fill="#34D399" transform="rotate(-20 38 98)" />
+            <rect x="158" y="94" width="8" height="4" rx="2" fill="#FBBF24" transform="rotate(24 162 96)" />
           </>
         )}
+
+        {status === 'pending' && (
+          <>
+            {/* Floating waiting dots above the cloud */}
+            <circle cx="84" cy="17" r="3.5" fill="#60A5FA" opacity="0.85" />
+            <circle cx="100" cy="17" r="3.5" fill="#93C5FD" opacity="0.65" />
+            <circle cx="116" cy="17" r="3.5" fill="#BAE6FD" opacity="0.45" />
+            {/* Mini clock icon floating on the top right */}
+            <circle cx="154" cy="34" r="11" fill="#0F1B33" stroke="#FBBF24" strokeWidth="2.5" />
+            <path d="M154 28 v6 l4 3" fill="none" stroke="#FBBF24" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        )}
+
         {/* Cute puffy AWS cloud buddy */}
         <path
-          d="M48 92h84c15 0 26-10 26-24 0-12-9-22-21-24-3-16-17-28-34-28-14 0-27 8-32 21-3-1-6-1-9-1-15 0-27 11-28 26-9 2-15 10-15 19 0 6 4 11 10 11h19z"
+          d="M54 98h88c16 0 28-11 28-25 0-13-9-23-22-25-3-17-18-29-36-29-15 0-28 8-34 21-3-1-6-1-9-1-16 0-29 12-30 27-9 2-15 11-15 20 0 7 4 12 10 12h20z"
           fill={palette.body}
           stroke={palette.stroke}
           strokeWidth="3.5"
           strokeLinejoin="round"
         />
+
         {/* Cheeks */}
-        <ellipse cx="64" cy="70" rx="7" ry="4.5" fill={palette.cheek} opacity="0.45" />
-        <ellipse cx="116" cy="70" rx="7" ry="4.5" fill={palette.cheek} opacity="0.45" />
-        {/* Eyes */}
-        {status === 'confirmed' || status === 'collected' ? (
+        <ellipse cx="70" cy="76" rx="7" ry="4.5" fill={palette.cheek} opacity="0.45" />
+        <ellipse cx="126" cy="76" rx="7" ry="4.5" fill={palette.cheek} opacity="0.45" />
+
+        {/* Eyes & expressions per status */}
+        {status === 'confirmed' ? (
           <>
-            <path d="M68 60 q6 -7 12 0" fill="none" stroke={palette.stroke} strokeWidth="4" strokeLinecap="round" />
-            <path d="M100 60 q6 -7 12 0" fill="none" stroke={palette.stroke} strokeWidth="4" strokeLinecap="round" />
+            <path d="M74 64 q7 -8 14 0" fill="none" stroke={palette.stroke} strokeWidth="4" strokeLinecap="round" />
+            <path d="M108 64 q7 -8 14 0" fill="none" stroke={palette.stroke} strokeWidth="4" strokeLinecap="round" />
+            <path d="M82 74 q16 17 32 0z" fill={palette.stroke} />
+          </>
+        ) : status === 'collected' ? (
+          <>
+            {/* Cool sunglasses for picked-up orders */}
+            <rect x="68" y="54" width="26" height="16" rx="5" fill="#1E1B4B" stroke={palette.stroke} strokeWidth="2.5" />
+            <rect x="104" y="54" width="26" height="16" rx="5" fill="#1E1B4B" stroke={palette.stroke} strokeWidth="2.5" />
+            <path d="M94 60 h10" stroke="#1E1B4B" strokeWidth="3" />
+            <path d="M73 59 l6 -3" stroke="#A5B4FC" strokeWidth="2" strokeLinecap="round" />
+            <path d="M109 59 l6 -3" stroke="#A5B4FC" strokeWidth="2" strokeLinecap="round" />
+            <path d="M84 78 q14 12 28 0" fill="none" stroke={palette.stroke} strokeWidth="3.8" strokeLinecap="round" />
+          </>
+        ) : status === 'cancelled' ? (
+          <>
+            <path d="M72 56 l12 6" stroke={palette.stroke} strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M124 56 l-12 6" stroke={palette.stroke} strokeWidth="3.2" strokeLinecap="round" />
+            <circle cx="80" cy="66" r="4.5" fill={palette.stroke} />
+            <circle cx="116" cy="66" r="4.5" fill={palette.stroke} />
+            <path d="M84 82 q14 -8 28 0" fill="none" stroke={palette.stroke} strokeWidth="3.8" strokeLinecap="round" />
           </>
         ) : (
           <>
-            <circle cx="74" cy="60" r="4.5" fill={palette.stroke} />
-            <circle cx="106" cy="60" r="4.5" fill={palette.stroke} />
-            <circle cx="75.5" cy="58.5" r="1.5" fill="#FFFFFF" />
-            <circle cx="107.5" cy="58.5" r="1.5" fill="#FFFFFF" />
+            {/* Pending / not verified yet: curious eyes + magnifying glass inspecting receipt */}
+            <circle cx="80" cy="64" r="4.5" fill={palette.stroke} />
+            <circle cx="116" cy="64" r="4.5" fill={palette.stroke} />
+            <circle cx="82" cy="62.5" r="1.5" fill="#FFFFFF" />
+            <circle cx="118" cy="62.5" r="1.5" fill="#FFFFFF" />
+            <path d="M90 77 q8 5 16 0" fill="none" stroke={palette.stroke} strokeWidth="3.4" strokeLinecap="round" />
+            {/* Magnifying glass */}
+            <circle cx="132" cy="84" r="12" fill="#E0F2FE" fillOpacity="0.85" stroke="#1E3A8A" strokeWidth="3.5" />
+            <path d="M127 79 q4 -3 8 0" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+            <path d="M141 93 l12 12" stroke="#1E3A8A" strokeWidth="5" strokeLinecap="round" />
           </>
         )}
-        {/* Mouth */}
-        {status === 'cancelled' ? (
-          <path d="M80 76 q10 -7 20 0" fill="none" stroke={palette.stroke} strokeWidth="3.8" strokeLinecap="round" />
-        ) : status === 'pending' ? (
-          <path d="M80 72 q10 8 20 0" fill="none" stroke={palette.stroke} strokeWidth="3.8" strokeLinecap="round" />
-        ) : (
-          <path d="M77 69 q13 15 26 0z" fill={palette.stroke} />
+
+        {/* Small status badge on bottom-left */}
+        {status === 'confirmed' && (
+          <g transform="translate(148, 86)">
+            <circle cx="0" cy="0" r="12" fill="#10B981" stroke="#064E3B" strokeWidth="2.5" />
+            <path d="M-5 0 l3.5 3.5 7 -7" fill="none" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        )}
+        {status === 'cancelled' && (
+          <g transform="translate(148, 86)">
+            <circle cx="0" cy="0" r="12" fill="#EF4444" stroke="#7F1D1D" strokeWidth="2.5" />
+            <path d="M-4 -4 l8 8 M4 -4 l-8 8" fill="none" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+          </g>
         )}
       </svg>
     </div>
@@ -1100,15 +1149,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                             </strong>
                           </div>
                         )}
-                        <div className="flex justify-between">
-                          <span className="text-[#8A9EBC]">Student</span>
-                          <strong className="text-white">
-                            {confirmedOrder.fullName} ({confirmedOrder.regNumber})
+                        <div className="flex items-start justify-between gap-4">
+                          <span className="text-[#8A9EBC] shrink-0">Student</span>
+                          <strong className="text-white text-right break-words">
+                            {confirmedOrder.fullName
+                              .toUpperCase()
+                              .includes(confirmedOrder.regNumber.toUpperCase())
+                              ? confirmedOrder.fullName
+                              : `${confirmedOrder.fullName} (${confirmedOrder.regNumber})`}
                           </strong>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-[#8A9EBC]">UTR</span>
-                          <strong className="font-mono text-white">
+                        <div className="flex items-center justify-between gap-4">
+                          <span className="text-[#8A9EBC] shrink-0">UTR</span>
+                          <strong className="font-mono text-white text-right break-all">
                             {confirmedOrder.transactionRef}
                           </strong>
                         </div>
