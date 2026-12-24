@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient';
 import { exportShopOrdersSheet } from '../../lib/exports';
-import { SHOP_ITEMS, formatInr } from '../../shared/shopCatalog';
+import { SHOP_ITEMS, calculateShopAvailability, formatInr } from '../../shared/shopCatalog';
 import { isValidCloudinaryProofUrl } from '../../shared/validators';
 import type { ShopOrderRecord, ShopOrderStatus, SystemSettings } from '../../shared/types';
 
@@ -113,6 +113,16 @@ export const ShopAdminTab: React.FC<Props> = ({
       expectedRevenue,
     };
   }, [effectiveOrders, dupUtrs]);
+
+  const stockAvailability = useMemo(
+    () => calculateShopAvailability(effectiveOrders),
+    [effectiveOrders]
+  );
+
+  const limitedItems = useMemo(
+    () => SHOP_ITEMS.filter((item) => typeof item.stockLimit === 'number'),
+    []
+  );
 
   const handleToggleShop = async () => {
     if (!isSuperAdmin || toggling) return;
@@ -264,6 +274,60 @@ export const ShopAdminTab: React.FC<Props> = ({
           <p className="text-[10px] font-bold uppercase text-red-600">Duplicate UTRs</p>
           <p className="text-2xl font-black text-red-600 dark:text-red-400 mt-1">{stats.duplicateUtrs}</p>
         </div>
+      </div>
+
+      {/* Limited Stock Capacity Tracker */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {limitedItems.map((item) => {
+          const avail = stockAvailability[item.id];
+          const pct =
+            avail.limit && avail.limit > 0
+              ? Math.min(100, Math.round((avail.sold / avail.limit) * 100))
+              : 0;
+          return (
+            <div
+              key={item.id}
+              className={`rounded-xl border p-3.5 bg-white dark:bg-[#111B2E] ${
+                avail.soldOut
+                  ? 'border-red-500/45'
+                  : 'border-[#D8E3F2] dark:border-[#243554]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold text-[#1B2C4E] dark:text-[#E6EEF9] truncate">
+                  {item.name}
+                </p>
+                {avail.soldOut ? (
+                  <span className="shrink-0 rounded-full bg-red-600 px-2 py-0.5 text-[9px] font-black uppercase text-white">
+                    Sold Out
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9px] font-black uppercase text-emerald-700 dark:text-emerald-300">
+                    {avail.remaining} left
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 font-mono text-lg font-black text-[#1B2C4E] dark:text-[#E6EEF9]">
+                {avail.sold} / {avail.limit}
+                <span className="ml-1.5 text-[10px] font-sans font-semibold text-[#8A9EBC]">
+                  claimed (excl. cancelled)
+                </span>
+              </p>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#D8E3F2] dark:bg-[#1E293B]">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    avail.soldOut
+                      ? 'bg-red-500'
+                      : pct >= 70
+                        ? 'bg-amber-500'
+                        : 'bg-[#2B5797] dark:bg-[#60A5FA]'
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Filters & Excel Export */}

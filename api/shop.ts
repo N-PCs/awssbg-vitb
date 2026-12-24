@@ -17,7 +17,10 @@ import { checkRateLimit } from './_lib/rateLimit.js';
 import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import {
   MAX_TOTAL_ORDER_QTY,
+  calculateShopAvailability,
   calculateShopOrder,
+  findStockLimitViolation,
+  getShopItemLimit,
   type ShopOrderSelection,
 } from '../src/shared/shopCatalog.js';
 import type { ShopOrderStatus } from '../src/shared/types.js';
@@ -48,6 +51,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'GET') {
     if (!checkRateLimit(req, res, 'shop_get', 120, 60_000)) return;
+    const availabilityOnly = String(req.query.availability || '') === '1';
+    if (availabilityOnly) {
+      res.setHeader('Cache-Control', 'no-store');
+      const { data, error } = await supabase
+        .from('shop_orders')
+        .select('status, items, item_id, quantity')
+        .neq('status', 'cancelled');
+      if (error) return sendError(res, 500, safeInternalError(error));
+      return sendJson(res, 200, {
+        ok: true,
+        availability: calculateShopAvailability(data || []),
+      });
+    }
+
     const mine = String(req.query.mine || '') === '1';
 
     if (mine) {
@@ -173,6 +190,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       );
     }
 
+    // Enforce per-item stock limits (combo: 5, desk mat: 10, new keychain: 10)
+    const hasLimitedItems = orderCalc.lines.some((l) => getShopItemLimit(l.itemId) !== null);
+    let preOrderOrders: Array<Record<string, any>> | null = null;
+    if (hasLimitedItems) {
+      const { data: activeOrders, error: stockErr } = await supabase
+        .from('shop_orders')
+        .select('status, items, item_id, quantity')
+        .neq('status', 'cancelled');
+      if (stockErr) return sendError(res, 500, safeInternalError(stockErr));
+      preOrderOrders = activeOrders || [];
+      const currentAvailability = calculateShopAvailability(preOrderOrders);
+      const violation = findStockLimitViolation(orderCalc.lines, currentAvailability);
+      if (violation) {
+        return sendError(res, 409, violation);
+      }
+    }
+
     const orderCode = makeOrderCode();
     const singleLine = orderCalc.lines.length === 1 ? orderCalc.lines[0] : null;
 
@@ -198,9 +232,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
       .select('*')
       .single();
-    if (error) return sendError(res, 500, safeInternalError(error, 'Could not submit order.'));
+    if (error) {
+      const msg = String(error.message || '');
+      if (msg.includes('SOLD_OUT:') || msg.includes('STOCK_LIMIT:')) {
+        return sendError(res, 409, msg.replace(/^.*?(SOLD_OUT:|STOCK_LIMIT:)/, '$1').trim());
+      }
+      return sendError(res, 500, safeInternalError(error, 'Could not submit order.'));
+    }
 
-    return sendJson(res, 201, { ok: true, order: mapShopOrderRow(data) });
+    const updatedAvailability = preOrderOrders
+      ? calculateShopAvailability([...preOrderOrders, data])
+      : undefined;
+
+    return sendJson(res, 201, {
+      ok: true,
+      order: mapShopOrderRow(data),
+      ...(updatedAvailability ? { availability: updatedAvailability } : {}),
+    });
   }
 
   if (req.method === 'PATCH') {

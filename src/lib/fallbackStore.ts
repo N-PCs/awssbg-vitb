@@ -1,6 +1,9 @@
 import {
   MAX_TOTAL_ORDER_QTY,
+  calculateShopAvailability,
   calculateShopOrder,
+  findStockLimitViolation,
+  type ShopAvailabilityMap,
   type ShopOrderSelection,
 } from '../shared/shopCatalog';
 import {
@@ -1884,6 +1887,11 @@ export const fallbackStore = {
     return [...(db.shopOrders || [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
+  getShopAvailability(): ShopAvailabilityMap {
+    const db = loadDb();
+    return calculateShopAvailability(db.shopOrders || []);
+  },
+
   listMyShopOrders(email: string): ShopOrderRecord[] {
     const clean = normalizeEmail(email);
     const db = loadDb();
@@ -1922,6 +1930,11 @@ export const fallbackStore = {
     }
     if (orderCalc.totalQuantity > MAX_TOTAL_ORDER_QTY) {
       throw new Error(`Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`);
+    }
+    const availability = calculateShopAvailability(db.shopOrders || []);
+    const stockViolation = findStockLimitViolation(orderCalc.lines, availability);
+    if (stockViolation) {
+      throw new Error(stockViolation);
     }
     const singleLine = orderCalc.lines.length === 1 ? orderCalc.lines[0] : null;
     const now = new Date().toISOString();

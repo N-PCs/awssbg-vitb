@@ -477,12 +477,17 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     expect(stripComments(shopAdminHtml)).toContain('3 units');
     expect(shopAdminHtml).toContain('Duplicate UTR');
     expect(shopAdminHtml).toContain('Export Shop XLSX');
+    expect(stripComments(shopAdminHtml)).toContain('1 / 5');
+    expect(stripComments(shopAdminHtml)).toContain('0 / 10');
+    expect(stripComments(shopAdminHtml)).toContain('1 / 10');
 
     const shopOpenHtml = renderToString(
       <ShopPage settings={{ ...settings, isShopOpen: true }} onNavigate={() => { }} />
     );
     expect(shopOpenHtml).toContain('Shop Live');
     expect(shopOpenHtml).toContain('Buy Combo · ₹379');
+    expect(stripComments(shopOpenHtml)).toContain('5 / 5 left');
+    expect(stripComments(shopOpenHtml)).toContain('10 left');
     expect(shopOpenHtml).toContain('Buy Now · ₹300');
     expect(shopOpenHtml).toContain('Buy Now · ₹50');
     expect(shopOpenHtml).toContain('Buy Now · ₹25');

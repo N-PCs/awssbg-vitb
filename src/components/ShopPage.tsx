@@ -27,13 +27,16 @@ import { HoloCard } from './ui/holo-card';
 import SealedPopupLetter from './ui/sealed-popup-letter';
 import {
   COMBO_COMPONENT_IDS,
-  MAX_QTY_PER_ITEM,
   MAX_TOTAL_ORDER_QTY,
   SHOP_ITEMS,
+  calculateShopAvailability,
   calculateShopOrder,
   formatInr,
+  getMaxAllowedQtyForItem,
   getShopItemById,
+  type ShopAvailabilityMap,
   type ShopItem,
+  type ShopItemAvailability,
 } from '../shared/shopCatalog';
 import {
   DEFAULT_PAYMENT_QR_URL,
@@ -173,34 +176,72 @@ const OrderStatusMascot: React.FC<{ status: ShopOrderRecord['status'] }> = ({ st
   );
 };
 
+const SoldOutOverlay: React.FC<{ size?: 'lg' | 'sm' }> = ({ size = 'sm' }) => (
+  <div
+    aria-label="Sold out"
+    className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-xl sm:rounded-2xl bg-[#070D19]/65 backdrop-blur-[1.5px]"
+  >
+    <div
+      className={`w-[116%] -rotate-6 border-y-2 border-red-300/90 bg-red-600/95 text-center font-black uppercase text-white shadow-[0_12px_32px_rgba(220,38,38,0.55)] ${
+        size === 'lg'
+          ? 'py-2 sm:py-2.5 text-sm sm:text-xl tracking-[0.26em]'
+          : 'py-1 sm:py-1.5 text-[11px] sm:text-sm tracking-[0.22em]'
+      }`}
+    >
+      Sold Out
+    </div>
+  </div>
+);
+
 const MerchCard: React.FC<{
   item: ShopItem;
   isShopOpen: boolean;
   qtyInBag: number;
   bagFull: boolean;
   justAdded: boolean;
+  availability?: ShopItemAvailability;
+  maxAllowedQty: number;
   onAdd: (id: string) => void;
-}> = React.memo(({ item, isShopOpen, qtyInBag, bagFull, justAdded, onAdd }) => {
+}> = React.memo(({ item, isShopOpen, qtyInBag, bagFull, justAdded, availability, maxAllowedQty, onAdd }) => {
   const isCombo = Boolean(item.bundleItemIds?.length);
-  const atItemMax = qtyInBag >= MAX_QTY_PER_ITEM;
-  const addDisabled = atItemMax || bagFull;
+  const isSoldOut = Boolean(availability?.soldOut);
+  const remaining = availability?.remaining ?? null;
+  const limit = availability?.limit ?? null;
+  const atItemMax = !isSoldOut && qtyInBag >= maxAllowedQty;
+  const addDisabled = isSoldOut || atItemMax || bagFull;
+  const stockBadgeCls =
+    remaining !== null && remaining <= 3
+      ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
+      : 'border-[#60A5FA]/40 bg-[#070D19]/80 text-[#93C5FD]';
   return (
     <article
       className={`relative rounded-2xl sm:rounded-3xl border bg-gradient-to-br p-2.5 sm:p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] transition-all flex flex-col gap-2 sm:gap-3 ${
-        isCombo
-          ? 'col-span-2 lg:col-span-3 border-[#60A5FA]/60 hover:border-[#93C5FD] from-[#0E2042] via-[#091529] to-[#132B55]'
-          : 'border-[#1E3357] hover:border-[#3B6FB6] from-[#0A1324] via-[#070D19] to-[#0D1E3A]'
+        isSoldOut
+          ? isCombo
+            ? 'col-span-2 lg:col-span-3 border-red-500/40 from-[#181322] via-[#0B0F1A] to-[#1A1320]'
+            : 'border-red-500/35 from-[#14101C] via-[#090D16] to-[#15121F]'
+          : isCombo
+            ? 'col-span-2 lg:col-span-3 border-[#60A5FA]/60 hover:border-[#93C5FD] from-[#0E2042] via-[#091529] to-[#132B55]'
+            : 'border-[#1E3357] hover:border-[#3B6FB6] from-[#0A1324] via-[#070D19] to-[#0D1E3A]'
       }`}
     >
       {isCombo ? (
         <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-4 sm:gap-6 items-center">
-          <div className="relative">
-            {item.badge && (
+          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl">
+            {!isSoldOut && item.badge && (
               <span className="absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#070D19] shadow-lg">
                 <Sparkles className="h-3 w-3" /> {item.badge}
               </span>
             )}
-            <HoloCard tilt={10} foil={0} aspectRatio="4 / 3" className="w-full">
+            {!isSoldOut && limit !== null && remaining !== null && (
+              <span
+                className={`absolute top-2.5 right-2.5 z-20 inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider backdrop-blur-sm ${stockBadgeCls}`}
+              >
+                {remaining} / {limit} left
+              </span>
+            )}
+            {isSoldOut && <SoldOutOverlay size="lg" />}
+            <HoloCard tilt={isSoldOut ? 0 : 10} foil={0} aspectRatio="4 / 3" className="w-full">
               <div
                 className="size-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/15"
                 style={{ background: item.imgBg }}
@@ -210,7 +251,7 @@ const MerchCard: React.FC<{
                   src={item.image}
                   alt={item.alt}
                   draggable={false}
-                  className="size-full object-cover"
+                  className={`size-full object-cover transition ${isSoldOut ? 'grayscale opacity-60' : ''}`}
                 />
               </div>
             </HoloCard>
@@ -219,7 +260,7 @@ const MerchCard: React.FC<{
           <div className="flex flex-col gap-3 px-1 sm:px-2">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-[#93C5FD]">
-                Complete Event-Day Bundle
+                {isSoldOut ? 'All Claimed · Limited Drop' : 'Complete Event-Day Bundle'}
               </span>
               <h2
                 className="text-3xl sm:text-4xl lg:text-5xl uppercase tracking-wide text-white leading-none"
@@ -266,13 +307,17 @@ const MerchCard: React.FC<{
                 type="button"
                 disabled={addDisabled}
                 onClick={() => onAdd(item.id)}
-                className={`mt-1 inline-flex items-center justify-center gap-2 rounded-xl disabled:opacity-55 disabled:cursor-not-allowed px-5 py-3 text-xs font-black uppercase tracking-wider shadow-lg transition-[transform,background-color,color] duration-100 active:scale-[0.95] cursor-pointer w-full sm:w-auto sm:self-start ${
-                  justAdded
-                    ? 'bg-emerald-400 text-[#070D19]'
-                    : 'bg-[#60A5FA] hover:bg-[#93C5FD] text-[#070D19]'
+                className={`mt-1 inline-flex items-center justify-center gap-2 rounded-xl disabled:opacity-70 disabled:cursor-not-allowed px-5 py-3 text-xs font-black uppercase tracking-wider shadow-lg transition-[transform,background-color,color] duration-100 active:scale-[0.95] cursor-pointer w-full sm:w-auto sm:self-start ${
+                  isSoldOut
+                    ? 'bg-red-900/60 border border-red-400/40 text-red-200'
+                    : justAdded
+                      ? 'bg-emerald-400 text-[#070D19]'
+                      : 'bg-[#60A5FA] hover:bg-[#93C5FD] text-[#070D19]'
                 }`}
               >
-                {justAdded ? (
+                {isSoldOut ? (
+                  'Sold Out'
+                ) : justAdded ? (
                   <>
                     <Check className="h-4 w-4 stroke-[3]" /> Added! ({qtyInBag})
                   </>
@@ -280,7 +325,7 @@ const MerchCard: React.FC<{
                   <>
                     <ShoppingBag className="h-4 w-4" />
                     {atItemMax
-                      ? `Max Reached (${MAX_QTY_PER_ITEM})`
+                      ? `Limit Reached (${maxAllowedQty})`
                       : bagFull
                         ? `Bag Full (${MAX_TOTAL_ORDER_QTY})`
                         : qtyInBag > 0
@@ -294,26 +339,36 @@ const MerchCard: React.FC<{
         </div>
       ) : (
         <>
-          <HoloCard tilt={10} foil={0} aspectRatio="4 / 3" className="w-full">
-            <div
-              className="size-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/10"
-              style={{ background: item.imgBg }}
-            >
-              <img
-                data-holo-window
-                src={item.image}
-                alt={item.alt}
-                draggable={false}
-                className={`size-full ${item.fit === 'contain' ? 'object-contain p-2 sm:p-3' : 'object-cover'}`}
-              />
-            </div>
-          </HoloCard>
+          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl">
+            {!isSoldOut && limit !== null && remaining !== null && (
+              <span
+                className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-20 inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] sm:text-[10px] font-black uppercase tracking-wider backdrop-blur-sm ${stockBadgeCls}`}
+              >
+                {remaining} left
+              </span>
+            )}
+            {isSoldOut && <SoldOutOverlay size="sm" />}
+            <HoloCard tilt={isSoldOut ? 0 : 10} foil={0} aspectRatio="4 / 3" className="w-full">
+              <div
+                className="size-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/10"
+                style={{ background: item.imgBg }}
+              >
+                <img
+                  data-holo-window
+                  src={item.image}
+                  alt={item.alt}
+                  draggable={false}
+                  className={`size-full transition ${item.fit === 'contain' ? 'object-contain p-2 sm:p-3' : 'object-cover'} ${isSoldOut ? 'grayscale opacity-60' : ''}`}
+                />
+              </div>
+            </HoloCard>
+          </div>
 
           <div className="flex-1 flex flex-col items-center justify-between gap-1.5 px-0.5 sm:px-1 text-center">
             <h2 className="text-xs sm:text-base lg:text-lg font-black text-white tracking-wide line-clamp-2 leading-tight">
               {item.name}
             </h2>
-            <p className="text-sm sm:text-lg font-black text-[#93C5FD]">
+            <p className={`text-sm sm:text-lg font-black ${isSoldOut ? 'text-red-300/80 line-through' : 'text-[#93C5FD]'}`}>
               {formatInr(item.priceInr)}
             </p>
           </div>
@@ -323,21 +378,25 @@ const MerchCard: React.FC<{
               type="button"
               disabled={addDisabled}
               onClick={() => onAdd(item.id)}
-              className={`w-full rounded-lg sm:rounded-xl py-2 sm:py-2.5 text-[10px] sm:text-xs font-black uppercase tracking-wider transition-[transform,background-color,color] duration-100 active:scale-[0.95] disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer ${
-                justAdded
-                  ? 'bg-emerald-400 text-[#070D19]'
-                  : 'bg-[#1D3B6B] hover:bg-[#2B5797] text-white'
+              className={`w-full rounded-lg sm:rounded-xl py-2 sm:py-2.5 text-[10px] sm:text-xs font-black uppercase tracking-wider transition-[transform,background-color,color] duration-100 active:scale-[0.95] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer ${
+                isSoldOut
+                  ? 'bg-red-900/60 border border-red-400/40 text-red-200'
+                  : justAdded
+                    ? 'bg-emerald-400 text-[#070D19]'
+                    : 'bg-[#1D3B6B] hover:bg-[#2B5797] text-white'
               }`}
             >
-              {justAdded
-                ? `Added ✓ (${qtyInBag})`
-                : atItemMax
-                  ? `Max (${MAX_QTY_PER_ITEM})`
-                  : bagFull
-                    ? `Bag Full (${MAX_TOTAL_ORDER_QTY})`
-                    : qtyInBag > 0
-                      ? `In Bag (${qtyInBag}) · +1`
-                      : `Buy Now · ${formatInr(item.priceInr)}`}
+              {isSoldOut
+                ? 'Sold Out'
+                : justAdded
+                  ? `Added ✓ (${qtyInBag})`
+                  : atItemMax
+                    ? `Max (${maxAllowedQty})`
+                    : bagFull
+                      ? `Bag Full (${MAX_TOTAL_ORDER_QTY})`
+                      : qtyInBag > 0
+                        ? `In Bag (${qtyInBag}) · +1`
+                        : `Buy Now · ${formatInr(item.priceInr)}`}
             </button>
           )}
         </>
@@ -384,6 +443,56 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const addedTimerRef = useRef<number | null>(null);
   const [qrZoomOpen, setQrZoomOpen] = useState(false);
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [availability, setAvailability] = useState<ShopAvailabilityMap>(() =>
+    calculateShopAvailability([])
+  );
+
+  const applyAvailability = useCallback((next: ShopAvailabilityMap) => {
+    setAvailability(next);
+    setCart((prev) => {
+      let changed = false;
+      const trimmed: Record<string, number> = {};
+      const removedNames: string[] = [];
+      for (const [id, qty] of Object.entries(prev)) {
+        if (qty <= 0) continue;
+        const maxQty = getMaxAllowedQtyForItem(id, next);
+        if (maxQty <= 0) {
+          changed = true;
+          removedNames.push(getShopItemById(id)?.name || id);
+        } else if (qty > maxQty) {
+          changed = true;
+          trimmed[id] = maxQty;
+        } else {
+          trimmed[id] = qty;
+        }
+      }
+      if (removedNames.length > 0) {
+        setFormErr(`${removedNames.join(', ')} just sold out and was removed from your bag.`);
+      }
+      return changed ? trimmed : prev;
+    });
+  }, []);
+
+  const refreshAvailability = useCallback(async () => {
+    try {
+      const fresh = await apiClient.getShopAvailability();
+      applyAvailability(fresh);
+    } catch {
+      // Keep last known availability on transient network failures
+    }
+  }, [applyAvailability]);
+
+  useEffect(() => {
+    refreshAvailability();
+  }, [refreshAvailability]);
+
+  useEffect(() => {
+    if (!isShopOpen) return undefined;
+    const timer = window.setInterval(() => {
+      refreshAvailability();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [isShopOpen, refreshAvailability]);
 
   const orderCalc = useMemo(() => {
     const selections = Object.entries(cart)
@@ -393,14 +502,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   }, [cart]);
 
   // Suggest switching to the ₹379 combo when all 5 individual items are in the bag
-  // and the combo itself is still below MAX_QTY_PER_ITEM.
+  // and the combo itself still has available stock.
   const canUpgradeToCombo = useMemo(() => {
     const comboQty = cart['aws-builder-combo'] || 0;
+    const maxComboQty = getMaxAllowedQtyForItem('aws-builder-combo', availability);
     return (
-      comboQty < MAX_QTY_PER_ITEM &&
+      comboQty < maxComboQty &&
       COMBO_COMPONENT_IDS.every((id) => (cart[id] || 0) >= 1)
     );
-  }, [cart]);
+  }, [cart, availability]);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
@@ -490,6 +600,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
         delete next[id];
         return next;
       }
+      const maxAllowed = getMaxAllowedQtyForItem(id, availability);
+      if (maxAllowed <= 0) {
+        const itemName = getShopItemById(id)?.name || 'This item';
+        setFormErr(`${itemName} is sold out.`);
+        return prev;
+      }
       const totalNow = Object.values(prev).reduce((sum, n) => sum + Math.max(0, n), 0);
       if (totalNow >= MAX_TOTAL_ORDER_QTY) {
         setFormErr(`Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`);
@@ -509,7 +625,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     });
   };
 
-  const adjustQty = (id: string, delta: number) => {
+  const adjustQty = useCallback((id: string, delta: number) => {
     setFormErr(null);
     setCart((prev) => {
       const current = prev[id] || 0;
@@ -519,23 +635,40 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
         delete next[id];
         return next;
       }
+      const maxAllowed = getMaxAllowedQtyForItem(id, availability);
       if (delta > 0) {
+        if (maxAllowed <= 0) {
+          const itemName = getShopItemById(id)?.name || 'This item';
+          setFormErr(`${itemName} is sold out.`);
+          return prev;
+        }
+        if (nextQty > maxAllowed) {
+          const itemName = getShopItemById(id)?.name || 'this item';
+          const rem = availability[id]?.remaining;
+          setFormErr(
+            rem !== null && rem !== undefined
+              ? `Only ${rem} ${itemName} remaining.`
+              : `Maximum ${maxAllowed} per order for ${itemName}.`
+          );
+          return prev;
+        }
         const totalNow = Object.values(prev).reduce((sum, n) => sum + Math.max(0, n), 0);
         if (totalNow >= MAX_TOTAL_ORDER_QTY) {
           setFormErr(`Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`);
           return prev;
         }
       }
-      return { ...prev, [id]: Math.min(MAX_QTY_PER_ITEM, nextQty) };
+      return { ...prev, [id]: Math.min(maxAllowed, nextQty) };
     });
-  };
+  }, [availability]);
 
   const handleSwitchToCombo = () => {
     setFormErr(null);
     setCart((prev) => {
       const comboQty = prev['aws-builder-combo'] || 0;
+      const maxComboQty = getMaxAllowedQtyForItem('aws-builder-combo', availability);
       if (
-        comboQty >= MAX_QTY_PER_ITEM ||
+        comboQty >= maxComboQty ||
         !COMBO_COMPONENT_IDS.every((id) => (prev[id] || 0) >= 1)
       ) {
         return prev;
@@ -611,12 +744,16 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
 
   const handleBuyNow = useCallback((id: string) => {
     if (!isShopOpen) return;
+    if (availability[id]?.soldOut) return;
+    const current = cart[id] || 0;
+    const maxAllowed = getMaxAllowedQtyForItem(id, availability);
+    if (current >= maxAllowed) return;
     adjustQty(id, 1);
     setConfirmedOrder(null);
     setJustAddedId(id);
     if (addedTimerRef.current) window.clearTimeout(addedTimerRef.current);
     addedTimerRef.current = window.setTimeout(() => setJustAddedId(null), 850);
-  }, [isShopOpen]);
+  }, [isShopOpen, availability, cart, adjustQty]);
 
   const handleGoogleSignIn = async () => {
     setAuthErr(null);
@@ -712,8 +849,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       setCart({});
       setTransactionRef('');
       handleRemoveProof();
+      refreshAvailability();
     } catch (err: any) {
-      setFormErr(err?.message || 'Could not submit order.');
+      const msg = String(err?.message || 'Could not submit order.');
+      setFormErr(msg);
+      if (msg.includes('SOLD_OUT:') || msg.includes('STOCK_LIMIT:')) {
+        refreshAvailability();
+      }
     } finally {
       setSubmitting(false);
     }
@@ -813,6 +955,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
               qtyInBag={cart[item.id] || 0}
               bagFull={orderCalc.totalQuantity >= MAX_TOTAL_ORDER_QTY}
               justAdded={justAddedId === item.id}
+              availability={availability[item.id]}
+              maxAllowedQty={getMaxAllowedQtyForItem(item.id, availability)}
               onAdd={handleBuyNow}
             />
           ))}
@@ -1510,15 +1654,20 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                                 >
                                   {SHOP_ITEMS.map((item) => {
                                     const checked = (cart[item.id] || 0) > 0;
+                                    const avail = availability[item.id];
+                                    const isSoldOut = Boolean(avail?.soldOut);
                                     return (
                                       <button
                                         key={item.id}
                                         type="button"
+                                        disabled={isSoldOut && !checked}
                                         onClick={() => toggleItem(item.id)}
                                         className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 text-left text-xs transition ${
-                                          checked
-                                            ? 'bg-[#2B5797]/35 text-white font-bold'
-                                            : 'text-[#D8E3F2] hover:bg-white/5'
+                                          isSoldOut && !checked
+                                            ? 'opacity-55 cursor-not-allowed bg-red-950/20 text-[#9FB2CC]'
+                                            : checked
+                                              ? 'bg-[#2B5797]/35 text-white font-bold'
+                                              : 'text-[#D8E3F2] hover:bg-white/5'
                                         }`}
                                       >
                                         <span className="flex items-center gap-2.5 min-w-0">
@@ -1531,11 +1680,26 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                                           >
                                             {checked && <Check className="h-3 w-3 stroke-[3]" />}
                                           </span>
-                                          <span className="truncate">{item.name}</span>
+                                          <span className={`truncate ${isSoldOut ? 'line-through' : ''}`}>
+                                            {item.name}
+                                          </span>
                                         </span>
-                                        <span className="shrink-0 font-mono font-bold text-[#93C5FD]">
-                                          {formatInr(item.priceInr)}
-                                        </span>
+                                        {isSoldOut ? (
+                                          <span className="shrink-0 rounded bg-red-600/90 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white">
+                                            Sold Out
+                                          </span>
+                                        ) : (
+                                          <span className="shrink-0 flex items-center gap-2">
+                                            {avail?.limit !== null && avail?.remaining !== null && (
+                                              <span className="text-[10px] font-bold text-amber-300">
+                                                {avail.remaining} left
+                                              </span>
+                                            )}
+                                            <span className="font-mono font-bold text-[#93C5FD]">
+                                              {formatInr(item.priceInr)}
+                                            </span>
+                                          </span>
+                                        )}
                                       </button>
                                     );
                                   })}
@@ -1596,7 +1760,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                                           type="button"
                                           onClick={() => adjustQty(line.itemId, 1)}
                                           disabled={
-                                            line.quantity >= MAX_QTY_PER_ITEM ||
+                                            line.quantity >= getMaxAllowedQtyForItem(line.itemId, availability) ||
                                             orderCalc.totalQuantity >= MAX_TOTAL_ORDER_QTY
                                           }
                                           aria-label={`Increase quantity of ${line.itemName}`}

@@ -25,8 +25,11 @@ import {
   COMBO_COMPONENT_IDS,
   MAX_QTY_PER_ITEM,
   SHOP_ITEMS,
+  calculateShopAvailability,
   calculateShopOrder,
+  findStockLimitViolation,
   formatInr,
+  getMaxAllowedQtyForItem,
 } from '../src/shared/shopCatalog';
 import { verifyHs256Jwt } from '../api/_lib/auth';
 import {
@@ -446,5 +449,70 @@ describe('Auth Redirect & Rate-Limit Helpers', () => {
     expect(edgeCalc.totalQuantity).toBe(11);
     expect(edgeCalc.totalInr).toBe(500);
     expect(formatInr(edgeCalc.totalInr)).toBe('₹500');
+  });
+
+  it('enforces per-item stock limits (combo 5, desk mat 10, new keychain 10) while leaving others unlimited', () => {
+    const orders = [
+      {
+        status: 'pending',
+        items: [
+          { itemId: 'aws-builder-combo', quantity: 3 },
+          { itemId: 'aws-desk-mat', quantity: 7 },
+          { itemId: 'aws-keychain', quantity: 10 },
+          { itemId: 'aws-pen', quantity: 25 },
+        ],
+      },
+      {
+        // Legacy single-item format
+        status: 'confirmed',
+        items: [],
+        item_id: 'aws-builder-combo',
+        quantity: 2,
+      },
+      {
+        // Cancelled orders must NOT count against limits
+        status: 'cancelled',
+        items: [
+          { itemId: 'aws-builder-combo', quantity: 4 },
+          { itemId: 'aws-desk-mat', quantity: 5 },
+          { itemId: 'aws-keychain', quantity: 5 },
+        ],
+      },
+    ];
+
+    const avail = calculateShopAvailability(orders);
+    expect(avail['aws-builder-combo']).toEqual({ sold: 5, limit: 5, remaining: 0, soldOut: true });
+    expect(avail['aws-desk-mat']).toEqual({ sold: 7, limit: 10, remaining: 3, soldOut: false });
+    expect(avail['aws-keychain']).toEqual({ sold: 10, limit: 10, remaining: 0, soldOut: true });
+    expect(avail['aws-pen']).toEqual({ sold: 25, limit: null, remaining: null, soldOut: false });
+    expect(avail['aws-keychain-old']).toEqual({ sold: 0, limit: null, remaining: null, soldOut: false });
+
+    expect(getMaxAllowedQtyForItem('aws-builder-combo', avail)).toBe(0);
+    expect(getMaxAllowedQtyForItem('aws-desk-mat', avail)).toBe(3);
+    expect(getMaxAllowedQtyForItem('aws-keychain', avail)).toBe(0);
+    expect(getMaxAllowedQtyForItem('aws-pen', avail)).toBe(MAX_QTY_PER_ITEM);
+    expect(getMaxAllowedQtyForItem('aws-builder-combo', null)).toBe(5);
+
+    expect(
+      findStockLimitViolation(
+        [{ itemId: 'aws-builder-combo', itemName: 'AWS Builder Combo', quantity: 1, unitPriceInr: 379, lineTotalInr: 379 }],
+        avail
+      )
+    ).toContain('SOLD_OUT');
+    expect(
+      findStockLimitViolation(
+        [{ itemId: 'aws-desk-mat', itemName: 'AWS Desk Mat', quantity: 4, unitPriceInr: 300, lineTotalInr: 1200 }],
+        avail
+      )
+    ).toContain('Only 3');
+    expect(
+      findStockLimitViolation(
+        [
+          { itemId: 'aws-desk-mat', itemName: 'AWS Desk Mat', quantity: 3, unitPriceInr: 300, lineTotalInr: 900 },
+          { itemId: 'aws-pen', itemName: 'AWS Pen', quantity: 10, unitPriceInr: 20, lineTotalInr: 200 },
+        ],
+        avail
+      )
+    ).toBeNull();
   });
 });

@@ -26,6 +26,7 @@ import type {
   SystemSettings,
   UserRoleRecord,
 } from '../shared/types';
+import type { ShopAvailabilityMap } from '../shared/shopCatalog';
 import {
   isVitBhopalEmail,
   normalizeAnnouncementCopy,
@@ -1309,6 +1310,16 @@ export const apiClient = {
       { method: 'DELETE' }
     );
     return res.cleared;
+  },
+
+  async getShopAvailability(): Promise<ShopAvailabilityMap> {
+    if (!isSupabaseClientConfigured()) {
+      return fallbackStore.getShopAvailability();
+    }
+    const res = await apiFetch<{ ok: true; availability: ShopAvailabilityMap }>(
+      '/api/shop?availability=1'
+    );
+    return res.availability;
   },
 
   async listShopOrders(): Promise<ShopOrderRecord[]> {

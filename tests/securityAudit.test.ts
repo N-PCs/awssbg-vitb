@@ -421,6 +421,7 @@ describe('Cybersecurity & Hardening Regression Tests', () => {
                 }),
               }),
             }),
+            neq: async () => ({ data: [], error: null }),
           }),
           insert: (payload: Record<string, any>) => {
             insertedPayload = payload;
@@ -470,5 +471,101 @@ describe('Cybersecurity & Hardening Regression Tests', () => {
     expect(insertedPayload!.quantity).toBe(4);
     expect(insertedPayload!.items).toHaveLength(3);
     expect(okPost.body.order.totalInr).toBe(469);
+    expect(okPost.body.availability['aws-builder-combo']).toEqual({
+      sold: 1,
+      limit: 5,
+      remaining: 4,
+      soldOut: false,
+    });
+
+    // Public GET /api/shop?availability=1 returns aggregate counts with no PII
+    mockFrom.mockImplementationOnce((table: string) => {
+      if (table === 'shop_orders') {
+        return {
+          select: () => ({
+            neq: async () => ({
+              data: [
+                {
+                  status: 'confirmed',
+                  items: [{ itemId: 'aws-builder-combo', quantity: 5 }],
+                  item_id: 'aws-builder-combo',
+                  quantity: 5,
+                },
+              ],
+              error: null,
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+    const availRes = createMockRes();
+    await shopHandler(
+      { method: 'GET', headers: {}, query: { availability: '1' } } as any,
+      availRes
+    );
+    expect(availRes.statusCode).toBe(200);
+    expect(availRes.body.availability['aws-builder-combo'].soldOut).toBe(true);
+    expect(availRes.body.orders).toBeUndefined();
+
+    // POST for sold-out combo -> 409 SOLD_OUT
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-stu5', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'system_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { is_shop_open: true }, error: null }),
+            }),
+          }),
+        };
+      }
+      if (table === 'shop_orders') {
+        return {
+          select: () => ({
+            eq: () => ({
+              neq: () => ({
+                limit: () => ({
+                  maybeSingle: async () => ({ data: null, error: null }),
+                }),
+              }),
+            }),
+            neq: async () => ({
+              data: [
+                {
+                  status: 'pending',
+                  items: [{ itemId: 'aws-builder-combo', quantity: 5 }],
+                  item_id: 'aws-builder-combo',
+                  quantity: 5,
+                },
+              ],
+              error: null,
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+    const soldOutPost = createMockRes();
+    await shopHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer tok-stu5' },
+        query: {},
+        body: {
+          fullName: 'Late Buyer',
+          regNumber: '24BCE10305',
+          items: [{ itemId: 'aws-builder-combo', quantity: 1 }],
+          transactionRef: 'UTR111222333',
+          paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+        },
+      } as any,
+      soldOutPost
+    );
+    expect(soldOutPost.statusCode).toBe(409);
+    expect(soldOutPost.body.error).toContain('SOLD_OUT');
   });
 });
