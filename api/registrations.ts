@@ -460,7 +460,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .from('registrations')
       .select('*', { count: 'exact', head: true })
       .eq('event_id', existing.event_id)
-      .in('registration_status', ['confirmed', 'pending_verification', 'on_hold']);
+      .in('registration_status', ['confirmed', 'pending_verification', 'on_hold', 'waitlisted']);
     await supabase
       .from('events')
       .update({ current_registrations: count ?? 0 })

@@ -44,9 +44,53 @@ import {
   type ShopOrderRecord,
   type SystemSettings,
 } from '../shared/types';
-import { apiClient, formatAuthErrorMessage } from '../lib/apiClient';
+import {
+  apiClient,
+  cleanAuthParamsFromUrl,
+  consumePendingAuthError,
+  consumePendingAuthReturn,
+  extractAuthErrorFromLocation,
+  formatAuthErrorMessage,
+} from '../lib/apiClient';
 import { fallbackStore } from '../lib/fallbackStore';
 import { getSupabaseClient } from '../lib/supabaseClient';
+import { isVitBhopalEmail } from '../shared/validators';
+
+const SHOP_CART_STORAGE_KEY = 'awssbg_shop_cart_v1';
+const SHOP_REOPEN_CHECKOUT_KEY = 'awssbg_shop_reopen_checkout_v1';
+
+function readSavedShopCart(): Record<string, number> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage?.getItem(SHOP_CART_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const clean: Record<string, number> = {};
+    for (const [id, qty] of Object.entries(parsed)) {
+      const n = Math.floor(Number(qty));
+      if (getShopItemById(id) && Number.isFinite(n) && n > 0) {
+        clean[id] = n;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+function writeSavedShopCart(cart: Record<string, number>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (Object.keys(cart).length === 0) {
+      window.sessionStorage?.removeItem(SHOP_CART_STORAGE_KEY);
+    } else {
+      window.sessionStorage?.setItem(SHOP_CART_STORAGE_KEY, JSON.stringify(cart));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface ShopPageProps {
   settings: SystemSettings;
@@ -413,9 +457,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const [user, setUser] = useState<ShopUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authErr, setAuthErr] = useState<string | null>(null);
+  const [googleSigningIn, setGoogleSigningIn] = useState(false);
 
   /** Map of itemId -> quantity */
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<Record<string, number>>(() => readSavedShopCart());
+  const cartRef = useRef<Record<string, number>>(cart);
+  cartRef.current = cart;
+  const uploadGenRef = useRef(0);
+  const activeSessionLoadRef = useRef<Promise<void> | null>(null);
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -447,30 +497,52 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     calculateShopAvailability([])
   );
 
+  useEffect(() => {
+    writeSavedShopCart(cart);
+  }, [cart]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onPageShow = () => setGoogleSigningIn(false);
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   const applyAvailability = useCallback((next: ShopAvailabilityMap) => {
     setAvailability(next);
-    setCart((prev) => {
-      let changed = false;
-      const trimmed: Record<string, number> = {};
-      const removedNames: string[] = [];
-      for (const [id, qty] of Object.entries(prev)) {
-        if (qty <= 0) continue;
-        const maxQty = getMaxAllowedQtyForItem(id, next);
-        if (maxQty <= 0) {
-          changed = true;
-          removedNames.push(getShopItemById(id)?.name || id);
-        } else if (qty > maxQty) {
-          changed = true;
-          trimmed[id] = maxQty;
-        } else {
-          trimmed[id] = qty;
-        }
+    const prev = cartRef.current;
+    let changed = false;
+    const trimmed: Record<string, number> = {};
+    const removedNames: string[] = [];
+    const reducedNames: string[] = [];
+    for (const [id, qty] of Object.entries(prev)) {
+      if (qty <= 0) continue;
+      const maxQty = getMaxAllowedQtyForItem(id, next);
+      if (maxQty <= 0) {
+        changed = true;
+        removedNames.push(getShopItemById(id)?.name || id);
+      } else if (qty > maxQty) {
+        changed = true;
+        trimmed[id] = maxQty;
+        reducedNames.push(`${getShopItemById(id)?.name || id} (now ${maxQty})`);
+      } else {
+        trimmed[id] = qty;
       }
+    }
+    if (changed) {
+      cartRef.current = trimmed;
+      setCart(trimmed);
+      const msgs: string[] = [];
       if (removedNames.length > 0) {
-        setFormErr(`${removedNames.join(', ')} just sold out and was removed from your bag.`);
+        msgs.push(`${removedNames.join(', ')} just sold out and was removed from your bag.`);
       }
-      return changed ? trimmed : prev;
-    });
+      if (reducedNames.length > 0) {
+        msgs.push(`Adjusted quantity due to remaining stock: ${reducedNames.join(', ')}.`);
+      }
+      const notice = msgs.join(' ');
+      setFormErr(notice);
+      setCartNotice(notice);
+    }
   }, []);
 
   const refreshAvailability = useCallback(async () => {
@@ -545,143 +617,234 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   }, [invitationOpen, formOpen, dropdownOpen, qrZoomOpen]);
 
   const loadSessionAndOrders = useCallback(async () => {
-    if (!isShopOpen) {
-      setAuthLoading(false);
-      return;
-    }
-    setAuthLoading(true);
-    try {
-      const supabase = getSupabaseClient();
-      if (!supabase) {
-        const local = fallbackStore.getCurrentActor();
-        if (local) {
-          setUser({ email: local.email, name: local.name });
-          setFullName((prev) => prev || local.name);
-          setMyOrders(fallbackStore.listMyShopOrders(local.email));
-        } else {
-          setUser(null);
-        }
-        return;
-      }
+    if (activeSessionLoadRef.current) return activeSessionLoadRef.current;
 
-      const { data } = await supabase.auth.getSession();
-      const sUser = data.session?.user;
-      if (!sUser?.email) {
-        setUser(null);
+    const task = (async () => {
+      if (!isShopOpen) {
+        setAuthLoading(false);
         return;
       }
-      const displayName = String(
-        sUser.user_metadata?.full_name || sUser.user_metadata?.name || sUser.email.split('@')[0]
-      );
-      setUser({ email: sUser.email.toLowerCase(), name: displayName });
-      setFullName((prev) => prev || displayName);
+      setAuthLoading(true);
       try {
-        const orders = await apiClient.listMyShopOrders(sUser.email);
-        setMyOrders(orders);
-      } catch {
-        // ignore
+        const urlErr = extractAuthErrorFromLocation();
+        const storedErr = consumePendingAuthError();
+        if (urlErr || storedErr) {
+          setAuthErr(urlErr || storedErr);
+        }
+        const pendingReturn = consumePendingAuthReturn();
+        if (urlErr || pendingReturn?.path === '/shop') {
+          cleanAuthParamsFromUrl('/shop');
+        }
+
+        const shouldReopenCheckout = (() => {
+          try {
+            if (window.sessionStorage?.getItem(SHOP_REOPEN_CHECKOUT_KEY) === '1') {
+              window.sessionStorage?.removeItem(SHOP_REOPEN_CHECKOUT_KEY);
+              return true;
+            }
+          } catch {
+            // ignore
+          }
+          return false;
+        })();
+
+        const supabase = getSupabaseClient();
+        if (!supabase) {
+          const local = fallbackStore.getCurrentActor();
+          if (local && isVitBhopalEmail(local.email)) {
+            setUser({ email: local.email, name: local.name });
+            setFullName((prev) => prev || local.name);
+            setMyOrders(fallbackStore.listMyShopOrders(local.email));
+            if (shouldReopenCheckout) {
+              setFormOpen(true);
+              setInvitationOpen(true);
+            }
+          } else {
+            setUser(null);
+            if (local) {
+              setAuthErr(
+                `Signed-in account (${local.email}) is not a @vitbhopal.ac.in email. Please sign in with your official VIT Bhopal account to place an order.`
+              );
+            }
+          }
+          return;
+        }
+
+        const { data } = await supabase.auth.getSession();
+        const sUser = data.session?.user;
+        if (!sUser?.email) {
+          setUser(null);
+          if (shouldReopenCheckout && (urlErr || storedErr)) {
+            setFormOpen(true);
+            setInvitationOpen(true);
+          }
+          return;
+        }
+
+        const email = sUser.email.toLowerCase();
+        if (!isVitBhopalEmail(email)) {
+          await supabase.auth.signOut().catch(() => {});
+          setUser(null);
+          setMyOrders([]);
+          setAuthErr(
+            `Signed-in account (${email}) is not a @vitbhopal.ac.in email. Only official @vitbhopal.ac.in student accounts can place merch orders — please click Continue with VIT Bhopal Google below.`
+          );
+          if (shouldReopenCheckout) {
+            setFormOpen(true);
+            setInvitationOpen(true);
+          }
+          return;
+        }
+
+        const displayName = String(
+          sUser.user_metadata?.full_name || sUser.user_metadata?.name || email.split('@')[0]
+        );
+        if (!urlErr && !storedErr) setAuthErr(null);
+        setUser({ email, name: displayName });
+        setFullName((prev) => prev || displayName);
+        if (shouldReopenCheckout) {
+          setFormOpen(true);
+          setInvitationOpen(true);
+        }
+        try {
+          const orders = await apiClient.listMyShopOrders(email);
+          setMyOrders(orders);
+        } catch (ordErr: any) {
+          setStatusNotice(ordErr?.message || 'Could not load your previous orders right now.');
+        }
+      } catch (err: any) {
+        setUser(null);
+        setAuthErr(formatAuthErrorMessage(err));
+      } finally {
+        setAuthLoading(false);
+        activeSessionLoadRef.current = null;
       }
-    } catch {
-      setUser(null);
-    } finally {
-      setAuthLoading(false);
-    }
+    })();
+
+    activeSessionLoadRef.current = task;
+    return task;
   }, [isShopOpen]);
 
   useEffect(() => {
     loadSessionAndOrders();
-  }, [loadSessionAndOrders]);
+    const supabase = getSupabaseClient();
+    if (!supabase || !isShopOpen) return undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'INITIAL_SESSION') return;
+      loadSessionAndOrders();
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, [loadSessionAndOrders, isShopOpen]);
 
   const toggleItem = (id: string) => {
     setFormErr(null);
-    setCart((prev) => {
-      if ((prev[id] || 0) > 0) {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      }
-      const maxAllowed = getMaxAllowedQtyForItem(id, availability);
-      if (maxAllowed <= 0) {
-        const itemName = getShopItemById(id)?.name || 'This item';
-        setFormErr(`${itemName} is sold out.`);
-        return prev;
-      }
-      const totalNow = Object.values(prev).reduce((sum, n) => sum + Math.max(0, n), 0);
-      if (totalNow >= MAX_TOTAL_ORDER_QTY) {
-        setFormErr(`Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`);
-        return prev;
-      }
-      return { ...prev, [id]: 1 };
-    });
+    setCartNotice(null);
+    const prev = cartRef.current;
+    if ((prev[id] || 0) > 0) {
+      const next = { ...prev };
+      delete next[id];
+      cartRef.current = next;
+      setCart(next);
+      return;
+    }
+    const maxAllowed = getMaxAllowedQtyForItem(id, availability);
+    if (maxAllowed <= 0) {
+      const msg = `${getShopItemById(id)?.name || 'This item'} is sold out.`;
+      setFormErr(msg);
+      setCartNotice(msg);
+      return;
+    }
+    const totalNow = Object.values(prev).reduce((sum, n) => sum + Math.max(0, n), 0);
+    if (totalNow >= MAX_TOTAL_ORDER_QTY) {
+      const msg = `Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`;
+      setFormErr(msg);
+      setCartNotice(msg);
+      return;
+    }
+    const next = { ...prev, [id]: 1 };
+    cartRef.current = next;
+    setCart(next);
   };
 
   const removeItem = (id: string) => {
     setFormErr(null);
-    setCart((prev) => {
-      if (!prev[id]) return prev;
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
+    setCartNotice(null);
+    const prev = cartRef.current;
+    if (!prev[id]) return;
+    const next = { ...prev };
+    delete next[id];
+    cartRef.current = next;
+    setCart(next);
   };
 
   const adjustQty = useCallback((id: string, delta: number) => {
     setFormErr(null);
-    setCart((prev) => {
-      const current = prev[id] || 0;
-      const nextQty = current + delta;
-      if (nextQty <= 0) {
-        const next = { ...prev };
-        delete next[id];
-        return next;
+    setCartNotice(null);
+    const prev = cartRef.current;
+    const current = prev[id] || 0;
+    const nextQty = current + delta;
+    if (nextQty <= 0) {
+      const next = { ...prev };
+      delete next[id];
+      cartRef.current = next;
+      setCart(next);
+      return;
+    }
+    const maxAllowed = getMaxAllowedQtyForItem(id, availability);
+    if (delta > 0) {
+      if (maxAllowed <= 0) {
+        const msg = `${getShopItemById(id)?.name || 'This item'} is sold out.`;
+        setFormErr(msg);
+        setCartNotice(msg);
+        return;
       }
-      const maxAllowed = getMaxAllowedQtyForItem(id, availability);
-      if (delta > 0) {
-        if (maxAllowed <= 0) {
-          const itemName = getShopItemById(id)?.name || 'This item';
-          setFormErr(`${itemName} is sold out.`);
-          return prev;
-        }
-        if (nextQty > maxAllowed) {
-          const itemName = getShopItemById(id)?.name || 'this item';
-          const rem = availability[id]?.remaining;
-          setFormErr(
-            rem !== null && rem !== undefined
-              ? `Only ${rem} ${itemName} remaining.`
-              : `Maximum ${maxAllowed} per order for ${itemName}.`
-          );
-          return prev;
-        }
-        const totalNow = Object.values(prev).reduce((sum, n) => sum + Math.max(0, n), 0);
-        if (totalNow >= MAX_TOTAL_ORDER_QTY) {
-          setFormErr(`Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`);
-          return prev;
-        }
+      if (nextQty > maxAllowed) {
+        const itemName = getShopItemById(id)?.name || 'this item';
+        const rem = availability[id]?.remaining;
+        const msg =
+          rem !== null && rem !== undefined
+            ? `Only ${rem} ${itemName} remaining.`
+            : `Maximum ${maxAllowed} per order for ${itemName}.`;
+        setFormErr(msg);
+        setCartNotice(msg);
+        return;
       }
-      return { ...prev, [id]: Math.min(maxAllowed, nextQty) };
-    });
+      const totalNow = Object.values(prev).reduce((sum, n) => sum + Math.max(0, n), 0);
+      if (totalNow >= MAX_TOTAL_ORDER_QTY) {
+        const msg = `Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`;
+        setFormErr(msg);
+        setCartNotice(msg);
+        return;
+      }
+    }
+    const next = { ...prev, [id]: Math.min(maxAllowed, nextQty) };
+    cartRef.current = next;
+    setCart(next);
   }, [availability]);
 
   const handleSwitchToCombo = () => {
     setFormErr(null);
-    setCart((prev) => {
-      const comboQty = prev['aws-builder-combo'] || 0;
-      const maxComboQty = getMaxAllowedQtyForItem('aws-builder-combo', availability);
-      if (
-        comboQty >= maxComboQty ||
-        !COMBO_COMPONENT_IDS.every((id) => (prev[id] || 0) >= 1)
-      ) {
-        return prev;
-      }
-      const next = { ...prev };
-      for (const id of COMBO_COMPONENT_IDS) {
-        const left = (next[id] || 0) - 1;
-        if (left <= 0) delete next[id];
-        else next[id] = left;
-      }
-      next['aws-builder-combo'] = comboQty + 1;
-      return next;
-    });
+    setCartNotice(null);
+    const prev = cartRef.current;
+    const comboQty = prev['aws-builder-combo'] || 0;
+    const maxComboQty = getMaxAllowedQtyForItem('aws-builder-combo', availability);
+    if (
+      comboQty >= maxComboQty ||
+      !COMBO_COMPONENT_IDS.every((id) => (prev[id] || 0) >= 1)
+    ) {
+      return;
+    }
+    const next = { ...prev };
+    for (const id of COMBO_COMPONENT_IDS) {
+      const left = (next[id] || 0) - 1;
+      if (left <= 0) delete next[id];
+      else next[id] = left;
+    }
+    next['aws-builder-combo'] = comboQty + 1;
+    cartRef.current = next;
+    setCart(next);
   };
 
   const handleRefreshOrderStatus = useCallback(
@@ -756,22 +919,39 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   }, [isShopOpen, availability, cart, adjustQty]);
 
   const handleGoogleSignIn = async () => {
+    if (googleSigningIn) return;
     setAuthErr(null);
+    setGoogleSigningIn(true);
     try {
       if (apiClient.isLiveBackend()) {
-        await apiClient.signInWithGoogle('/shop');
+        writeSavedShopCart(cartRef.current);
+        try {
+          window.sessionStorage?.setItem(SHOP_REOPEN_CHECKOUT_KEY, '1');
+        } catch {
+          // ignore
+        }
+        await apiClient.signInStudentWithGoogle('/shop', 'shop-letter-section');
       } else {
         const actor = fallbackStore.demoSignIn('student.member@vitbhopal.ac.in');
         setUser({ email: actor.email, name: actor.name });
-        setFullName(actor.name);
+        setFullName((prev) => prev || actor.name);
+        setMyOrders(fallbackStore.listMyShopOrders(actor.email));
+        setGoogleSigningIn(false);
       }
     } catch (err: any) {
+      setGoogleSigningIn(false);
+      try {
+        window.sessionStorage?.removeItem(SHOP_REOPEN_CHECKOUT_KEY);
+      } catch {
+        // ignore
+      }
       setAuthErr(formatAuthErrorMessage(err));
     }
   };
 
   const handleSignOut = async () => {
     await apiClient.signOut();
+    setAuthErr(null);
     setUser(null);
     setMyOrders([]);
     setConfirmedOrder(null);
@@ -780,22 +960,29 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
   const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const gen = ++uploadGenRef.current;
     setFormErr(null);
     setUploadingProof(true);
     try {
       const uploaded = await apiClient.uploadToCloudinary(file, 'aws-shop-payments');
+      if (uploadGenRef.current !== gen) return;
       setProofUrl(uploaded.url);
       setProofPublicId(uploaded.publicId);
       setProofFileName(file.name);
     } catch (err: any) {
+      if (uploadGenRef.current !== gen) return;
       setFormErr(err?.message || 'Screenshot upload failed. Please try again.');
     } finally {
-      setUploadingProof(false);
+      if (uploadGenRef.current === gen) {
+        setUploadingProof(false);
+      }
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
   const handleRemoveProof = () => {
+    uploadGenRef.current += 1;
+    setUploadingProof(false);
     setProofUrl('');
     setProofPublicId('');
     setProofFileName('');
@@ -806,19 +993,25 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     setFormErr(null);
     if (!isShopOpen) return;
     if (!user) {
-      setFormErr('Please sign in with Google first.');
+      setFormErr('Please sign in with your @vitbhopal.ac.in Google account first.');
+      return;
+    }
+    if (!isVitBhopalEmail(user.email)) {
+      setFormErr('Only official @vitbhopal.ac.in student emails can place orders.');
       return;
     }
     if (orderCalc.lines.length === 0) {
       setFormErr('Please select at least one item from the dropdown.');
       return;
     }
-    if (fullName.trim().length < 2) {
-      setFormErr('Please enter your full name.');
+    const cleanName = fullName.trim();
+    if (cleanName.length < 2 || cleanName.length > 100) {
+      setFormErr('Please enter your full name (2-100 characters).');
       return;
     }
-    if (!/^[A-Za-z0-9]{6,20}$/.test(regNumber.trim())) {
-      setFormErr('Please enter a valid registration number.');
+    const cleanReg = regNumber.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6,20}$/.test(cleanReg)) {
+      setFormErr('Please enter a valid registration number (6-20 letters/digits, e.g., 24BCE10303).');
       return;
     }
     if (!proofUrl) {
@@ -826,7 +1019,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       return;
     }
     const cleanUtr = transactionRef.trim().toUpperCase();
-    if (cleanUtr.length < 6) {
+    if (cleanUtr.replace(/\s+/g, '').length < 6) {
       setFormErr('Please enter your valid UPI Transaction ID / UTR.');
       return;
     }
@@ -834,9 +1027,9 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     setSubmitting(true);
     try {
       const order = await apiClient.createShopOrder({
-        fullName: fullName.trim(),
+        fullName: cleanName,
         email: user.email,
-        regNumber: regNumber.trim().toUpperCase(),
+        regNumber: cleanReg,
         items: orderCalc.lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity })),
         itemIds: orderCalc.lines.map((l) => l.itemId),
         itemNames: orderCalc.lines.map((l) => l.itemName),
@@ -846,7 +1039,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
       });
       setConfirmedOrder(order);
       setMyOrders((prev) => [order, ...prev]);
+      cartRef.current = {};
       setCart({});
+      writeSavedShopCart({});
+      setCartNotice(null);
       setTransactionRef('');
       handleRemoveProof();
       refreshAvailability();
@@ -944,6 +1140,21 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             Builder Combo bundle.
           </p>
         </section>
+
+        {/* Notice banner when stock changes or item limits are hit outside the modal */}
+        {cartNotice && !invitationOpen && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/45 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-100">
+            <span>{cartNotice}</span>
+            <button
+              type="button"
+              onClick={() => setCartNotice(null)}
+              aria-label="Dismiss notice"
+              className="p-1 text-amber-200 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Merch Grid (Featured Combo spans full row, individual items 2-up mobile / 3-up desktop) */}
         <section className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
@@ -1554,14 +1765,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                     ) : !user ? (
                       <div className="rounded-2xl bg-[#070D19] border border-white/10 p-6 text-center space-y-4">
                         <p className="text-xs text-[#D8E3F2]">
-                          Sign in with Google to shop our merch.
+                          Sign in with your official <strong>@vitbhopal.ac.in</strong> Google account to shop our merch.
                         </p>
                         <button
                           type="button"
+                          disabled={googleSigningIn}
                           onClick={handleGoogleSignIn}
-                          className="w-full rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] py-3 text-xs font-black uppercase tracking-wider text-[#070D19] transition"
+                          className="w-full rounded-xl bg-[#60A5FA] hover:bg-[#93C5FD] disabled:opacity-60 py-3 text-xs font-black uppercase tracking-wider text-[#070D19] transition"
                         >
-                          Continue with Google
+                          {googleSigningIn ? 'Redirecting to Google...' : 'Continue with VIT Bhopal Google'}
                         </button>
                       </div>
                     ) : (
@@ -1593,6 +1805,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                                 </label>
                                 <input
                                   required
+                                  maxLength={100}
                                   value={fullName}
                                   onChange={(e) => setFullName(e.target.value)}
                                   placeholder="Your full name"
@@ -1606,6 +1819,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                                 </label>
                                 <input
                                   required
+                                  maxLength={20}
                                   value={regNumber}
                                   onChange={(e) => setRegNumber(e.target.value.toUpperCase())}
                                   placeholder="e.g., 24BCE10303"
@@ -1850,6 +2064,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                               </label>
                               <input
                                 required
+                                maxLength={80}
                                 value={transactionRef}
                                 onChange={(e) => setTransactionRef(e.target.value.toUpperCase())}
                                 placeholder="e.g., 432918273645"

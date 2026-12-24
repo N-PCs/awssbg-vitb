@@ -659,7 +659,9 @@ export const apiClient = {
     folder = 'aws-scd-payments'
   ): Promise<{ url: string; publicId: string }> {
     const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
-    if (!allowed.includes(file.type)) {
+    const lowerName = (file.name || '').toLowerCase();
+    const hasAllowedExt = /\.(png|jpe?g|webp)$/.test(lowerName);
+    if (!allowed.includes(file.type) && !(file.type === '' && hasAllowedExt)) {
       throw new Error('Please upload a PNG, JPG, or WEBP image screenshot.');
     }
     if (file.size <= 0 || file.size > 5 * 1024 * 1024) {

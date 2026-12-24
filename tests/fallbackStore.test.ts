@@ -515,5 +515,47 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
     expect(order.itemName).toContain('AWS Builder Combo');
     expect(order.itemName).toContain('AWS Pen ×2');
     expect(order.itemName).toContain('AWS Keychain (New)');
+
+    // Duplicate active UTR rejected
+    expect(() =>
+      fallbackStore.createShopOrder({
+        fullName: 'Another Buyer',
+        email: 'buyer2@vitbhopal.ac.in',
+        regNumber: '24BCE10304',
+        items: [{ itemId: 'aws-pen', quantity: 1 }],
+        transactionRef: 'utr22222222',
+        paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+      })
+    ).toThrow(/already been submitted/i);
+
+    // Cancel order frees combo stock; restoring after stock is full must be blocked
+    fallbackStore.updateShopOrder(admin, order.id, { status: 'cancelled' });
+    const fullComboOrder = fallbackStore.createShopOrder({
+      fullName: 'Combo Buyer',
+      email: 'buyer3@vitbhopal.ac.in',
+      regNumber: '24BCE10305',
+      items: [{ itemId: 'aws-builder-combo', quantity: 5 }],
+      transactionRef: 'UTR33333333',
+      paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+    });
+    expect(fullComboOrder.totalInr).toBe(379 * 5);
+    expect(fallbackStore.getShopAvailability()['aws-builder-combo'].soldOut).toBe(true);
+
+    // Next combo order rejected
+    expect(() =>
+      fallbackStore.createShopOrder({
+        fullName: 'Late Combo Buyer',
+        email: 'buyer4@vitbhopal.ac.in',
+        regNumber: '24BCE10306',
+        items: [{ itemId: 'aws-builder-combo', quantity: 1 }],
+        transactionRef: 'UTR44444444',
+        paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+      })
+    ).toThrow(/SOLD_OUT/i);
+
+    // Restoring the cancelled combo order must be rejected
+    expect(() =>
+      fallbackStore.updateShopOrder(admin, order.id, { status: 'confirmed' })
+    ).toThrow(/SOLD_OUT/i);
   });
 });

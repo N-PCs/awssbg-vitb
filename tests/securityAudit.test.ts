@@ -567,5 +567,190 @@ describe('Cybersecurity & Hardening Regression Tests', () => {
     );
     expect(soldOutPost.statusCode).toBe(409);
     expect(soldOutPost.body.error).toContain('SOLD_OUT');
+
+    // POST with whitespace-padded short UTR -> 400
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-stu6', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementationOnce((table: string) => {
+      if (table === 'system_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { is_shop_open: true }, error: null }),
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+    const badUtrPost = createMockRes();
+    await shopHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer tok-stu6' },
+        query: {},
+        body: {
+          fullName: 'Short UTR Buyer',
+          regNumber: '24BCE10306',
+          items: [{ itemId: 'aws-pen', quantity: 1 }],
+          transactionRef: 'A  B C',
+          paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+        },
+      } as any,
+      badUtrPost
+    );
+    expect(badUtrPost.statusCode).toBe(400);
+    expect(badUtrPost.body.error).toContain('UTR');
+
+    // POST with duplicate active UTR -> 409
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-stu7', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'system_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { is_shop_open: true }, error: null }),
+            }),
+          }),
+        };
+      }
+      if (table === 'shop_orders') {
+        return {
+          select: () => ({
+            eq: () => ({
+              neq: () => ({
+                limit: () => ({
+                  maybeSingle: async () => ({ data: { id: 'existing-utr-row' }, error: null }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      return {};
+    });
+    const dupUtrPost = createMockRes();
+    await shopHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer tok-stu7' },
+        query: {},
+        body: {
+          fullName: 'Dup UTR Buyer',
+          regNumber: '24BCE10307',
+          items: [{ itemId: 'aws-pen', quantity: 1 }],
+          transactionRef: 'UTR999888777',
+          paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+        },
+      } as any,
+      dupUtrPost
+    );
+    expect(dupUtrPost.statusCode).toBe(409);
+    expect(dupUtrPost.body.error).toContain('already been submitted');
+
+    // POST with non-VIT Bhopal email -> 403
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-ext', email: 'outsider@gmail.com', user_metadata: {} } },
+      error: null,
+    });
+    const extPost = createMockRes();
+    await shopHandler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer tok-ext' },
+        query: {},
+        body: {
+          fullName: 'External User',
+          regNumber: '24BCE10308',
+          items: [{ itemId: 'aws-pen', quantity: 1 }],
+          transactionRef: 'UTR555666777',
+          paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+        },
+      } as any,
+      extPost
+    );
+    expect(extPost.statusCode).toBe(403);
+
+    // PATCH restoring a cancelled combo order when 5 combos are already sold -> 409
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: 'u-adm3', email: 'neelpandeyofficial@gmail.com', user_metadata: {} } },
+      error: null,
+    });
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'user_roles') {
+        return {
+          select: () => ({
+            or: () => ({
+              limit: () => ({
+                maybeSingle: async () => ({
+                  data: {
+                    id: 'r-adm',
+                    user_id: 'u-adm3',
+                    email: 'neelpandeyofficial@gmail.com',
+                    role: 'super_admin',
+                    lead_domain: 'None',
+                    is_active: true,
+                  },
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'shop_orders') {
+        return {
+          select: (cols: string) =>
+            cols.includes('id, status, items, item_id, quantity')
+              ? {
+                  eq: () => ({
+                    maybeSingle: async () => ({
+                      data: {
+                        id: '11111111-1111-4111-8111-111111111888',
+                        status: 'cancelled',
+                        items: [{ itemId: 'aws-builder-combo', quantity: 1 }],
+                        item_id: 'aws-builder-combo',
+                        quantity: 1,
+                      },
+                      error: null,
+                    }),
+                  }),
+                  neq: () => ({
+                    neq: async () => ({
+                      data: [
+                        {
+                          id: '11111111-1111-4111-8111-111111111777',
+                          status: 'confirmed',
+                          items: [{ itemId: 'aws-builder-combo', quantity: 5 }],
+                          item_id: 'aws-builder-combo',
+                          quantity: 5,
+                        },
+                      ],
+                      error: null,
+                    }),
+                  }),
+                }
+              : {},
+        };
+      }
+      return {};
+    });
+    const restoreRes = createMockRes();
+    await shopHandler(
+      {
+        method: 'PATCH',
+        headers: { authorization: 'Bearer tok-adm3' },
+        query: {},
+        body: { id: '11111111-1111-4111-8111-111111111888', status: 'confirmed' },
+      } as any,
+      restoreRes
+    );
+    expect(restoreRes.statusCode).toBe(409);
+    expect(restoreRes.body.error).toContain('SOLD_OUT');
   });
 });

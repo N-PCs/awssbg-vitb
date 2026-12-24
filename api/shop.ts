@@ -162,7 +162,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       );
     }
 
-    if (!transactionRef || transactionRef.length < 6) {
+    const cleanUtrNoSpaces = transactionRef.replace(/\s+/g, '');
+    if (!cleanUtrNoSpaces || cleanUtrNoSpaces.length < 6) {
       return sendError(res, 400, 'Please enter a valid UPI Transaction ID / UTR.');
     }
     if (!isValidCloudinaryProofUrl(paymentProofUrl)) {
@@ -273,13 +274,61 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       updates.notes = body.notes.trim().slice(0, 500);
     }
 
+    // Prevent restoring a cancelled order if it would exceed stock limits
+    if (typeof updates.status === 'string' && updates.status !== 'cancelled') {
+      const { data: existingOrder, error: readErr } = await supabase
+        .from('shop_orders')
+        .select('id, status, items, item_id, quantity')
+        .eq('id', id)
+        .maybeSingle();
+      if (readErr) return sendError(res, 500, safeInternalError(readErr, 'Could not load shop order.'));
+      if (!existingOrder) return sendError(res, 404, 'Shop order not found.');
+
+      if (existingOrder.status === 'cancelled') {
+        const orderLines = calculateShopOrder(
+          Array.isArray(existingOrder.items) && existingOrder.items.length > 0
+            ? existingOrder.items.map((entry: any) => ({
+                itemId: String(entry?.itemId || entry?.item_id || ''),
+                quantity: Number(entry?.quantity ?? 1),
+              }))
+            : String(existingOrder.item_id || '')
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .map((itemId, _idx, arr) => ({
+                  itemId,
+                  quantity: arr.length === 1 ? Math.max(1, Number(existingOrder.quantity || 1)) : 1,
+                }))
+        ).lines;
+        if (orderLines.some((l) => getShopItemLimit(l.itemId) !== null)) {
+          const { data: activeOrders, error: stockErr } = await supabase
+            .from('shop_orders')
+            .select('id, status, items, item_id, quantity')
+            .neq('status', 'cancelled')
+            .neq('id', id);
+          if (stockErr) return sendError(res, 500, safeInternalError(stockErr));
+          const violation = findStockLimitViolation(
+            orderLines,
+            calculateShopAvailability(activeOrders || [])
+          );
+          if (violation) return sendError(res, 409, violation);
+        }
+      }
+    }
+
     const { data, error } = await supabase
       .from('shop_orders')
       .update(updates)
       .eq('id', id)
       .select('*')
       .single();
-    if (error) return sendError(res, 500, safeInternalError(error, 'Could not update shop order.'));
+    if (error) {
+      const msg = String(error.message || '');
+      if (msg.includes('SOLD_OUT:') || msg.includes('STOCK_LIMIT:')) {
+        return sendError(res, 409, msg.replace(/^.*?(SOLD_OUT:|STOCK_LIMIT:)/, '$1').trim());
+      }
+      return sendError(res, 500, safeInternalError(error, 'Could not update shop order.'));
+    }
 
     await writeAuditLog({
       actorEmail: actor.email,

@@ -1931,6 +1931,29 @@ export const fallbackStore = {
     if (orderCalc.totalQuantity > MAX_TOTAL_ORDER_QTY) {
       throw new Error(`Maximum ${MAX_TOTAL_ORDER_QTY} total items per order.`);
     }
+    const cleanEmail = normalizeEmail(input.email);
+    const cleanName = input.fullName.trim();
+    const cleanReg = input.regNumber.trim().toUpperCase();
+    const cleanUtr = input.transactionRef.trim().toUpperCase();
+    if (cleanName.length < 2 || cleanName.length > 100) {
+      throw new Error('Please enter your full name (2-100 characters).');
+    }
+    if (!/^[A-Z0-9]{6,20}$/.test(cleanReg)) {
+      throw new Error('Please enter a valid registration number (e.g., 24BCE10303).');
+    }
+    if (cleanUtr.replace(/\s+/g, '').length < 6) {
+      throw new Error('Please enter a valid UPI Transaction ID / UTR.');
+    }
+    const duplicateUtr = (db.shopOrders || []).some(
+      (o) =>
+        o.status !== 'cancelled' &&
+        (o.transactionRef || '').trim().toUpperCase() === cleanUtr
+    );
+    if (duplicateUtr) {
+      throw new Error(
+        'This UPI Transaction ID / UTR has already been submitted. Contact the organizing team if this is an error.'
+      );
+    }
     const availability = calculateShopAvailability(db.shopOrders || []);
     const stockViolation = findStockLimitViolation(orderCalc.lines, availability);
     if (stockViolation) {
@@ -1941,9 +1964,9 @@ export const fallbackStore = {
     const order: ShopOrderRecord = {
       id: uuid(),
       orderCode: `AWSSBG-SHOP-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-      fullName: input.fullName.trim(),
-      email: normalizeEmail(input.email),
-      regNumber: input.regNumber.trim().toUpperCase(),
+      fullName: cleanName,
+      email: cleanEmail,
+      regNumber: cleanReg,
       itemId: orderCalc.lines.map((l) => l.itemId).join(','),
       itemName: orderCalc.formattedSummary,
       items: orderCalc.lines,
@@ -1951,7 +1974,7 @@ export const fallbackStore = {
       size: '',
       unitPriceInr: singleLine ? singleLine.unitPriceInr : 0,
       totalInr: orderCalc.totalInr,
-      transactionRef: input.transactionRef.trim().toUpperCase(),
+      transactionRef: cleanUtr,
       paymentProofUrl: input.paymentProofUrl.trim(),
       paymentProofPublicId: (input.paymentProofPublicId || '').trim(),
       status: 'pending',
@@ -1973,6 +1996,26 @@ export const fallbackStore = {
     const db = loadDb();
     const item = (db.shopOrders || []).find((o) => o.id === id);
     if (!item) throw new Error('Shop order not found.');
+    if (patch.status && patch.status !== 'cancelled' && item.status === 'cancelled') {
+      const orderLines = calculateShopOrder(
+        Array.isArray(item.items) && item.items.length > 0
+          ? item.items.map((e) => ({ itemId: e.itemId, quantity: e.quantity }))
+          : item.itemId
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .map((itemId, _idx, arr) => ({
+                itemId,
+                quantity: arr.length === 1 ? Math.max(1, Number(item.quantity || 1)) : 1,
+              }))
+      ).lines;
+      const others = (db.shopOrders || []).filter((o) => o.id !== id);
+      const stockViolation = findStockLimitViolation(
+        orderLines,
+        calculateShopAvailability(others)
+      );
+      if (stockViolation) throw new Error(stockViolation);
+    }
     if (patch.status) item.status = patch.status;
     if (typeof patch.notes === 'string') item.notes = patch.notes;
     item.updatedAt = new Date().toISOString();
