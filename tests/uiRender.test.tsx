@@ -383,8 +383,10 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     );
     expect(shopClosedHtml).toContain('Shop Our');
     expect(shopClosedHtml).toContain('AWS Builder Combo');
-    expect(shopClosedHtml).toContain('₹379');
-    expect(shopClosedHtml).toContain('₹395');
+    expect(shopClosedHtml).toContain('₹399');
+    expect(shopClosedHtml).toContain('₹420');
+    expect(shopClosedHtml).toContain('Save ₹21');
+    expect(shopClosedHtml).toContain('Sold Out');
     expect(shopClosedHtml).toContain('AWS Desk Mat');
     expect(shopClosedHtml).toContain('₹300');
     expect(shopClosedHtml).toContain('AWS Keychain (New)');
@@ -425,13 +427,13 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
             itemId: 'aws-builder-combo,aws-pen',
             itemName: 'AWS Builder Combo, AWS Pen ×2',
             items: [
-              { itemId: 'aws-builder-combo', itemName: 'AWS Builder Combo', quantity: 1, unitPriceInr: 379, lineTotalInr: 379 },
+              { itemId: 'aws-builder-combo', itemName: 'AWS Builder Combo', quantity: 1, unitPriceInr: 399, lineTotalInr: 399 },
               { itemId: 'aws-pen', itemName: 'AWS Pen', quantity: 2, unitPriceInr: 20, lineTotalInr: 40 },
             ],
             quantity: 3,
             size: '',
             unitPriceInr: 0,
-            totalInr: 419,
+            totalInr: 439,
             transactionRef: 'UTRDUPE001',
             paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/p1.png',
             paymentProofPublicId: 'p1',
@@ -472,8 +474,8 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
     );
     expect(shopAdminHtml).toContain('Turn ON Shop Orders');
     expect(shopAdminHtml).toContain('Verified Revenue');
-    expect(shopAdminHtml).toContain('₹419');
-    expect(shopAdminHtml).toContain('₹469');
+    expect(shopAdminHtml).toContain('₹439');
+    expect(shopAdminHtml).toContain('₹489');
     expect(stripComments(shopAdminHtml)).toContain('3 units');
     expect(shopAdminHtml).toContain('Duplicate UTR');
     expect(shopAdminHtml).toContain('Export Shop XLSX');
@@ -485,13 +487,14 @@ describe('UI Component Render & Button Wiring Smoke Tests', () => {
       <ShopPage settings={{ ...settings, isShopOpen: true }} onNavigate={() => { }} />
     );
     expect(shopOpenHtml).toContain('Shop Live');
-    expect(shopOpenHtml).toContain('Buy Combo · ₹379');
+    expect(shopOpenHtml).toContain('Buy Combo · ₹399');
     expect(stripComments(shopOpenHtml)).toContain('5 / 5 left');
     expect(stripComments(shopOpenHtml)).toContain('10 left');
     expect(shopOpenHtml).toContain('Buy Now · ₹300');
     expect(shopOpenHtml).toContain('Buy Now · ₹50');
     expect(shopOpenHtml).toContain('Buy Now · ₹25');
     expect(shopOpenHtml).toContain('Buy Now · ₹20');
+    expect(shopOpenHtml).toContain('Sold Out');
     expect(shopOpenHtml).toContain('my-orders-section');
     expect(shopOpenHtml).toContain('Sign In to Track Orders');
     expect(shopOpenHtml).not.toContain('tote-bag.png');

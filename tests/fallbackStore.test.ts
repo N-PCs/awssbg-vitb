@@ -496,7 +496,19 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       })
     ).toThrow(/valid merchandise item/i);
 
-    // Multi-item order: 1 combo (379) + 2 pens (40) + 1 new keychain (50) = 469
+    // Old keychain is sold out and rejected
+    expect(() =>
+      fallbackStore.createShopOrder({
+        fullName: 'Old Keychain Buyer',
+        email: 'oldkc@vitbhopal.ac.in',
+        regNumber: '24BCE10309',
+        items: [{ itemId: 'aws-keychain-old', quantity: 1 }],
+        transactionRef: 'UTR00000099',
+        paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
+      })
+    ).toThrow(/SOLD_OUT/i);
+
+    // Multi-item order: 1 combo (399) + 2 pens (40) + 1 new keychain (50) = 489
     const order = fallbackStore.createShopOrder({
       fullName: 'Test Buyer',
       email: 'buyer@vitbhopal.ac.in',
@@ -509,7 +521,7 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       transactionRef: 'UTR22222222',
       paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
     });
-    expect(order.totalInr).toBe(469);
+    expect(order.totalInr).toBe(489);
     expect(order.quantity).toBe(4);
     expect(order.items).toHaveLength(3);
     expect(order.itemName).toContain('AWS Builder Combo');
@@ -538,7 +550,7 @@ describe('End-to-End Operational Engine (Fallback & Business Rules)', () => {
       transactionRef: 'UTR33333333',
       paymentProofUrl: 'https://res.cloudinary.com/demo/image/upload/proof.png',
     });
-    expect(fullComboOrder.totalInr).toBe(379 * 5);
+    expect(fullComboOrder.totalInr).toBe(399 * 5);
     expect(fallbackStore.getShopAvailability()['aws-builder-combo'].soldOut).toBe(true);
 
     // Next combo order rejected

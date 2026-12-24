@@ -573,7 +573,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
     return calculateShopOrder(selections);
   }, [cart]);
 
-  // Suggest switching to the ₹379 combo when all 5 individual items are in the bag
+  // Suggest switching to the ₹399 combo when all 5 individual items are in the bag
   // and the combo itself still has available stock.
   const canUpgradeToCombo = useMemo(() => {
     const comboQty = cart['aws-builder-combo'] || 0;
@@ -1136,7 +1136,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
             Shop Our <span className="text-[#60A5FA]">Merch</span>
           </h1>
           <p className="text-xs sm:text-sm text-[#9FB2CC] max-w-xl mx-auto">
-            Grab individual AWS Student Builder Group goodies or save ₹16 with the complete
+            Grab individual AWS Student Builder Group goodies or save ₹21 with the complete
             Builder Combo bundle.
           </p>
         </section>
@@ -1925,8 +1925,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ settings, onNavigate }) => {
                             {canUpgradeToCombo && (
                               <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/45 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
                                 <span>
-                                  Save <strong>₹16</strong> by switching those 5 items to the{' '}
-                                  <strong>Builder Combo ({formatInr(379)})</strong>!
+                                  Save <strong>₹21</strong> by switching those 5 items to the{' '}
+                                  <strong>Builder Combo ({formatInr(399)})</strong>!
                                 </span>
                                 <button
                                   type="button"

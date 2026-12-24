@@ -395,7 +395,7 @@ describe('Cybersecurity & Hardening Regression Tests', () => {
     expect(tooManyPost.statusCode).toBe(400);
     expect(tooManyPost.body.error).toContain('50');
 
-    // POST with tampered client totalInr: 1 -> server ignores and inserts total_inr: 469
+    // POST with tampered client totalInr: 1 -> server ignores and inserts total_inr: 489
     let insertedPayload: Record<string, any> | null = null;
     mockGetUser.mockResolvedValueOnce({
       data: { user: { id: 'u-stu4', email: 'student@vitbhopal.ac.in', user_metadata: {} } },
@@ -467,10 +467,10 @@ describe('Cybersecurity & Hardening Regression Tests', () => {
     );
     expect(okPost.statusCode).toBe(201);
     expect(insertedPayload).not.toBeNull();
-    expect(insertedPayload!.total_inr).toBe(469);
+    expect(insertedPayload!.total_inr).toBe(489);
     expect(insertedPayload!.quantity).toBe(4);
     expect(insertedPayload!.items).toHaveLength(3);
-    expect(okPost.body.order.totalInr).toBe(469);
+    expect(okPost.body.order.totalInr).toBe(489);
     expect(okPost.body.availability['aws-builder-combo']).toEqual({
       sold: 1,
       limit: 5,

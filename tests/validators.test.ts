@@ -419,18 +419,20 @@ describe('Auth Redirect & Rate-Limit Helpers', () => {
     expect(priceById['aws-event-notepad']).toBe(25);
     expect(priceById['aws-paper-bag']).toBe(25);
     expect(priceById['aws-desk-mat']).toBe(300);
-    expect(priceById['aws-builder-combo']).toBe(379);
+    expect(priceById['aws-builder-combo']).toBe(399);
 
-    // Individual sum of combo components is 395, combo is 379 (saves 16)
+    // Individual sum of combo components (desk mat 300 + pen 20 + new keychain 50 + notepad 25 + paper bag 25) is 420, combo is 399 (saves 21)
+    expect(COMBO_COMPONENT_IDS).toContain('aws-keychain');
+    expect(COMBO_COMPONENT_IDS).not.toContain('aws-keychain-old');
     const individualCalc = calculateShopOrder(
       COMBO_COMPONENT_IDS.map((itemId) => ({ itemId, quantity: 1 }))
     );
-    expect(individualCalc.totalInr).toBe(395);
+    expect(individualCalc.totalInr).toBe(420);
     expect(individualCalc.invalidItemIds).toEqual([]);
 
     const comboCalc = calculateShopOrder([{ itemId: 'aws-builder-combo', quantity: 1 }]);
-    expect(comboCalc.totalInr).toBe(379);
-    expect(individualCalc.totalInr - comboCalc.totalInr).toBe(16);
+    expect(comboCalc.totalInr).toBe(399);
+    expect(individualCalc.totalInr - comboCalc.totalInr).toBe(21);
 
     // Duplicate entries merge & cap at MAX_QTY_PER_ITEM; zero/negative/NaN skipped
     const edgeCalc = calculateShopOrder([
@@ -485,17 +487,24 @@ describe('Auth Redirect & Rate-Limit Helpers', () => {
     expect(avail['aws-desk-mat']).toEqual({ sold: 7, limit: 10, remaining: 3, soldOut: false });
     expect(avail['aws-keychain']).toEqual({ sold: 10, limit: 10, remaining: 0, soldOut: true });
     expect(avail['aws-pen']).toEqual({ sold: 25, limit: null, remaining: null, soldOut: false });
-    expect(avail['aws-keychain-old']).toEqual({ sold: 0, limit: null, remaining: null, soldOut: false });
+    expect(avail['aws-keychain-old']).toEqual({ sold: 0, limit: 0, remaining: 0, soldOut: true });
 
     expect(getMaxAllowedQtyForItem('aws-builder-combo', avail)).toBe(0);
     expect(getMaxAllowedQtyForItem('aws-desk-mat', avail)).toBe(3);
     expect(getMaxAllowedQtyForItem('aws-keychain', avail)).toBe(0);
+    expect(getMaxAllowedQtyForItem('aws-keychain-old', avail)).toBe(0);
     expect(getMaxAllowedQtyForItem('aws-pen', avail)).toBe(MAX_QTY_PER_ITEM);
     expect(getMaxAllowedQtyForItem('aws-builder-combo', null)).toBe(5);
 
     expect(
       findStockLimitViolation(
-        [{ itemId: 'aws-builder-combo', itemName: 'AWS Builder Combo', quantity: 1, unitPriceInr: 379, lineTotalInr: 379 }],
+        [{ itemId: 'aws-builder-combo', itemName: 'AWS Builder Combo', quantity: 1, unitPriceInr: 399, lineTotalInr: 399 }],
+        avail
+      )
+    ).toContain('SOLD_OUT');
+    expect(
+      findStockLimitViolation(
+        [{ itemId: 'aws-keychain-old', itemName: 'AWS Keychain (Old)', quantity: 1, unitPriceInr: 25, lineTotalInr: 25 }],
         avail
       )
     ).toContain('SOLD_OUT');
